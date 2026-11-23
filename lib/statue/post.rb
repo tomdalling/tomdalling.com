@@ -1,5 +1,11 @@
 module Statue
   class Post
+    # Other blogs that posts were migrated from, keyed by the value of
+    # `:originally-published-on` in the frontmatter.
+    ORIGINAL_PUBLICATIONS = {
+      'ruby-pigeon': 'Ruby Pigeon',
+    }.freeze
+
     attr_reader :markdown_file, :content_transform
 
     def initialize(markdown_file, content_transform:)
@@ -70,6 +76,13 @@ module Statue
 
     def human_date
       date.strftime("%d %b, %Y")
+    end
+
+    # e.g. "This article was originally published on Ruby Pigeon in 2017."
+    def original_publication_note
+      key = frontmatter.originally_published_on or return nil
+      "This article was originally published on " \
+        "#{ORIGINAL_PUBLICATIONS.fetch(key)} in #{date.year}."
     end
 
     def frontmatter
@@ -167,6 +180,7 @@ module Statue
           tags ArrayOf(Tag), default: [], coerce: true
           draft? Bool()
           main_image Either(MainImage, nil), coerce: true, default: nil
+          originally_published_on Either(*ORIGINAL_PUBLICATIONS.keys, nil), default: nil
         end
 
         def self.coerce_deprecated_category(obj)
@@ -205,6 +219,7 @@ module Statue
             tags: edn.fetch(:tags, []),
             draft?: edn.fetch(:draft, false),
             main_image: edn.fetch(:'main-image', nil),
+            originally_published_on: edn.fetch(:'originally-published-on', nil),
           )
         end
       end

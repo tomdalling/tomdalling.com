@@ -51,3 +51,16 @@
 .body-text figure img {
   margin: 0 auto;
 }
+
+/* asides (used by posts imported from Ruby Pigeon via kramdown `{:.aside}`) */
+.body-text > p.aside {
+  @apply tw-text-sm tw-italic tw-text-gray-500 tw-border-l-4 tw-border-gray-200 tw-pl-4;
+}
+
+/* centred image with a small caption underneath (kramdown `{:.block-image}`) */
+.body-text > p.block-image {
+  @apply tw-my-8 tw-text-center tw-text-sm tw-text-gray-500;
+}
+.body-text > p.block-image img {
+  @apply tw-block tw-mx-auto tw-max-w-full tw-mb-2;
+}

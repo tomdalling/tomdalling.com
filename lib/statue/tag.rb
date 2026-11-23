@@ -28,6 +28,7 @@ module Statue
       'management' => "Management",
       'bleet' => "Bleet",
       'ai' => 'AI',
+      'ruby-pigeon' => 'Ruby Pigeon',
     }.map { new(machine_name: _1, human_name: _2) }
   end
 end

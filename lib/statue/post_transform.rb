@@ -16,6 +16,14 @@ module Statue
       at_each('a.post-github', href: post.github_url)
       at('.post-content') { html!(post.html) }
 
+      at('.original-publication') do
+        if (note = post.original_publication_note)
+          text!(note)
+        else
+          remove!
+        end
+      end
+
       at('#post-comments') do
         if post.draft? || post.disqus_id.nil?
           remove!
