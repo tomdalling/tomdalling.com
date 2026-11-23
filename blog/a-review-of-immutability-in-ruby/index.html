@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-7X96B4HGF4"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-7X96B4HGF4');
+    </script>
+
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>A Review Of Immutability In Ruby — Tom Dalling</title>
+    <link rel="stylesheet" href="/style.css">
+    <link href="//maxcdn.bootstrapcdn.com/font-awesome/4.1.0/css/font-awesome.min.css" rel="stylesheet">
+
+    <link rel="preconnect" href="https://fonts.gstatic.com">
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather+Sans:wght@700&amp;family=Merriweather:ital,wght@0,400;0,700;1,400;1,700&amp;family=Montserrat:ital,wght@0,400;0,700;1,400&amp;display=swap" rel="stylesheet">
+
+    <meta name="twitter:site" content="@tom_dalling">
+    <meta name="twitter:creator" content="@tom_dalling">
+    <link rel="alternate" type="application/rss+xml" title="Tom Dalling" href="https://www.tomdalling.com/blog/feed/">
+  <link rel="canonical" href="https://www.tomdalling.com/blog/a-review-of-immutability-in-ruby/">
+<meta property="og:title" content="A Review Of Immutability In Ruby">
+<meta property="og:url" content="https://www.tomdalling.com/blog/a-review-of-immutability-in-ruby/">
+<meta name="twitter:card" content="summary">
+</head>
+
+  <body>
+
+    <header class="tw-mb-6 tw-py-2 tw-bg-gray-100 tw-border-b tw-border-gray-200 tw-font-title">
+      <nav class="tw-container tw-mx-auto tw-max-w-screen-xl tw-space-x-8 tw-px-4">
+        <a href="/" class="tw-text-xl tw-text-black">Tom Dalling</a>
+        <a href="/blog/" class="tw-text-black">Blog</a>
+        <a href="/projects/" class="tw-text-black">Projects</a>
+      </nav>
+    </header>
+
+    <div class="tw-container tw-mx-auto tw-flex tw-flex-col lg:tw-flex-row">
+
+      <main class="tw-flex-1 tw-min-w-0 tw-px-4"><article class="post post-single">
+
+  <header>
+    <h1><a href="/blog/a-review-of-immutability-in-ruby/">A Review Of Immutability In Ruby</a></h1>
+    <small class="meta">
+      <span class="post-date">21 Jun, 2016</span>
+      
+      —
+      Tags: <a class="tag" href="/blog/tagged/ruby-pigeon/">Ruby Pigeon</a>, <a class="tag" href="/blog/tagged/ruby/">Ruby</a>
+      —
+      Suggest changes <a class="post-github" href="https://github.com/tomdalling/tomdalling.com/tree/main/input/posts/2016-06-21_a-review-of-immutability-in-ruby.md">on GitHub</a>
+    </small>
+    
+  </header>
+
+  <div class="post-content body-text">
+<p>Shared mutable state is the source of a lot of bugs.
+When two or more objects use the same piece of mutable data, they all have the ability to break each other in ways that can be hard to debug.
+If the shared data is immutable, however, these objects can not affect each other, and are effectively decoupled.</p>
+
+<p>This article is a review of the options available to Rubyists regarding immutability.
+We’ll look at the built-in features of Ruby 2.3, and a few gems.</p>
+
+<!--more-->
+
+<h2>Standard Lib Freezing</h2>
+
+<p>Let’s start with the <code>freeze</code> method from the standard library:</p>
+
+<blockquote>
+  <h3>Object#freeze</h3>
+
+  <p>Prevents further modifications to <code>obj</code>.
+A <code>RuntimeError</code> will be raised if modification is attempted.
+There is no way to unfreeze a frozen object.
+See also <code>Object#frozen?</code>.</p>
+
+  <p>This method returns self.</p>
+
+  <div class="language-ruby highlighter-rouge">
+<div class="highlight"><pre class="highlight"><code><span class="n">a</span> <span class="o">=</span> <span class="p">[</span> <span class="s2">"a"</span><span class="p">,</span> <span class="s2">"b"</span><span class="p">,</span> <span class="s2">"c"</span> <span class="p">]</span>
+<span class="n">a</span><span class="p">.</span><span class="nf">freeze</span>
+<span class="n">a</span> <span class="o">&lt;&lt;</span> <span class="s2">"z"</span>
+</code></pre></div>  </div>
+
+  <p>produces:</p>
+
+  <pre><code class="language-txt">prog.rb:3:in `&lt;&lt;': can't modify frozen Array (RuntimeError)
+ from prog.rb:3
+</code></pre>
+  <p>Objects of the following classes are always frozen: <code>Fixnum</code>, <code>Bignum</code>, <code>Float</code>, <code>Symbol</code>.</p>
+</blockquote>
+
+<p>The <code>freeze</code> method will work for almost any object, including instances of user-defined classes:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">class</span> <span class="nc">Foo</span>
+  <span class="k">def</span> <span class="nf">mutate_self</span>
+    <span class="vi">@x</span> <span class="o">=</span> <span class="mi">5</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+
+<span class="n">f</span> <span class="o">=</span> <span class="no">Foo</span><span class="p">.</span><span class="nf">new</span>
+<span class="n">f</span><span class="p">.</span><span class="nf">freeze</span>
+<span class="n">f</span><span class="p">.</span><span class="nf">mutate_self</span> <span class="c1">#=&gt; RuntimeError: can't modify frozen Foo</span>
+</code></pre></div></div>
+
+<p>The only exception is classes that inherit from <code>BasicObject</code>.
+The <code>freeze</code> method is defined on <code>Object</code>, so it is not available to instances of <code>BasicObject</code>:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">class</span> <span class="nc">BasicFoo</span> <span class="o">&lt;</span> <span class="no">BasicObject</span><span class="p">;</span> <span class="k">end</span>
+<span class="n">bf</span> <span class="o">=</span> <span class="no">BasicFoo</span><span class="p">.</span><span class="nf">new</span>
+<span class="n">bf</span><span class="p">.</span><span class="nf">freeze</span> <span class="c1">#=&gt; NoMethodError: undefined method `freeze' for #&lt;BasicFoo:0x007f912b9c3060&gt;</span>
+</code></pre></div></div>
+
+<p>You’ll often see <code>freeze</code> used when assigning constants, to ensure that the values can’t be mutated.
+This is because reassigning a constant variable will generate a warning, but mutating a constant value will <em>not</em>.</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">module</span> <span class="nn">Family</span>
+  <span class="no">NAMES</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'Tom'</span><span class="p">,</span> <span class="s1">'Dane'</span><span class="p">]</span>
+<span class="k">end</span>
+
+<span class="c1"># mutation is allowed</span>
+<span class="no">Family</span><span class="o">::</span><span class="no">NAMES</span> <span class="o">&lt;&lt;</span> <span class="s1">'Alexander'</span>
+<span class="nb">p</span> <span class="no">Family</span><span class="o">::</span><span class="no">NAMES</span> <span class="c1">#=&gt; ["Tom", "Dane", "Alexander"]</span>
+
+<span class="c1"># reassignment triggers a warning</span>
+<span class="no">Family</span><span class="o">::</span><span class="no">NAMES</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'some'</span><span class="p">,</span> <span class="s1">'other'</span><span class="p">,</span> <span class="s1">'people'</span><span class="p">]</span>
+<span class="c1">#=&gt; warning: already initialized constant Family::NAMES</span>
+</code></pre></div></div>
+
+<p>So if you want to ensure that your constants are actually constant, you need to freeze the value:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">module</span> <span class="nn">Family</span>
+  <span class="no">NAMES</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'Tom'</span><span class="p">,</span> <span class="s1">'Dane'</span><span class="p">].</span><span class="nf">freeze</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p>The main issue with the <code>freeze</code> method is that it is <em>shallow</em>, as opposed to recursive.
+For example, a frozen array can not have elements added, removed or replaced, but the existing elements themselves are still mutable:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">module</span> <span class="nn">Family</span>
+  <span class="no">NAMES</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'Tom'</span><span class="p">,</span> <span class="s1">'Dane'</span><span class="p">].</span><span class="nf">freeze</span>
+<span class="k">end</span>
+
+<span class="no">Family</span><span class="o">::</span><span class="no">NAMES</span><span class="p">.</span><span class="nf">first</span><span class="p">.</span><span class="nf">upcase!</span>
+<span class="nb">p</span> <span class="no">Family</span><span class="o">::</span><span class="no">NAMES</span> <span class="c1">#=&gt; ["TOM", "Dane"]</span>
+</code></pre></div></div>
+
+<h2>Frozen String Literals In Ruby 2.3</h2>
+
+<p>You may have noticed that symbols and numbers are automatically frozen in Ruby.
+For example, it is impossible to implement this <code>add!</code> method:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">x</span> <span class="o">=</span> <span class="mi">5</span>
+<span class="n">x</span><span class="p">.</span><span class="nf">add!</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+<span class="n">x</span> <span class="o">==</span> <span class="mi">7</span> <span class="c1">#=&gt; this can't be true</span>
+</code></pre></div></div>
+
+<p>In most languages, string literals are also immutable, just like numbers and symbols.
+In Ruby, however, all strings are mutable by default.</p>
+
+<p>This is changing in the next major version of Ruby.
+All string literals will be immutable by default in Ruby 3, but that is still a few years away.
+In the meantime, this functionality can be enabled optionally since Ruby 2.3.</p>
+
+<p>There is a command line option available that enables frozen string literals globally:</p>
+
+<div class="language-sh highlighter-rouge"><div class="highlight"><pre class="highlight"><code>ruby <span class="nt">--enable-frozen-string-literal</span> whatever.rb
+</code></pre></div></div>
+
+<p>Unfortunately, this will break a lot of preexisting code and gems, because most code was written assuming that string literals are mutable.</p>
+
+<p>Until older code is updated to handle frozen strings, it’s better to enable this option on a per-file basis using this “magic comment” at the top of each file:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1"># frozen_string_literal: true</span>
+
+<span class="n">greeting</span> <span class="o">=</span> <span class="s1">'Hello'</span>
+<span class="n">greeting</span><span class="p">.</span><span class="nf">upcase!</span> <span class="c1">#=&gt; RuntimeError: can't modify frozen String</span>
+</code></pre></div></div>
+
+<p>When this magic comment exists, string literals inside the file will be frozen by default, but code in other files will be unaffected.</p>
+
+<p>When you actually want a mutable string, you either have to create one with <code>String#new</code>, or duplicate a frozen string using <code>String#dup</code>:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1"># frozen_string_literal: true</span>
+
+<span class="c1"># this string is mutable</span>
+<span class="n">x</span> <span class="o">=</span> <span class="no">String</span><span class="p">.</span><span class="nf">new</span><span class="p">(</span><span class="s1">'Hello'</span><span class="p">)</span>
+<span class="n">x</span><span class="p">.</span><span class="nf">upcase!</span>
+<span class="nb">puts</span> <span class="n">x</span> <span class="c1">#=&gt; 'HELLO'</span>
+
+<span class="c1"># and so is this</span>
+<span class="n">y</span> <span class="o">=</span> <span class="s1">'World'</span><span class="p">.</span><span class="nf">dup</span>
+<span class="n">y</span><span class="p">.</span><span class="nf">upcase!</span>
+<span class="nb">puts</span> <span class="n">y</span> <span class="c1">#=&gt; 'WORLD'</span>
+</code></pre></div></div>
+
+<h2>The <code>ice_nine</code> Gem – Recursive Freezing</h2>
+
+<p>It turns out that recursively freezing an object properly is a little bit tricky, but thankfully there’s a gem for that.
+The <a href="https://github.com/dkubb/ice_nine"><code>ice_nine</code> gem</a> applies the <code>freeze</code> method recursively, ensuring that an object is truely frozen:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">require</span> <span class="s1">'ice_nine'</span>
+
+<span class="k">module</span> <span class="nn">Family</span>
+  <span class="no">NAMES</span> <span class="o">=</span> <span class="no">IceNine</span><span class="p">.</span><span class="nf">deep_freeze</span><span class="p">([</span><span class="s1">'Tom'</span><span class="p">,</span> <span class="s1">'Dane'</span><span class="p">])</span>
+<span class="k">end</span>
+
+<span class="no">Family</span><span class="o">::</span><span class="no">NAMES</span><span class="p">.</span><span class="nf">first</span><span class="p">.</span><span class="nf">upcase!</span>
+<span class="c1">#=&gt; RuntimeError: can't modify frozen String</span>
+</code></pre></div></div>
+
+<p>The gem also provides an optional core extension that defines <code>Object#deep_freeze</code>, for convenience:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">require</span> <span class="s1">'ice_nine'</span>
+<span class="nb">require</span> <span class="s1">'ice_nine/core_ext/object'</span>
+
+<span class="k">module</span> <span class="nn">Family</span>
+  <span class="no">NAMES</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'Tom'</span><span class="p">,</span> <span class="s1">'Dane'</span><span class="p">].</span><span class="nf">deep_freeze</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<h2>The <code>values</code> Gem – Immutable Struct-like Classes</h2>
+
+<p>Instead of freezing mutable objects, it’s often better to create objects that are immutable by default.
+This is where the <a href="https://github.com/tcrayford/values"><code>values</code> gem</a> is useful.</p>
+
+<p>If you’re familiar with <a href="http://ruby-doc.org/core-2.3.0/Struct.html"><code>Struct</code> in the standard library</a>, the <code>values</code> gem is basically the same thing, except that it is immutable by default.</p>
+
+<p>Here is some example code:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">require</span> <span class="s1">'values'</span>
+
+<span class="c1"># `Value.new` creates a new class, just like `Struct`</span>
+<span class="no">Person</span> <span class="o">=</span> <span class="no">Value</span><span class="p">.</span><span class="nf">new</span><span class="p">(</span><span class="ss">:name</span><span class="p">,</span> <span class="ss">:age</span><span class="p">)</span>
+
+<span class="c1"># The `new` class method works just like `Struct`</span>
+<span class="n">tom</span> <span class="o">=</span> <span class="no">Person</span><span class="p">.</span><span class="nf">new</span><span class="p">(</span><span class="s1">'Tom'</span><span class="p">,</span> <span class="mi">28</span><span class="p">)</span>
+<span class="nb">puts</span> <span class="n">tom</span><span class="p">.</span><span class="nf">age</span> <span class="c1">#=&gt; 28</span>
+
+<span class="c1"># There is also the `with` class method, that creates an</span>
+<span class="c1"># object given a hash</span>
+<span class="n">dane</span> <span class="o">=</span> <span class="no">Person</span><span class="p">.</span><span class="nf">with</span><span class="p">(</span><span class="ss">name: </span><span class="s1">'Dane'</span><span class="p">,</span> <span class="ss">age: </span><span class="mi">42</span><span class="p">)</span>
+<span class="nb">puts</span> <span class="n">dane</span><span class="p">.</span><span class="nf">age</span> <span class="c1">#=&gt; 42</span>
+
+<span class="c1"># You can use the `with` instance method to create new objects</span>
+<span class="c1"># based existing objects, with some attributes changed</span>
+<span class="n">ben</span> <span class="o">=</span> <span class="n">tom</span><span class="p">.</span><span class="nf">with</span><span class="p">(</span><span class="ss">name: </span><span class="s1">'Ben'</span><span class="p">)</span>
+<span class="nb">p</span> <span class="n">ben</span> <span class="c1">#=&gt; #&lt;Person name="Ben", age=28&gt;</span>
+<span class="nb">p</span> <span class="n">tom</span> <span class="c1">#=&gt; #&lt;Person name="Tom", age=28&gt;</span>
+
+<span class="c1"># Unlike `Struct`, objects do not have any mutating methods defined</span>
+<span class="n">tom</span><span class="p">.</span><span class="nf">name</span> <span class="o">=</span> <span class="s1">'Ben'</span>
+<span class="c1">#=&gt; NoMethodError: undefined method `name=' for #&lt;Person name="Tom", age=28&gt;</span>
+</code></pre></div></div>
+
+<p>Just like <code>Struct</code> classes, these <code>Value</code> classes can have custom methods:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="no">Fungus</span> <span class="o">=</span> <span class="no">Value</span><span class="p">.</span><span class="nf">new</span><span class="p">(</span><span class="ss">:genus</span><span class="p">,</span> <span class="ss">:species</span><span class="p">,</span> <span class="ss">:common_name</span><span class="p">)</span> <span class="k">do</span>
+  <span class="k">def</span> <span class="nf">display_name</span>
+    <span class="s2">"</span><span class="si">#{</span><span class="n">common_name</span><span class="si">}</span><span class="s2"> (</span><span class="si">#{</span><span class="n">genus</span><span class="si">}</span><span class="s2"> </span><span class="si">#{</span><span class="n">species</span><span class="si">}</span><span class="s2">)"</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+
+<span class="n">f</span> <span class="o">=</span> <span class="no">Fungus</span><span class="p">.</span><span class="nf">new</span><span class="p">(</span><span class="s1">'Amanita'</span><span class="p">,</span> <span class="s1">'muscaria'</span><span class="p">,</span> <span class="s1">'Fly agaric'</span><span class="p">)</span>
+<span class="nb">puts</span> <span class="n">f</span><span class="p">.</span><span class="nf">display_name</span> <span class="c1">#=&gt; Fly agaric (Amanita muscaria)</span>
+</code></pre></div></div>
+
+<p>Unlike <code>Struct</code> classes, these classes will throw errors if any attributes are missing upon creation.
+This is a good thing, as it alerts you to potential bugs instead of silently ignoring them.</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="no">Person</span> <span class="o">=</span> <span class="no">Value</span><span class="p">.</span><span class="nf">new</span><span class="p">(</span><span class="ss">:name</span><span class="p">,</span> <span class="ss">:age</span><span class="p">)</span>
+
+<span class="no">Person</span><span class="p">.</span><span class="nf">new</span><span class="p">(</span><span class="s1">'Tom'</span><span class="p">)</span> <span class="c1">#=&gt; ArgumentError: wrong number of arguments, 1 for 2</span>
+<span class="no">Person</span><span class="p">.</span><span class="nf">with</span><span class="p">(</span><span class="ss">age: </span><span class="mi">28</span><span class="p">)</span> <span class="c1">#=&gt; ArgumentError: Missing hash keys: [:name] (got keys [:age])</span>
+</code></pre></div></div>
+
+<p>These classes are only shallowly immutable, just like the built-in <code>freeze</code> method.
+The objects themselves can not be changed, but their attributes can still be mutable.</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">tom</span> <span class="o">=</span> <span class="no">Person</span><span class="p">.</span><span class="nf">new</span><span class="p">(</span><span class="s1">'Tom'</span><span class="p">,</span> <span class="mi">28</span><span class="p">)</span>
+<span class="n">tom</span><span class="p">.</span><span class="nf">name</span><span class="p">.</span><span class="nf">upcase!</span>
+<span class="nb">p</span> <span class="n">tom</span> <span class="c1">#=&gt; #&lt;Person name="TOM", age=28&gt;</span>
+</code></pre></div></div>
+
+<p>The whole gem is only about <a href="https://github.com/tcrayford/Values/blob/b3b57abd344806f32b15126a40551414ebd4a01b/lib/values.rb">100 lines of code</a>, so it’s easy to understand in its entirety.</p>
+
+<p>For the majority of situations where you would use <code>Struct</code>, I think <code>Value</code> classes are the better choice.
+For the rare situations where you’re trying get every last drop of performance, <code>Struct</code> remains the better choice, at least on MRI.
+That’s not to say that <code>Value</code> classes are slow – they have the same performance as any other Ruby class, if not better due to aggressive hashing.
+In MRI, the <code>Struct</code> class is implemented in an unusually performant way.
+In other implementations, such as JRuby, there may be no different in performance.</p>
+
+<p>If you don’t use <code>Struct</code> classes, you may be wondering why and where you would want to use either of them.
+The best resource I can point you to is <a href="https://www.infoq.com/presentations/Value-Values">The Value of Values by Rich Hickey</a>.
+It ultimately boils down to all the benefits of <em>value semantics</em>, which Rich explains in detail.</p>
+
+<h2>The <code>adamantium</code> Gem – Automatic Recursive Freezing</h2>
+
+<p>The <a href="https://github.com/dkubb/adamantium"><code>adamantium</code> gem</a> provides automatic recursive freezing for Ruby classes via the <code>ice_nine</code> gem.</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">require</span> <span class="s1">'adamantium'</span>
+
+<span class="k">class</span> <span class="nc">Person</span>
+  <span class="kp">include</span> <span class="no">Adamantium</span>
+
+  <span class="nb">attr_reader</span> <span class="ss">:name</span><span class="p">,</span> <span class="ss">:age</span>
+
+  <span class="k">def</span> <span class="nf">initialize</span><span class="p">(</span><span class="nb">name</span><span class="p">,</span> <span class="n">age</span><span class="p">)</span>
+    <span class="vi">@name</span> <span class="o">=</span> <span class="nb">name</span>
+    <span class="vi">@age</span> <span class="o">=</span> <span class="n">age</span>
+  <span class="k">end</span>
+
+  <span class="k">def</span> <span class="nf">with_name</span><span class="p">(</span><span class="n">new_name</span><span class="p">)</span>
+    <span class="n">transform</span> <span class="k">do</span>
+      <span class="vi">@name</span> <span class="o">=</span> <span class="n">new_name</span>
+    <span class="k">end</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+
+<span class="n">tom</span> <span class="o">=</span> <span class="no">Person</span><span class="p">.</span><span class="nf">new</span><span class="p">(</span><span class="s1">'Tom'</span><span class="p">,</span> <span class="mi">28</span><span class="p">)</span>
+<span class="n">dane</span> <span class="o">=</span> <span class="n">tom</span><span class="p">.</span><span class="nf">with_name</span><span class="p">(</span><span class="s1">'Dane'</span><span class="p">)</span>
+
+<span class="nb">p</span> <span class="n">tom</span>  <span class="c1">#=&gt; #&lt;Person:0x007f90b182bb28 @name="Tom", @age=28 ...</span>
+<span class="nb">p</span> <span class="n">dane</span> <span class="c1">#=&gt; #&lt;Person:0x007f90b0b28048 @name="Dane", @age=28 ...</span>
+</code></pre></div></div>
+
+<p>Adamantium works by overriding the <code>new</code> class method.
+After an object has been allocated and its <code>initialize</code> method has been run, it is frozen using the <code>ice_nine</code> gem.
+This means that you can mutate the object from within <code>initialize</code>, but never again.</p>
+
+<p>To create new immutable objects from existing ones, there is the <code>transform</code> method.
+This works by creating a mutable clone, running a mutating block on the clone, and then deep freezing the clone before returning it.
+You can see an example of this in the <code>with_name</code> method above.</p>
+
+<p>Adamantium requires more boilerplate than the <code>values</code> gem, but it does proper recursive freezing.
+It also has functionality for automatically memoizing and freezing the return values of methods.</p>
+
+<h2>The <code>anima</code> Gem – Includable Value Semantics</h2>
+
+<p>The <a href="https://github.com/mbj/anima"><code>anima</code> gem</a> is basically a hybrid of the <code>values</code> gem, and the <code>adamantium</code> gem.</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">require</span> <span class="s1">'anima'</span>
+
+<span class="k">class</span> <span class="nc">Person</span>
+  <span class="kp">include</span> <span class="no">Anima</span><span class="p">.</span><span class="nf">new</span><span class="p">(</span><span class="ss">:name</span><span class="p">,</span> <span class="ss">:age</span><span class="p">)</span>
+<span class="k">end</span>
+
+<span class="n">tom</span> <span class="o">=</span> <span class="no">Person</span><span class="p">.</span><span class="nf">new</span><span class="p">(</span><span class="ss">name: </span><span class="s1">'Tom'</span><span class="p">,</span> <span class="ss">age: </span><span class="mi">28</span><span class="p">)</span>
+<span class="n">rhi</span> <span class="o">=</span> <span class="n">tom</span><span class="p">.</span><span class="nf">with</span><span class="p">(</span><span class="ss">name: </span><span class="s1">'Rhiannon'</span><span class="p">)</span>
+
+<span class="nb">p</span> <span class="n">tom</span> <span class="c1">#=&gt; #&lt;Person name="Tom" age=28&gt;</span>
+<span class="nb">p</span> <span class="n">rhi</span> <span class="c1">#=&gt; #&lt;Person name="Rhiannon" age=28&gt;</span>
+</code></pre></div></div>
+
+<p>It has the succinctness of the <code>values</code> gem, and uses Adamantium for automatic recursive freezing.</p>
+
+<p>Think of this as the heavy-weight version of the <code>values</code> gem.
+It has a few more features, but it also brings in five gems as dependencies: <code>ice_nine</code>, <code>memoizable</code>, <code>abstract_type</code>, <code>adamantium</code> and <code>equalizer</code>.
+By comparison, the <code>values</code> gem has no dependencies and is implemented in a single file with about 100 lines of code.</p>
+
+<h2>The <code>hamster</code> Gem – Persistent Data Structures</h2>
+
+<p>The <a href="https://github.com/hamstergem/hamster"><code>hamster</code> gem</a> provides a set of persistent data structure classes.
+These classes are immutable replacements for standard Ruby classes like <code>Hash</code>, <code>Array</code>, and <code>Set</code>.
+They work in a similar fashion to the other gems – objects can not be modified, but you can create new objects based on existing ones.</p>
+
+<p>Working with immutable values often requires a lot of cloning, like copying a whole array just to append one new element.
+Persistent data structures provide better performance for these kinds of operations by reducing the number of objects that need to be cloned, and reusing as many objects as possible.</p>
+
+<p>For example, if you wanted to create a frozen array from an existing frozen array, you would have to do something like this in plain Ruby:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">original</span> <span class="o">=</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">].</span><span class="nf">freeze</span>
+
+<span class="n">new_one</span> <span class="o">=</span> <span class="n">original</span><span class="p">.</span><span class="nf">dup</span> <span class="c1"># makes a copy</span>
+<span class="n">new_one</span> <span class="o">&lt;&lt;</span> <span class="mi">4</span>
+<span class="n">new_one</span><span class="p">.</span><span class="nf">freeze</span>
+
+<span class="nb">p</span> <span class="n">original</span> <span class="c1">#=&gt; [1, 2, 3]</span>
+<span class="nb">p</span> <span class="n">new_one</span>  <span class="c1">#=&gt; [1, 2, 3, 4]</span>
+</code></pre></div></div>
+
+<p>With <code>Hamster::Vector</code>, this would look like:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">require</span> <span class="s1">'hamster'</span>
+
+<span class="n">original</span> <span class="o">=</span> <span class="no">Hamster</span><span class="o">::</span><span class="no">Vector</span><span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">]</span>
+<span class="n">new_one</span> <span class="o">=</span> <span class="n">original</span><span class="p">.</span><span class="nf">add</span><span class="p">(</span><span class="mi">4</span><span class="p">)</span>
+
+<span class="nb">p</span> <span class="n">original</span> <span class="c1">#=&gt; Hamster::Vector[1, 2, 3]</span>
+<span class="nb">p</span> <span class="n">new_one</span>  <span class="c1">#=&gt; Hamster::Vector[1, 2, 3, 4]</span>
+</code></pre></div></div>
+
+<p>In the <code>Hamster::Vector</code> version, <code>new_one</code> might not be a full duplicate of <code>original</code>.
+Internally, the <code>new_one</code> value might only hold a <code>4</code> plus a reference to <code>original</code>.
+Sharing internal state this way improves both speed and memory usage, especially for large objects.
+This all happens automatically under the hood, so you don’t have to think about it.</p>
+
+<p>For an overview of this topic, I recommend another Rich Hickey talk: <a href="https://www.infoq.com/presentations/Value-Identity-State-Rich-Hickey">Persistent Data Structures and Managed References</a>.
+Skip ahead to 23:49 to get to the part specifically about persistent data structures.</p>
+
+<h2>Virtus Value Objects</h2>
+
+<p>I want to quickly mention the <a href=""><code>virtus</code> gem</a>, even though I recommend against using it.
+It has some “value object” functionality that works very similarly to the <code>values</code> and <code>anima</code> gems, but with extra features around type validation and coercion.</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">require</span> <span class="s1">'virtus'</span>
+
+<span class="k">class</span> <span class="nc">Person</span>
+  <span class="kp">include</span> <span class="no">Virtus</span><span class="p">.</span><span class="nf">value_object</span>
+
+  <span class="n">values</span> <span class="k">do</span>
+    <span class="n">attribute</span> <span class="ss">:name</span><span class="p">,</span> <span class="no">String</span>
+    <span class="n">attribute</span> <span class="ss">:age</span><span class="p">,</span>  <span class="no">Integer</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+
+<span class="n">tom</span> <span class="o">=</span> <span class="no">Person</span><span class="p">.</span><span class="nf">new</span><span class="p">(</span><span class="ss">name: </span><span class="s1">'Tom'</span><span class="p">,</span> <span class="ss">age: </span><span class="mi">28</span><span class="p">)</span>
+<span class="n">sue</span> <span class="o">=</span> <span class="n">tom</span><span class="p">.</span><span class="nf">with</span><span class="p">(</span><span class="ss">name: </span><span class="s1">'Sue'</span><span class="p">)</span>
+
+<span class="nb">p</span> <span class="n">tom</span> <span class="c1">#=&gt; #&lt;Person name="Tom" age=28&gt;</span>
+<span class="nb">p</span> <span class="n">sue</span> <span class="c1">#=&gt; #&lt;Person name="Sue" age=28&gt;</span>
+</code></pre></div></div>
+
+<p>As for why I recommend against using it, let me quote the gem’s author Piotr Solnica in <a href="https://www.reddit.com/r/ruby/comments/3sjb24/virtus_to_be_abandoned_by_its_creator/">this reddit thread</a>:</p>
+
+<blockquote>
+  <p>The reason why I’m no longer interested in working on virtus is not something I can explain easily, but I will try.</p>
+
+  <p>[…]</p>
+
+  <p>[It] has been optimized for a specific use case of storing data from a web form in order to make our lives simpler and this functionality was simply dumped into the ORM</p>
+
+  <p>[…]</p>
+
+  <p>I cargo-culted a mistake that was previously cargo-culted from ActiveRecord.</p>
+
+  <p>[…]</p>
+
+  <p>It took me a while to understand what has been really going on.
+Virtus is a gem that brings the legacy of DataMapper, which brings the legacy of… ActiveRecord.
+It’s been a long process to understand certain fundamental problems, once I have understood them, I began working on new libraries to solve those problems in a better way.
+The more I worked on those libraries, the more obvious it started to become that Virtus would have to be completely changed and would no longer serve the same purpose if I wanted to build it in a way that I think is correct.</p>
+
+  <p>Virtus tried to be a universal swiss army knife for coercions, as a natural consequence of being extracted from an ORM that shared a lot in common with ActiveRecord, it tried to do too much, with a lot of implicit behavior, weird edge cases, performance issues and complicated DSL.</p>
+
+  <p>[…]</p>
+
+  <p>Furthermore attribute DSL with lots of options is an anti-pattern. That’s what I’ve learned over time. And it doesn’t end here - lack of actual type-safety is a problem, Virtus has a strict mode but it is impossible to get it right in a library used in so many different contexts.</p>
+</blockquote>
+
+<h2>Coming Up Next: Discipline And Functional Style</h2>
+
+<p>This article has only covered options that are kind of heavy-handed.
+They all require gems, or extra code.</p>
+
+<p>The next article will be about what I call “functional style” – using discipline to avoid mutation, instead of enforcing immutability.
+It requires no extra gems, and no extra code.
+Stay tuned!</p>
+</div>
+
+  <footer>
+    <p class="original-publication tw-mt-12 tw-text-sm tw-italic tw-text-gray-500">This article was originally published on Ruby Pigeon in 2016.</p>
+
+    <div class="tw-rounded-3xl tw-bg-pink-100 tw-p-8 tw-my-16 tw-text-center tw-bg-opacity-50">
+      <p class="tw-text-2xl tw-uppercase tw-text-pink-900 tw-font-black tw-mb-4">Enjoy this?</p>
+
+      <p class="tw-flex tw-flex-col sm:tw-flex-row tw-justify-center tw-item-center sm:tw-items-baseline">
+        <a href="/feed/" class="tw-flex-1 tw-bg-pink-500 tw-py-3 tw-px-4 tw-rounded-lg tw-text-pink-100 tw-ring-2 tw-ring-pink-300 tw-max-w-52 hover:tw-text-white">Subscribe via RSS</a>
+      </p>
+
+      <p class="tw-text-center tw-mt-4 tw-mb-0 tw-text-pink-900">
+        <em>Found a mistake?</em> Pull requests are welcome on
+        <a href="https://github.com/tomdalling/tomdalling.com">GitHub</a>.
+      </p>
+</div>
+
+    
+
+
+    
+
+  </footer>
+</article>
+</main>
+
+      <aside class="tw-px-4 tw-text-center lg:tw-text-left lg:tw-w-1/3 tw-flex-none">
+
+        <div class="tw-text-lg tw-font-title tw-mb-1">Subscribe</div>
+        <ul class="tw-space-y-2">
+          <li>
+            <a href="/blog/feed/">
+              <i class="fa fa-rss"></i> RSS
+            </a>
+          </li>
+        </ul>
+
+        <div class="tw-text-lg tw-font-title tw-mb-1 tw-mt-6">Recent Posts</div>
+        <ul class="recent-posts tw-space-y-2">
+          <li><a href="/blog/goblin-dot-business/">Goblin Dot Business</a></li>
+<li><a href="/blog/i-need-to-give-you-constructive-feedback/">I Need To Give You Constructive Feedback</a></li>
+<li><a href="/blog/adventures-in-slop-can-an-ai-agent-generate-traffic/">Adventures In Slop: Can An AI Agent Generate Web Traffic?</a></li>
+<li><a href="/blog/people-third-leadership/">People Third Leadership</a></li>
+<li><a href="/blog/subclinical_bullying_and_grace/">Subclinical Bullying And Grace</a></li>
+        </ul>
+
+        <div class="tw-text-lg tw-font-title tw-mb-1 tw-mt-6">Tags</div>
+        <ul class="tag-archives tw-space-y-2">
+          <li>
+            <a href="/blog/tagged/ai/" class="tag">AI</a>
+            (<span class="post-count">2</span>
+            <a class="feed" href="/blog/tagged/ai/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/bleet/" class="tag">Bleet</a>
+            (<span class="post-count">9</span>
+            <a class="feed" href="/blog/tagged/bleet/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/cocoa/" class="tag">Cocoa</a>
+            (<span class="post-count">5</span>
+            <a class="feed" href="/blog/tagged/cocoa/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/coding-styleconventions/" class="tag">Coding Style/Conventions</a>
+            (<span class="post-count">3</span>
+            <a class="feed" href="/blog/tagged/coding-styleconventions/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/coding-tips/" class="tag">Coding Tips</a>
+            (<span class="post-count">4</span>
+            <a class="feed" href="/blog/tagged/coding-tips/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/management/" class="tag">Management</a>
+            (<span class="post-count">5</span>
+            <a class="feed" href="/blog/tagged/management/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/mentoring/" class="tag">Mentoring Notes</a>
+            (<span class="post-count">6</span>
+            <a class="feed" href="/blog/tagged/mentoring/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/random-stuff/" class="tag">Miscellaneous</a>
+            (<span class="post-count">6</span>
+            <a class="feed" href="/blog/tagged/random-stuff/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/modern-opengl/" class="tag">Modern OpenGL Series</a>
+            (<span class="post-count">10</span>
+            <a class="feed" href="/blog/tagged/modern-opengl/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/ruby/" class="tag">Ruby</a>
+            (<span class="post-count">34</span>
+            <a class="feed" href="/blog/tagged/ruby/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/ruby-pigeon/" class="tag">Ruby Pigeon</a>
+            (<span class="post-count">32</span>
+            <a class="feed" href="/blog/tagged/ruby-pigeon/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/software-design/" class="tag">Software Design</a>
+            (<span class="post-count">12</span>
+            <a class="feed" href="/blog/tagged/software-design/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/software-processes/" class="tag">Software Processes</a>
+            (<span class="post-count">13</span>
+            <a class="feed" href="/blog/tagged/software-processes/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/testing/" class="tag">Testing</a>
+            (<span class="post-count">12</span>
+            <a class="feed" href="/blog/tagged/testing/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/web/" class="tag">Web</a>
+            (<span class="post-count">1</span>
+            <a class="feed" href="/blog/tagged/web/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+        </ul>
+
+        <div class="tw-text-lg tw-font-title tw-mb-1 tw-mt-6">Archives</div>
+        <ul class="archives tw-space-y-2">
+          <li>
+            <a href="/blog/2026/" class="year">2026</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2025/" class="year">2025</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2024/" class="year">2024</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2023/" class="year">2023</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2022/" class="year">2022</a>
+            (<span class="post-count">1</span>)
+          </li>
+<li>
+            <a href="/blog/2021/" class="year">2021</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2020/" class="year">2020</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2019/" class="year">2019</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2018/" class="year">2018</a>
+            (<span class="post-count">3</span>)
+          </li>
+<li>
+            <a href="/blog/2017/" class="year">2017</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2016/" class="year">2016</a>
+            (<span class="post-count">20</span>)
+          </li>
+<li>
+            <a href="/blog/2015/" class="year">2015</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2014/" class="year">2014</a>
+            (<span class="post-count">3</span>)
+          </li>
+<li>
+            <a href="/blog/2013/" class="year">2013</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2012/" class="year">2012</a>
+            (<span class="post-count">10</span>)
+          </li>
+<li>
+            <a href="/blog/2011/" class="year">2011</a>
+            (<span class="post-count">1</span>)
+          </li>
+<li>
+            <a href="/blog/2010/" class="year">2010</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2009/" class="year">2009</a>
+            (<span class="post-count">9</span>)
+          </li>
+        </ul>
+
+      </aside>
+
+    </div>
+
+    <footer class="page-footer">
+      <p>© 2009 – <span class="current-year">2026</span> Tom Dalling</p>
+
+      <p class="social">
+        <a href="https://github.com/tomdalling">
+          <i class="fa fa-lg fa-github"></i>
+        </a>
+        <a href="https://stackoverflow.com/users/108105/tom-dalling">
+          <i class="fa fa-lg fa-stack-overflow"></i>
+        </a>
+        <a href="mailto:tom%20at%20tomdalling%20com">
+          <i class="fa fa-lg fa-envelope"></i>
+        </a>
+      </p>
+    </footer>
+
+    <script src="/bundles/all.js"></script>
+    <script type="text/x-mathjax-config">
+      MathJax.Hub.Config({
+        tex2jax: {
+          inlineMath: [['$$','$$']],
+          displayMath: [['[blockmath]', '[/blockmath]']]
+        }
+      });
+    </script>
+    <script type="text/javascript" async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.7/MathJax.js?config=TeX-AMS-MML_HTMLorMML"></script>
+    <script>!function(d,s,id){var js,fjs=d.getElementsByTagName(s)[0],p=/^http:/.test(d.location)?'http':'https';if(!d.getElementById(id)){js=d.createElement(s);js.id=id;js.src=p+'://platform.twitter.com/widgets.js';fjs.parentNode.insertBefore(js,fjs);}}(document, 'script', 'twitter-wjs');</script>
+
+  </body>
+</html>

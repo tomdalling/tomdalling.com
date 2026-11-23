@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-7X96B4HGF4"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-7X96B4HGF4');
+    </script>
+
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Examining The Internals Of The Rails Request/Response Cycle — Tom Dalling</title>
+    <link rel="stylesheet" href="/style.css">
+    <link href="//maxcdn.bootstrapcdn.com/font-awesome/4.1.0/css/font-awesome.min.css" rel="stylesheet">
+
+    <link rel="preconnect" href="https://fonts.gstatic.com">
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather+Sans:wght@700&amp;family=Merriweather:ital,wght@0,400;0,700;1,400;1,700&amp;family=Montserrat:ital,wght@0,400;0,700;1,400&amp;display=swap" rel="stylesheet">
+
+    <meta name="twitter:site" content="@tom_dalling">
+    <meta name="twitter:creator" content="@tom_dalling">
+    <link rel="alternate" type="application/rss+xml" title="Tom Dalling" href="https://www.tomdalling.com/blog/feed/">
+  <link rel="canonical" href="https://www.tomdalling.com/blog/examining-internals-of-rails-request-response-cycle/">
+<meta property="og:title" content="Examining The Internals Of The Rails Request/Response Cycle">
+<meta property="og:url" content="https://www.tomdalling.com/blog/examining-internals-of-rails-request-response-cycle/">
+<meta name="twitter:card" content="summary">
+</head>
+
+  <body>
+
+    <header class="tw-mb-6 tw-py-2 tw-bg-gray-100 tw-border-b tw-border-gray-200 tw-font-title">
+      <nav class="tw-container tw-mx-auto tw-max-w-screen-xl tw-space-x-8 tw-px-4">
+        <a href="/" class="tw-text-xl tw-text-black">Tom Dalling</a>
+        <a href="/blog/" class="tw-text-black">Blog</a>
+        <a href="/projects/" class="tw-text-black">Projects</a>
+      </nav>
+    </header>
+
+    <div class="tw-container tw-mx-auto tw-flex tw-flex-col lg:tw-flex-row">
+
+      <main class="tw-flex-1 tw-min-w-0 tw-px-4"><article class="post post-single">
+
+  <header>
+    <h1><a href="/blog/examining-internals-of-rails-request-response-cycle/">Examining The Internals Of The Rails Request/Response Cycle</a></h1>
+    <small class="meta">
+      <span class="post-date">31 Aug, 2016</span>
+      
+      —
+      Tags: <a class="tag" href="/blog/tagged/ruby-pigeon/">Ruby Pigeon</a>, <a class="tag" href="/blog/tagged/ruby/">Ruby</a>
+      —
+      Suggest changes <a class="post-github" href="https://github.com/tomdalling/tomdalling.com/tree/main/input/posts/2016-08-31_examining-internals-of-rails-request-response-cycle.md">on GitHub</a>
+    </small>
+    
+  </header>
+
+  <div class="post-content body-text">
+<p>Come with me on a journey through the internals of Rails, as we trace a request from the web server to the controller action method, and follow the response back again.
+This will give you a glimpse of how Rails works under the hood, hopefully exposing some of the “magic” of the framework.
+We will also get to see some of the design/architectural decisions at the core of Rails.</p>
+
+<p>This analysis was conducted against a newly generated Rails 5.0.0.1 app.</p>
+
+<!--more-->
+
+<h2>Prerequisite: Rack</h2>
+
+<p>If you already understand Rack, you can skip this section.</p>
+
+<p>Because Rails is built on top of Rack, this article isn’t going to make much sense unless you know Rack.
+I highly suggest reading the <a href="http://www.rubydoc.info/github/rack/rack/master/file/SPEC">official specification</a> (it’s fairly short) but I will give you a quick crash course here.</p>
+
+<p>Rack apps are objects that handle web requests, and return responses.
+This is a simple Rack app class:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">class</span> <span class="nc">ComplimentApp</span>
+  <span class="k">def</span> <span class="nf">call</span><span class="p">(</span><span class="n">env</span><span class="p">)</span>
+    <span class="p">[</span><span class="mi">200</span><span class="p">,</span> <span class="p">{</span><span class="s1">'Content-Type'</span> <span class="o">=&gt;</span> <span class="s1">'text/plain'</span><span class="p">},</span> <span class="p">[</span><span class="s2">"I like your shoes"</span><span class="p">]]</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p>There is only one method that a rack app must implement: the <code>#call</code> method.
+This method receives the web request as an argument and returns an array as the response.</p>
+
+<p class="aside">The request env should not be confused with the <code>ENV</code> constant.
+The request env represents a HTTP request.
+The <code>ENV</code> constant is a global built in to Ruby, and contains all the <a href="https://en.wikipedia.org/wiki/Environment_variable">environment variables</a> for the current process.</p>
+
+<p>The web request is represented as a hash.
+This hash is referred to as the “request environment,” usually shortened to just “env.”
+It contains all the information about the request, like the HTTP method, the server’s hostname, the URL path, and so on.</p>
+
+<p>The response is represented as a three-element array.
+The first element is the HTTP status code.
+The second element is a hash of HTTP headers.
+The third element is the body of the response, which can be any object that responds to <code>#each</code>, yielding only strings.
+In the example above, the response body is an array with a string in it, which is valid.</p>
+
+<p>This is how Rails, and most other Ruby web frameworks, interact with web servers.
+When the web server receives a HTTP request, it converts that request into an env hash, and calls your rack app.
+The rack app returns a response, which the web server sends back to the browser.</p>
+
+<h2>1. The Rack Entry Point</h2>
+
+<p>Rack apps define their entry point in the <code>config.ru</code> file, and Rails is no different.
+Looking inside the default <code>config.ru</code> file we find this:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">require_relative</span> <span class="s1">'config/environment'</span>
+<span class="n">run</span> <span class="no">Rails</span><span class="p">.</span><span class="nf">application</span>
+</code></pre></div></div>
+
+<p>The <code>Rails.application</code> call returns an instance of your application class, defined in <code>config/application.rb</code>.
+I named my app “Endoscopy”, so my object is an instance of <code>Endoscopy::Application</code>.</p>
+
+<p>As with all rack apps, this application object must respond to the <code>#call</code> method.
+This is implemented in the <code>Rails::Engine</code> class, which your application class inherits from, and it looks like this:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">call</span><span class="p">(</span><span class="n">env</span><span class="p">)</span>
+  <span class="n">req</span> <span class="o">=</span> <span class="n">build_request</span> <span class="n">env</span>
+  <span class="n">app</span><span class="p">.</span><span class="nf">call</span> <span class="n">req</span><span class="p">.</span><span class="nf">env</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p>The <code>build_request</code> call merges a bunch of values into the env.
+These values are accessible to all the middleware and controllers.
+Here is a list of keys that are added:</p>
+
+<ul>
+  <li><code>action_dispatch.parameter_filter</code></li>
+  <li><code>action_dispatch.redirect_filter</code></li>
+  <li><code>action_dispatch.secret_token</code></li>
+  <li><code>action_dispatch.secret_key_base</code></li>
+  <li><code>action_dispatch.show_exceptions</code></li>
+  <li><code>action_dispatch.show_detailed_exceptions</code></li>
+  <li><code>action_dispatch.logger</code></li>
+  <li><code>action_dispatch.backtrace_cleaner</code></li>
+  <li><code>action_dispatch.key_generator</code></li>
+  <li><code>action_dispatch.http_auth_salt</code></li>
+  <li><code>action_dispatch.signed_cookie_salt</code></li>
+  <li><code>action_dispatch.encrypted_cookie_salt</code></li>
+  <li><code>action_dispatch.encrypted_signed_cookie_salt</code></li>
+  <li><code>action_dispatch.cookies_serializer</code></li>
+  <li><code>action_dispatch.cookies_digest</code></li>
+  <li><code>action_dispatch.routes</code></li>
+  <li><code>ROUTES_70198900278360_SCRIPT_NAME</code></li>
+  <li><code>ORIGINAL_FULLPATH</code></li>
+  <li><code>ORIGINAL_SCRIPT_NAME</code></li>
+</ul>
+
+<p>The application object is a kind of rack middleware itself.
+It adds things to the env hash, and then passes it along to the next rack app.
+In this case, the next app is an instance of <code>Rack::Sendfile</code>, which indicates that the request is entering the middleware stack.</p>
+
+<h2>2. Middleware</h2>
+
+<p>Rack middleware are app objects that call other app objects.
+This allows middleware to do two things:</p>
+
+<ul>
+  <li>Modify the env before it is passed to the next app</li>
+  <li>Modify the response returned from the next app</li>
+</ul>
+
+<p>Rails provides a bunch of middleware that are enabled by default.
+Here is an ordered list of all the middleware in the development environment:</p>
+
+<ol>
+  <li>
+<a href="https://github.com/rack/rack/blob/25a549883b85fb33970b4a1530a365c0c9e51f95/lib/rack/sendfile.rb">Rack::Sendfile</a> – Makes responses from files on disk</li>
+  <li>
+<a href="https://github.com/rails/rails/blob/3132fa6b7d9585e04eb44b25b55d298391b040b5/actionpack/lib/action_dispatch/middleware/static.rb#L108">ActionDispatch::Static</a> – Responds to requests for static files</li>
+  <li>
+<a href="https://github.com/rails/rails/blob/3132fa6b7d9585e04eb44b25b55d298391b040b5/actionpack/lib/action_dispatch/middleware/executor.rb">ActionDispatch::Executor</a> – Undocumented ¯\_(ツ)_/¯</li>
+  <li>
+<a href="https://github.com/rails/rails/blob/3132fa6b7d9585e04eb44b25b55d298391b040b5/activesupport/lib/active_support/cache/strategy/local_cache_middleware.rb">ActiveSupport::Cache::Strategy::LocalCache::Middleware</a> – Response caching</li>
+  <li>
+<a href="https://github.com/rack/rack/blob/25a549883b85fb33970b4a1530a365c0c9e51f95/lib/rack/runtime.rb">Rack::Runtime</a> – Response time measurement</li>
+  <li>
+<a href="https://github.com/rack/rack/blob/25a549883b85fb33970b4a1530a365c0c9e51f95/lib/rack/method_override.rb">Rack::MethodOverride</a> – Overrides the HTTP request method based on the <code>_method</code> param</li>
+  <li>
+<a href="https://github.com/rails/rails/blob/3132fa6b7d9585e04eb44b25b55d298391b040b5/actionpack/lib/action_dispatch/middleware/request_id.rb">ActionDispatch::RequestId</a> – Gives each request a unique id</li>
+  <li>
+<a href="https://github.com/rails/sprockets-rails/blob/1153896f10af9f4121a1bfb0ea7598230b858a21/lib/sprockets/rails/quiet_assets.rb">Sprockets::Rails::QuietAssets</a> – Silences logging on requests for sprockets assets</li>
+  <li>
+<a href="https://github.com/rails/rails/blob/3132fa6b7d9585e04eb44b25b55d298391b040b5/railties/lib/rails/rack/logger.rb">Rails::Rack::Logger</a> – Request logging</li>
+  <li>
+<a href="https://github.com/rails/rails/blob/3132fa6b7d9585e04eb44b25b55d298391b040b5/actionpack/lib/action_dispatch/middleware/show_exceptions.rb">ActionDispatch::ShowExceptions</a> – Makes responses for unhandled exceptions</li>
+  <li>
+<a href="https://github.com/rails/web-console">WebConsole::Middleware</a> – Interactive console for running code on the server</li>
+  <li>
+<a href="https://github.com/rails/rails/blob/3132fa6b7d9585e04eb44b25b55d298391b040b5/actionpack/lib/action_dispatch/middleware/debug_exceptions.rb">ActionDispatch::DebugExceptions</a> – Logging and debug info pages for unhandled exceptions</li>
+  <li>
+<a href="https://github.com/rails/rails/blob/3132fa6b7d9585e04eb44b25b55d298391b040b5/actionpack/lib/action_dispatch/middleware/remote_ip.rb">ActionDispatch::RemoteIp</a> – Determines the IP address of the client</li>
+  <li>
+<a href="https://github.com/rails/rails/blob/3132fa6b7d9585e04eb44b25b55d298391b040b5/actionpack/lib/action_dispatch/middleware/callbacks.rb">ActionDispatch::Callbacks</a> – Runs callbacks before/after/around each request</li>
+  <li>
+<a href="https://github.com/rails/rails/blob/3132fa6b7d9585e04eb44b25b55d298391b040b5/activerecord/lib/active_record/migration.rb#L539">ActiveRecord::Migration::CheckPending</a> – Raises an exception if there are pending migrations</li>
+  <li>
+<a href="https://github.com/rails/rails/blob/3132fa6b7d9585e04eb44b25b55d298391b040b5/actionpack/lib/action_dispatch/middleware/cookies.rb#L146">ActionDispatch::Cookies</a> – Cookie serialization and encryption</li>
+  <li>
+<a href="https://github.com/rack/rack/blob/25a549883b85fb33970b4a1530a365c0c9e51f95/lib/rack/session/abstract/id.rb#L190">Rack::Session::Abstract::Persisted</a> – Session management</li>
+  <li>
+<a href="https://github.com/rack/rack/blob/25a549883b85fb33970b4a1530a365c0c9e51f95/lib/rack/head.rb">Rack::Head</a> – Removes response body from HEAD requests</li>
+  <li>
+<a href="https://github.com/rack/rack/blob/25a549883b85fb33970b4a1530a365c0c9e51f95/lib/rack/conditional_get.rb">Rack::ConditionalGet</a> – HTTP caching</li>
+  <li>
+<a href="https://github.com/rack/rack/blob/25a549883b85fb33970b4a1530a365c0c9e51f95/lib/rack/etag.rb">Rack::ETag</a> – HTTP caching</li>
+</ol>
+
+<p>Once the request has passed through all 20 middleware objects, it then enters the router.</p>
+
+<h2>3. Routing</h2>
+
+<p>All of your app’s routes are stored inside an instance of <code>ActionDispatch::Routing::RouteSet</code> at runtime.
+This object also doubles as a rack app that dispatches the requests to the correct controller and action method.
+This is the app that gets called after all the middleware.</p>
+
+<p>The first thing that happens is that the request env gets converted into an <code>ActionDispatch::Request</code> object.
+Whereas env hashes are generic representations of a web request, these request objects contain functionality that is specific to Rails.</p>
+
+<p>The request object is then used to lookup the correct route to dispatch to, which includes the corresponding controller class and action method.</p>
+
+<p>Next, an empty response object is created, which is an instance of <code>ActionDispatch::Response</code>.</p>
+
+<p>Lastly, the controller is invoked via the <code>#dispatch</code> class method, like so:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">controller_class</span><span class="p">.</span><span class="nf">dispatch</span><span class="p">(</span><span class="n">action</span><span class="p">,</span> <span class="n">request</span><span class="p">,</span> <span class="n">response</span><span class="p">)</span>
+</code></pre></div></div>
+
+<p>Routing is implemented in a way that is similar to Rack middleware, but not quite the same.
+The router does not dispatch to other rack apps, it dispatches to <em>controller classes</em>.
+Controller classes are not rack apps – they return Rack-compatible responses, but are called via a different API.</p>
+
+<h2>4. The Controller</h2>
+
+<p>The entry point for the controller is the <code>#dispatch</code> class method, which is implemented in <code>ActionController::Metal</code>.
+This is the implementation:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nc">self</span><span class="o">.</span><span class="nf">dispatch</span><span class="p">(</span><span class="nb">name</span><span class="p">,</span> <span class="n">req</span><span class="p">,</span> <span class="n">res</span><span class="p">)</span>
+  <span class="k">if</span> <span class="n">middleware_stack</span><span class="p">.</span><span class="nf">any?</span>
+    <span class="n">middleware_stack</span><span class="p">.</span><span class="nf">build</span><span class="p">(</span><span class="nb">name</span><span class="p">)</span> <span class="p">{</span> <span class="o">|</span><span class="n">env</span><span class="o">|</span> <span class="n">new</span><span class="p">.</span><span class="nf">dispatch</span><span class="p">(</span><span class="nb">name</span><span class="p">,</span> <span class="n">req</span><span class="p">,</span> <span class="n">res</span><span class="p">)</span> <span class="p">}.</span><span class="nf">call</span> <span class="n">req</span><span class="p">.</span><span class="nf">env</span>
+  <span class="k">else</span>
+    <span class="n">new</span><span class="p">.</span><span class="nf">dispatch</span><span class="p">(</span><span class="nb">name</span><span class="p">,</span> <span class="n">req</span><span class="p">,</span> <span class="n">res</span><span class="p">)</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p>In addition to the middleware stack that we saw earlier, <em>each controller class</em> can have its own stack of middleware.
+In the new Rails 5 app that I’m examining, however, controller classes have no middleware by default.</p>
+
+<p>Middleware or not, the controller class creates a new instance of itself, and forwards the arguments to the <code>#dispatch</code> instance method.
+This means each request is handled by a new, clean controller object.</p>
+
+<p>Here is the implementation of the <code>#dispatch</code> instance method, from <code>ActionController::Metal</code>:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">dispatch</span><span class="p">(</span><span class="nb">name</span><span class="p">,</span> <span class="n">request</span><span class="p">,</span> <span class="n">response</span><span class="p">)</span>
+  <span class="n">set_request!</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
+  <span class="n">set_response!</span><span class="p">(</span><span class="n">response</span><span class="p">)</span>
+  <span class="n">process</span><span class="p">(</span><span class="nb">name</span><span class="p">)</span>
+  <span class="n">request</span><span class="p">.</span><span class="nf">commit_flash</span>
+  <span class="nb">to_a</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p>The first thing the controller object does is store the request and response objects.
+This makes sense, as these two can be accessed from any method within the controller.</p>
+
+<p>Then comes the <code>process(name)</code> call, which eventually calls the correct action method – code that you have written yourself.
+Before that, however, the <code>process</code> call makes its way through several places in the controller’s very deep inheritance hierarchy.
+How deep is “very deep”?
+Have a look for yourself:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="no">ExampleController</span><span class="p">.</span><span class="nf">ancestors</span><span class="p">.</span><span class="nf">size</span> <span class="c1">#=&gt; 68</span>
+<span class="no">ExampleController</span><span class="p">.</span><span class="nf">ancestors</span> <span class="c1">#=&gt;</span>
+<span class="c1"># [ExampleController, #&lt;Module:0x007fe42c6632b8&gt;, ApplicationController,</span>
+<span class="c1"># #&lt;Module:0x007fe42b6acd10&gt;, #&lt;Module:0x007fe42b855018&gt;,</span>
+<span class="c1"># #&lt;Module:0x007fe42b855040&gt;, ActionController::Base, Turbolinks::Redirection,</span>
+<span class="c1"># Turbolinks::Controller, ActiveRecord::Railties::ControllerRuntime,</span>
+<span class="c1"># ActionDispatch::Routing::RouteSet::MountedHelpers,</span>
+<span class="c1"># ActionController::ParamsWrapper, ActionController::Instrumentation,</span>
+<span class="c1"># ActionController::Rescue,</span>
+<span class="c1"># ActionController::HttpAuthentication::Token::ControllerMethods,</span>
+<span class="c1"># ActionController::HttpAuthentication::Digest::ControllerMethods,</span>
+<span class="c1"># ActionController::HttpAuthentication::Basic::ControllerMethods,</span>
+<span class="c1"># ActionController::DataStreaming, ActionController::Streaming,</span>
+<span class="c1"># ActionController::ForceSSL, ActionController::RequestForgeryProtection,</span>
+<span class="c1"># AbstractController::Callbacks, ActiveSupport::Callbacks,</span>
+<span class="c1"># ActionController::FormBuilder, ActionController::Flash,</span>
+<span class="c1"># ActionController::Cookies, ActionController::StrongParameters,</span>
+<span class="c1"># ActiveSupport::Rescuable, ActionController::ImplicitRender,</span>
+<span class="c1"># ActionController::BasicImplicitRender, ActionController::MimeResponds,</span>
+<span class="c1"># AbstractController::Caching, AbstractController::Caching::ConfigMethods,</span>
+<span class="c1"># AbstractController::Caching::Fragments, ActionController::Caching,</span>
+<span class="c1"># ActionController::EtagWithTemplateDigest, ActionController::ConditionalGet,</span>
+<span class="c1"># ActionController::Head, ActionController::Renderers::All,</span>
+<span class="c1"># ActionController::Renderers, ActionController::Rendering, ActionView::Layouts,</span>
+<span class="c1"># ActionView::Rendering, ActionController::Redirecting,</span>
+<span class="c1"># ActiveSupport::Benchmarkable, AbstractController::Logger,</span>
+<span class="c1"># ActionController::UrlFor, AbstractController::UrlFor,</span>
+<span class="c1"># ActionDispatch::Routing::UrlFor, ActionDispatch::Routing::PolymorphicRoutes,</span>
+<span class="c1"># ActionController::Helpers, AbstractController::Helpers,</span>
+<span class="c1"># AbstractController::AssetPaths, AbstractController::Translation,</span>
+<span class="c1"># AbstractController::Rendering, ActionView::ViewPaths,</span>
+<span class="c1"># #&lt;Module:0x007fe42b67f478&gt;, ActionController::Metal, AbstractController::Base,</span>
+<span class="c1"># ActiveSupport::Configurable, ActiveSupport::ToJsonWithActiveSupportEncoder,</span>
+<span class="c1"># Object, ActiveSupport::Dependencies::Loadable, PP::ObjectMixin,</span>
+<span class="c1"># JSON::Ext::Generator::GeneratorMethods::Object, ActiveSupport::Tryable, Kernel,</span>
+<span class="c1"># BasicObject]</span>
+</code></pre></div></div>
+
+<p>Below is the call stack between the <code>#dispatch</code> instance method and the action method.
+Keep in mind that these are all methods called on a single controller object.</p>
+
+<ol>
+  <li>
+<code>ActionView::Rendering#process</code> – Sets/restores global I18n config</li>
+  <li>
+<code>AbstractController::Base#process</code> – Resets <code>@_action_name</code> and <code>@_response_body</code>, and raises an exception if the action is not found.</li>
+  <li>
+<code>ActiveRecord::Railties::ControllerRuntime#process_action</code> – Resets runtime measurements for ActiveRecord query logging</li>
+  <li>
+<code>ActionController::ParamsWrapper#process_action</code> – Wraps params inside a hash</li>
+  <li>
+<code>ActionController::Instrumentation#process_action</code> – Per-request instrumentation</li>
+  <li>
+<code>ActionController::Rescue#process_action</code> – Calls <code>rescue_from</code> blocks when exceptions are raised.</li>
+  <li>
+<code>AbstractController::Callbacks#process_action</code> – Runs callbacks before/after/around the action method</li>
+  <li>
+<code>ActionController::Rendering#process_action</code> – Sets <code>self.formats</code>
+</li>
+  <li>
+<code>AbstractController::Base#process_action</code> – Does nothing except call <code>#send_action</code>
+</li>
+  <li>
+<code>ActionController::BasicImplicitRender#send_action</code> – Renders the implicit view, if nothing was explicitly rendered in the action method</li>
+</ol>
+
+<p>After all of that, the action method is finally called.
+On to rendering!</p>
+
+<h2>5. Rendering</h2>
+
+<p>This is the controller implementation:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">class</span> <span class="nc">ExampleController</span> <span class="o">&lt;</span> <span class="no">ApplicationController</span>
+  <span class="k">def</span> <span class="nf">index</span>
+    <span class="n">render</span> <span class="ss">plain: </span><span class="s1">'Hello, world!'</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p>I’m going to skip over the details of view rendering – that could be an article in itself.</p>
+
+<p>No matter what you render, the end result is stored in <code>response.body</code>.
+It also sets the <code>Content-Type</code> HTTP header on the response object, to <code>text/plain</code> in this case.</p>
+
+<p>That’s it for the controller.
+Now we unwind the stack, and see what happens on the way out.</p>
+
+<h2>6. Leaving The Controller</h2>
+
+<p>After control has left the action method, the call stack unwinds back through the controller class heirarchy.
+In order:</p>
+
+<ol>
+  <li>
+<code>after_action</code> callbacks are run.</li>
+  <li>Instrumentation finishes.</li>
+  <li>Global I18n config is restored to its original value.</li>
+  <li>Flash messages are stored within the session.</li>
+</ol>
+
+<p>Lastly, the controller provides a return value by calling <code>response.to_a</code>.
+This converts the response object into a Rack-compatible response array, which then flows back through the router and all the middleware.</p>
+
+<h2>7. Leaving Routing</h2>
+
+<p>Routing simply passes the controller’s return value back to the middleware, unless the response headers include <code>X-Cascade: pass</code>.
+When a contoller returns this header, it is basically saying <em>“nah, that request isn’t for me, so try find someone else to handle it.”</em>
+The router then attempts to find another matching route, and re-dispatch the request.
+This seems to be a little-known, and rarely used feature.</p>
+
+<h2>8. Leaving Middleware</h2>
+
+<p>After leaving routing, the Rack response array is returned through all the middleware.
+During this phase, middleware have the opportunity to modify the status code, headers, and response body.
+All the middleware are explained earlier in this article, but the notable response modifications are:</p>
+
+<ol>
+  <li>The <code>ETag</code> header is set, based on the response body</li>
+  <li>The response body may be removed entirely, based on HTTP caching headers</li>
+  <li>The session is “committed,” meaning that is serialized and stored in a cookie</li>
+  <li>Cookies are serialised, and added to the response headers</li>
+  <li>Information about the request is logged out</li>
+</ol>
+
+<p>After all the middleware, the Rack-compatible response is returned from your app to the web server.
+There, it is serialized into a HTTP response string, and sent back to the client.</p>
+
+<h2>Conclusion</h2>
+
+<p>The Rails request/response cycle is heavily based upon Rack.
+The root application object is a rack app, and a bunch of Rails functionality is implemented as Rack middleware.</p>
+
+<p>Routing dispatches requests to a class method on the controller.
+The controller class then instantiates itself, and dispatches the request to the newly created object.</p>
+
+<p>While controllers are not Rack apps, they are quite similar.
+Action methods do not return a response directly – they mutate a response object, which is later converted into a Rack-compatible response array, and then returned.
+There is potentially a Rack middleware stack specific to each controller class.</p>
+
+<p>Controllers inherit from 67 ancestor classes/mixins.
+This probably contributes to the impression that Rails is full of “magic.”</p>
+
+</div>
+
+  <footer>
+    <p class="original-publication tw-mt-12 tw-text-sm tw-italic tw-text-gray-500">This article was originally published on Ruby Pigeon in 2016.</p>
+
+    <div class="tw-rounded-3xl tw-bg-pink-100 tw-p-8 tw-my-16 tw-text-center tw-bg-opacity-50">
+      <p class="tw-text-2xl tw-uppercase tw-text-pink-900 tw-font-black tw-mb-4">Enjoy this?</p>
+
+      <p class="tw-flex tw-flex-col sm:tw-flex-row tw-justify-center tw-item-center sm:tw-items-baseline">
+        <a href="/feed/" class="tw-flex-1 tw-bg-pink-500 tw-py-3 tw-px-4 tw-rounded-lg tw-text-pink-100 tw-ring-2 tw-ring-pink-300 tw-max-w-52 hover:tw-text-white">Subscribe via RSS</a>
+      </p>
+
+      <p class="tw-text-center tw-mt-4 tw-mb-0 tw-text-pink-900">
+        <em>Found a mistake?</em> Pull requests are welcome on
+        <a href="https://github.com/tomdalling/tomdalling.com">GitHub</a>.
+      </p>
+</div>
+
+    
+
+
+    
+
+  </footer>
+</article>
+</main>
+
+      <aside class="tw-px-4 tw-text-center lg:tw-text-left lg:tw-w-1/3 tw-flex-none">
+
+        <div class="tw-text-lg tw-font-title tw-mb-1">Subscribe</div>
+        <ul class="tw-space-y-2">
+          <li>
+            <a href="/blog/feed/">
+              <i class="fa fa-rss"></i> RSS
+            </a>
+          </li>
+        </ul>
+
+        <div class="tw-text-lg tw-font-title tw-mb-1 tw-mt-6">Recent Posts</div>
+        <ul class="recent-posts tw-space-y-2">
+          <li><a href="/blog/goblin-dot-business/">Goblin Dot Business</a></li>
+<li><a href="/blog/i-need-to-give-you-constructive-feedback/">I Need To Give You Constructive Feedback</a></li>
+<li><a href="/blog/adventures-in-slop-can-an-ai-agent-generate-traffic/">Adventures In Slop: Can An AI Agent Generate Web Traffic?</a></li>
+<li><a href="/blog/people-third-leadership/">People Third Leadership</a></li>
+<li><a href="/blog/subclinical_bullying_and_grace/">Subclinical Bullying And Grace</a></li>
+        </ul>
+
+        <div class="tw-text-lg tw-font-title tw-mb-1 tw-mt-6">Tags</div>
+        <ul class="tag-archives tw-space-y-2">
+          <li>
+            <a href="/blog/tagged/ai/" class="tag">AI</a>
+            (<span class="post-count">2</span>
+            <a class="feed" href="/blog/tagged/ai/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/bleet/" class="tag">Bleet</a>
+            (<span class="post-count">9</span>
+            <a class="feed" href="/blog/tagged/bleet/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/cocoa/" class="tag">Cocoa</a>
+            (<span class="post-count">5</span>
+            <a class="feed" href="/blog/tagged/cocoa/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/coding-styleconventions/" class="tag">Coding Style/Conventions</a>
+            (<span class="post-count">3</span>
+            <a class="feed" href="/blog/tagged/coding-styleconventions/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/coding-tips/" class="tag">Coding Tips</a>
+            (<span class="post-count">4</span>
+            <a class="feed" href="/blog/tagged/coding-tips/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/management/" class="tag">Management</a>
+            (<span class="post-count">5</span>
+            <a class="feed" href="/blog/tagged/management/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/mentoring/" class="tag">Mentoring Notes</a>
+            (<span class="post-count">6</span>
+            <a class="feed" href="/blog/tagged/mentoring/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/random-stuff/" class="tag">Miscellaneous</a>
+            (<span class="post-count">6</span>
+            <a class="feed" href="/blog/tagged/random-stuff/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/modern-opengl/" class="tag">Modern OpenGL Series</a>
+            (<span class="post-count">10</span>
+            <a class="feed" href="/blog/tagged/modern-opengl/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/ruby/" class="tag">Ruby</a>
+            (<span class="post-count">34</span>
+            <a class="feed" href="/blog/tagged/ruby/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/ruby-pigeon/" class="tag">Ruby Pigeon</a>
+            (<span class="post-count">32</span>
+            <a class="feed" href="/blog/tagged/ruby-pigeon/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/software-design/" class="tag">Software Design</a>
+            (<span class="post-count">12</span>
+            <a class="feed" href="/blog/tagged/software-design/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/software-processes/" class="tag">Software Processes</a>
+            (<span class="post-count">13</span>
+            <a class="feed" href="/blog/tagged/software-processes/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/testing/" class="tag">Testing</a>
+            (<span class="post-count">12</span>
+            <a class="feed" href="/blog/tagged/testing/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/web/" class="tag">Web</a>
+            (<span class="post-count">1</span>
+            <a class="feed" href="/blog/tagged/web/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+        </ul>
+
+        <div class="tw-text-lg tw-font-title tw-mb-1 tw-mt-6">Archives</div>
+        <ul class="archives tw-space-y-2">
+          <li>
+            <a href="/blog/2026/" class="year">2026</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2025/" class="year">2025</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2024/" class="year">2024</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2023/" class="year">2023</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2022/" class="year">2022</a>
+            (<span class="post-count">1</span>)
+          </li>
+<li>
+            <a href="/blog/2021/" class="year">2021</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2020/" class="year">2020</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2019/" class="year">2019</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2018/" class="year">2018</a>
+            (<span class="post-count">3</span>)
+          </li>
+<li>
+            <a href="/blog/2017/" class="year">2017</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2016/" class="year">2016</a>
+            (<span class="post-count">20</span>)
+          </li>
+<li>
+            <a href="/blog/2015/" class="year">2015</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2014/" class="year">2014</a>
+            (<span class="post-count">3</span>)
+          </li>
+<li>
+            <a href="/blog/2013/" class="year">2013</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2012/" class="year">2012</a>
+            (<span class="post-count">10</span>)
+          </li>
+<li>
+            <a href="/blog/2011/" class="year">2011</a>
+            (<span class="post-count">1</span>)
+          </li>
+<li>
+            <a href="/blog/2010/" class="year">2010</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2009/" class="year">2009</a>
+            (<span class="post-count">9</span>)
+          </li>
+        </ul>
+
+      </aside>
+
+    </div>
+
+    <footer class="page-footer">
+      <p>© 2009 – <span class="current-year">2026</span> Tom Dalling</p>
+
+      <p class="social">
+        <a href="https://github.com/tomdalling">
+          <i class="fa fa-lg fa-github"></i>
+        </a>
+        <a href="https://stackoverflow.com/users/108105/tom-dalling">
+          <i class="fa fa-lg fa-stack-overflow"></i>
+        </a>
+        <a href="mailto:tom%20at%20tomdalling%20com">
+          <i class="fa fa-lg fa-envelope"></i>
+        </a>
+      </p>
+    </footer>
+
+    <script src="/bundles/all.js"></script>
+    <script type="text/x-mathjax-config">
+      MathJax.Hub.Config({
+        tex2jax: {
+          inlineMath: [['$$','$$']],
+          displayMath: [['[blockmath]', '[/blockmath]']]
+        }
+      });
+    </script>
+    <script type="text/javascript" async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.7/MathJax.js?config=TeX-AMS-MML_HTMLorMML"></script>
+    <script>!function(d,s,id){var js,fjs=d.getElementsByTagName(s)[0],p=/^http:/.test(d.location)?'http':'https';if(!d.getElementById(id)){js=d.createElement(s);js.id=id;js.src=p+'://platform.twitter.com/widgets.js';fjs.parentNode.insertBefore(js,fjs);}}(document, 'script', 'twitter-wjs');</script>
+
+  </body>
+</html>

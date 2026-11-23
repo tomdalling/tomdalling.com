@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-7X96B4HGF4"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-7X96B4HGF4');
+    </script>
+
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Methods Can Be Longer Than Five Lines — Tom Dalling</title>
+    <link rel="stylesheet" href="/style.css">
+    <link href="//maxcdn.bootstrapcdn.com/font-awesome/4.1.0/css/font-awesome.min.css" rel="stylesheet">
+
+    <link rel="preconnect" href="https://fonts.gstatic.com">
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather+Sans:wght@700&amp;family=Merriweather:ital,wght@0,400;0,700;1,400;1,700&amp;family=Montserrat:ital,wght@0,400;0,700;1,400&amp;display=swap" rel="stylesheet">
+
+    <meta name="twitter:site" content="@tom_dalling">
+    <meta name="twitter:creator" content="@tom_dalling">
+    <link rel="alternate" type="application/rss+xml" title="Tom Dalling" href="https://www.tomdalling.com/blog/feed/">
+  <link rel="canonical" href="https://www.tomdalling.com/blog/methods-can-be-longer-than-five-lines/">
+<meta property="og:title" content="Methods Can Be Longer Than Five Lines">
+<meta property="og:url" content="https://www.tomdalling.com/blog/methods-can-be-longer-than-five-lines/">
+<meta name="twitter:card" content="summary">
+</head>
+
+  <body>
+
+    <header class="tw-mb-6 tw-py-2 tw-bg-gray-100 tw-border-b tw-border-gray-200 tw-font-title">
+      <nav class="tw-container tw-mx-auto tw-max-w-screen-xl tw-space-x-8 tw-px-4">
+        <a href="/" class="tw-text-xl tw-text-black">Tom Dalling</a>
+        <a href="/blog/" class="tw-text-black">Blog</a>
+        <a href="/projects/" class="tw-text-black">Projects</a>
+      </nav>
+    </header>
+
+    <div class="tw-container tw-mx-auto tw-flex tw-flex-col lg:tw-flex-row">
+
+      <main class="tw-flex-1 tw-min-w-0 tw-px-4"><article class="post post-single">
+
+  <header>
+    <h1><a href="/blog/methods-can-be-longer-than-five-lines/">Methods Can Be Longer Than Five Lines</a></h1>
+    <small class="meta">
+      <span class="post-date">19 Feb, 2017</span>
+      
+      —
+      Tags: <a class="tag" href="/blog/tagged/ruby-pigeon/">Ruby Pigeon</a>, <a class="tag" href="/blog/tagged/ruby/">Ruby</a>
+      —
+      Suggest changes <a class="post-github" href="https://github.com/tomdalling/tomdalling.com/tree/main/input/posts/2017-02-19_methods-can-be-longer-than-five-lines.md">on GitHub</a>
+    </small>
+    
+  </header>
+
+  <div class="post-content body-text">
+<p>So you’ve decided to apply <a href="https://robots.thoughtbot.com/sandi-metz-rules-for-developers">Sandi Metz’s Rules For Developers</a>, including:</p>
+
+<blockquote>
+  <p>Rule #2: Methods can be no longer than five lines of code.</p>
+</blockquote>
+
+<p>This rule sounds simple in theory, but you will discover difficulties when applying it strictly.</p>
+
+<p>Let’s look at the pros and cons of short methods, and when it’s OK to break the rule.</p>
+
+<!--more-->
+
+<h2>The Good</h2>
+
+<p>Short methods are usually easier to read and understand.</p>
+
+<ol>
+  <li>
+    <p>Small, well-named methods result in <em>self-documenting code</em>.
+Method names are a kind of documentation – they describe what a chunk of code does.
+Since every method is small, you will need to write more methods, which means more names.</p>
+  </li>
+  <li>
+    <p>Small methods have lower <a href="https://en.wikipedia.org/wiki/Cyclomatic_complexity">cyclomatic complexity</a> – fewer loops, branches, early returns, etc.</p>
+  </li>
+  <li>
+    <p>Small methods have fewer local variables, and it’s easier to see where all the variables are used.</p>
+  </li>
+</ol>
+
+<p class="aside">I have some – let’s call them “interesting” – stories about that particular codebase.</p>
+
+<p>Before we get into the bad stuff, I want to make it clear that short methods are a good thing, in general.
+I have worked with functions that are many hundreds of lines long, with dozens of mutable local variables, and return statements everywhere.
+Simple questions like <em>“what’s in this local variable?”</em> and <em>“will this line of code run?”</em> were very difficult to answer.
+Let me assure you that long functions can be a special kind of nightmare.</p>
+
+<h2>The Bad</h2>
+
+<p>As always, there are trade-offs.</p>
+
+<ol>
+  <li>
+    <p>Short methods require <em>more code</em> – more methods, more classes, more lines of code in total.
+Code contains bugs, takes time to read/understand, takes time to execute, and takes time to write – all things we want to minimise.
+As a general rule, when two different implementations achieve the same result, the one with less code is superior.
+No code is better than no code.</p>
+  </li>
+  <li>
+    <p>Extracting code into separate methods creates <em>indirection</em>.
+Functionality is spread across multiple methods, possibly in different classes.
+Instead of reading just one method, you may need to read four methods, and understand how they all interact with each other.</p>
+  </li>
+</ol>
+
+<p>Sometimes, even though each individual method becomes simpler, the overall complexity <em>increases</em>.
+Small methods do not destroy complexity, they push it up into the class or the system.</p>
+
+<h2>It’s Just A Guideline</h2>
+
+<p>The number five is arbitrary.
+Well-written methods do not magically turn into spaghetti if you add a sixth line.</p>
+
+<p>The “five lines” rule is intended as a guideline or a suggestion, not a law.
+It’s a good default, and it’s catchy, but it’s also an oversimplification.</p>
+
+<p>On <a href="https://www.youtube.com/watch?v=3DEA8njVTIc">Bike Shed LIVE!</a> at RailsConf 2016, Sandi said this:</p>
+
+<p class="aside"><a href="https://en.wikipedia.org/wiki/Cargo_cult_programming">Cargo cult programming</a> is programming using rituals that serve no real purpose.
+It usually happens when one programmer copies the behaviour of another programmer, without understanding the reasoning.</p>
+
+<blockquote>
+  <p>I was helping a company in San Fransisco, doing a little consoluting gig.
+They had the classic “many things too big” problem – “many things too connected” problem.
+They had a lot of 5,000 line ActiveRecord models.
+And so, a lot of controllers that knew everything, a lot of views that needed 20 or 30 instance variables.
+[…]
+So I made those rules up as an antidote for a very specific, bad situation.</p>
+
+  <p>And then I went on the Ruby Rogues and […] I repeated them, on the air, in public, and that was like a bomb went off.</p>
+
+  <p>There are actually six rules, and the sixth rule is that you can break any of the first five, as long as you can get your pair to agree.
+Why is it that we’re such cargo culters about it? It’s like, that’s the rule that people forget.</p>
+
+  <p class="author">— Sandi Metz</p>
+</blockquote>
+
+<h2>When To Break The Rule</h2>
+
+<p>Here are three questions you can ask when you’re considering breaking the rule:</p>
+
+<ol>
+  <li>
+    <p><strong>Would a method name make the code more clear?</strong>
+A good method name can make code more readable, but a bad method can make the code worse.
+For example, <code>x % 5 == 0</code> could be written more clearly as <code>x.divisible_by?(5)</code>.</p>
+  </li>
+  <li>
+    <p><strong>Would multiple smaller methods be easier to understand?</strong>
+The larger a method becomes, the more confusing it gets.
+Decomposing a large method into simpler parts often makes the whole thing easier to understand –
+but not always.</p>
+  </li>
+  <li>
+    <p><strong>Would the smaller methods be simple?</strong>
+Each smaller method should be obviously simpler than the large method –
+fewer arguments, fewer local variables, fewer loops and branches.
+If all the small methods are complicated too, then you’re not going to see any benefit.</p>
+  </li>
+</ol>
+
+<p>If you can answer “yes” to all three questions, then go ahead with the refactoring.
+If all the answers are “no”, keep the long method the way that it already is.
+If the answers are mixed, then go with your intuition.</p>
+
+<h2>An Example</h2>
+
+<p>This article was inspired by a <a href="https://np.reddit.com/r/ruby/comments/5nvhil/struggling_with_sandi_metzs_no_methods_longer/">question on reddit</a>.
+Someone asked how to get the following method to be under five lines:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">bin_search</span><span class="p">(</span><span class="n">array</span><span class="p">,</span> <span class="n">target</span><span class="p">)</span>
+  <span class="n">min</span> <span class="o">=</span> <span class="mi">0</span>
+  <span class="n">max</span> <span class="o">=</span> <span class="n">array</span><span class="p">.</span><span class="nf">length</span> <span class="o">-</span> <span class="mi">1</span>
+  <span class="k">while</span> <span class="n">min</span> <span class="o">&lt;=</span> <span class="n">max</span>
+    <span class="n">guess</span> <span class="o">=</span> <span class="p">(</span><span class="n">min</span> <span class="o">+</span> <span class="n">max</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span>
+    <span class="k">case</span> <span class="n">array</span><span class="p">[</span><span class="n">guess</span><span class="p">]</span> <span class="o">&lt;=&gt;</span> <span class="n">target</span>
+    <span class="k">when</span> <span class="o">-</span><span class="mi">1</span> <span class="k">then</span> <span class="n">min</span> <span class="o">=</span> <span class="n">guess</span> <span class="o">+</span> <span class="mi">1</span>
+    <span class="k">when</span> <span class="mi">0</span>  <span class="k">then</span> <span class="k">return</span> <span class="n">guess</span>
+    <span class="k">when</span> <span class="mi">1</span>  <span class="k">then</span> <span class="n">max</span> <span class="o">=</span> <span class="n">guess</span> <span class="o">-</span> <span class="mi">1</span>
+    <span class="k">end</span>
+  <span class="k">end</span>
+
+  <span class="o">-</span><span class="mi">1</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p>Another person suggested this refactoring:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">bin_search</span><span class="p">(</span><span class="n">array</span><span class="p">,</span> <span class="n">target</span><span class="p">)</span>
+  <span class="n">scope</span><span class="p">,</span> <span class="n">guess</span> <span class="o">=</span> <span class="n">initial_guess</span><span class="p">(</span><span class="n">array</span><span class="p">)</span>
+  <span class="k">until</span> <span class="n">search_complete</span><span class="p">(</span><span class="n">array</span><span class="p">,</span> <span class="n">guess</span><span class="p">,</span> <span class="n">target</span><span class="p">)</span> <span class="k">do</span>
+    <span class="n">scope</span><span class="p">,</span> <span class="n">guess</span> <span class="o">=</span> <span class="n">improve_guess</span><span class="p">(</span><span class="n">scope</span><span class="p">,</span> <span class="n">guess</span><span class="p">)</span>
+  <span class="k">end</span>
+  <span class="n">search_result</span><span class="p">(</span><span class="n">array</span><span class="p">,</span> <span class="n">guess</span><span class="p">,</span> <span class="n">target</span><span class="p">)</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p>Let me start by saying that this refactoring is a good demonstration of <em>how</em> to break down a large method into smaller ones.
+It shows how to pick chunks of code, and extract them into new methods, in a sensible way.</p>
+
+<p>However, I’m going to argue here that the original method should not be broken down, because it makes the code worse.
+Referring to the questions above:</p>
+
+<ol>
+  <li>
+    <p>Do the four new method names <code>initial_guess</code>, <code>search_complete</code>, <code>search_result</code>, and <code>improve_guess</code> make the code more clear?
+I say no.
+This is an implementation of the <a href="https://en.wikipedia.org/wiki/Binary_search_algorithm">binary search algorithm</a>, and the algorithm does not include any of those names.
+I can’t even see the algorithm anymore, because these new methods are hiding the implementation.
+The new names make the implementation less clear than the original, in my opinion.</p>
+  </li>
+  <li>
+    <p>Are five smaller methods easier to understand than one big method?
+Again, I say no.
+Spreading the algorithm across five methods has made it more difficult to understand, as a whole.
+And to complicate things further, they introduce a new “scope” concept, which didn’t exist in the original implementation, and doesn’t exist in the binary search algorithm either.</p>
+  </li>
+  <li>
+    <p>Are the four new methods simple?
+I don’t think so.
+Three of the four new methods take <em>more</em> arguments than the original method.
+All the new methods are tightly coupled together, with shared arguments and return values.
+They are not independant or reusable.</p>
+  </li>
+</ol>
+
+<p class="aside">Personally, I would actually make some minor changes to the original method, but those changes aren’t relevant to the topic of this article.</p>
+
+<p>In my opinion, this refactoring is making the code worse.
+Turning an 11 line method into five separate methods is just creating more code with no benefit.
+The original method is good enough.</p>
+
+</div>
+
+  <footer>
+    <p class="original-publication tw-mt-12 tw-text-sm tw-italic tw-text-gray-500">This article was originally published on Ruby Pigeon in 2017.</p>
+
+    <div class="tw-rounded-3xl tw-bg-pink-100 tw-p-8 tw-my-16 tw-text-center tw-bg-opacity-50">
+      <p class="tw-text-2xl tw-uppercase tw-text-pink-900 tw-font-black tw-mb-4">Enjoy this?</p>
+
+      <p class="tw-flex tw-flex-col sm:tw-flex-row tw-justify-center tw-item-center sm:tw-items-baseline">
+        <a href="/feed/" class="tw-flex-1 tw-bg-pink-500 tw-py-3 tw-px-4 tw-rounded-lg tw-text-pink-100 tw-ring-2 tw-ring-pink-300 tw-max-w-52 hover:tw-text-white">Subscribe via RSS</a>
+      </p>
+
+      <p class="tw-text-center tw-mt-4 tw-mb-0 tw-text-pink-900">
+        <em>Found a mistake?</em> Pull requests are welcome on
+        <a href="https://github.com/tomdalling/tomdalling.com">GitHub</a>.
+      </p>
+</div>
+
+    
+
+
+    
+
+  </footer>
+</article>
+</main>
+
+      <aside class="tw-px-4 tw-text-center lg:tw-text-left lg:tw-w-1/3 tw-flex-none">
+
+        <div class="tw-text-lg tw-font-title tw-mb-1">Subscribe</div>
+        <ul class="tw-space-y-2">
+          <li>
+            <a href="/blog/feed/">
+              <i class="fa fa-rss"></i> RSS
+            </a>
+          </li>
+        </ul>
+
+        <div class="tw-text-lg tw-font-title tw-mb-1 tw-mt-6">Recent Posts</div>
+        <ul class="recent-posts tw-space-y-2">
+          <li><a href="/blog/goblin-dot-business/">Goblin Dot Business</a></li>
+<li><a href="/blog/i-need-to-give-you-constructive-feedback/">I Need To Give You Constructive Feedback</a></li>
+<li><a href="/blog/adventures-in-slop-can-an-ai-agent-generate-traffic/">Adventures In Slop: Can An AI Agent Generate Web Traffic?</a></li>
+<li><a href="/blog/people-third-leadership/">People Third Leadership</a></li>
+<li><a href="/blog/subclinical_bullying_and_grace/">Subclinical Bullying And Grace</a></li>
+        </ul>
+
+        <div class="tw-text-lg tw-font-title tw-mb-1 tw-mt-6">Tags</div>
+        <ul class="tag-archives tw-space-y-2">
+          <li>
+            <a href="/blog/tagged/ai/" class="tag">AI</a>
+            (<span class="post-count">2</span>
+            <a class="feed" href="/blog/tagged/ai/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/bleet/" class="tag">Bleet</a>
+            (<span class="post-count">9</span>
+            <a class="feed" href="/blog/tagged/bleet/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/cocoa/" class="tag">Cocoa</a>
+            (<span class="post-count">5</span>
+            <a class="feed" href="/blog/tagged/cocoa/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/coding-styleconventions/" class="tag">Coding Style/Conventions</a>
+            (<span class="post-count">3</span>
+            <a class="feed" href="/blog/tagged/coding-styleconventions/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/coding-tips/" class="tag">Coding Tips</a>
+            (<span class="post-count">4</span>
+            <a class="feed" href="/blog/tagged/coding-tips/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/management/" class="tag">Management</a>
+            (<span class="post-count">5</span>
+            <a class="feed" href="/blog/tagged/management/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/mentoring/" class="tag">Mentoring Notes</a>
+            (<span class="post-count">6</span>
+            <a class="feed" href="/blog/tagged/mentoring/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/random-stuff/" class="tag">Miscellaneous</a>
+            (<span class="post-count">6</span>
+            <a class="feed" href="/blog/tagged/random-stuff/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/modern-opengl/" class="tag">Modern OpenGL Series</a>
+            (<span class="post-count">10</span>
+            <a class="feed" href="/blog/tagged/modern-opengl/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/ruby/" class="tag">Ruby</a>
+            (<span class="post-count">34</span>
+            <a class="feed" href="/blog/tagged/ruby/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/ruby-pigeon/" class="tag">Ruby Pigeon</a>
+            (<span class="post-count">32</span>
+            <a class="feed" href="/blog/tagged/ruby-pigeon/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/software-design/" class="tag">Software Design</a>
+            (<span class="post-count">12</span>
+            <a class="feed" href="/blog/tagged/software-design/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/software-processes/" class="tag">Software Processes</a>
+            (<span class="post-count">13</span>
+            <a class="feed" href="/blog/tagged/software-processes/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/testing/" class="tag">Testing</a>
+            (<span class="post-count">12</span>
+            <a class="feed" href="/blog/tagged/testing/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/web/" class="tag">Web</a>
+            (<span class="post-count">1</span>
+            <a class="feed" href="/blog/tagged/web/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+        </ul>
+
+        <div class="tw-text-lg tw-font-title tw-mb-1 tw-mt-6">Archives</div>
+        <ul class="archives tw-space-y-2">
+          <li>
+            <a href="/blog/2026/" class="year">2026</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2025/" class="year">2025</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2024/" class="year">2024</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2023/" class="year">2023</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2022/" class="year">2022</a>
+            (<span class="post-count">1</span>)
+          </li>
+<li>
+            <a href="/blog/2021/" class="year">2021</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2020/" class="year">2020</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2019/" class="year">2019</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2018/" class="year">2018</a>
+            (<span class="post-count">3</span>)
+          </li>
+<li>
+            <a href="/blog/2017/" class="year">2017</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2016/" class="year">2016</a>
+            (<span class="post-count">20</span>)
+          </li>
+<li>
+            <a href="/blog/2015/" class="year">2015</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2014/" class="year">2014</a>
+            (<span class="post-count">3</span>)
+          </li>
+<li>
+            <a href="/blog/2013/" class="year">2013</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2012/" class="year">2012</a>
+            (<span class="post-count">10</span>)
+          </li>
+<li>
+            <a href="/blog/2011/" class="year">2011</a>
+            (<span class="post-count">1</span>)
+          </li>
+<li>
+            <a href="/blog/2010/" class="year">2010</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2009/" class="year">2009</a>
+            (<span class="post-count">9</span>)
+          </li>
+        </ul>
+
+      </aside>
+
+    </div>
+
+    <footer class="page-footer">
+      <p>© 2009 – <span class="current-year">2026</span> Tom Dalling</p>
+
+      <p class="social">
+        <a href="https://github.com/tomdalling">
+          <i class="fa fa-lg fa-github"></i>
+        </a>
+        <a href="https://stackoverflow.com/users/108105/tom-dalling">
+          <i class="fa fa-lg fa-stack-overflow"></i>
+        </a>
+        <a href="mailto:tom%20at%20tomdalling%20com">
+          <i class="fa fa-lg fa-envelope"></i>
+        </a>
+      </p>
+    </footer>
+
+    <script src="/bundles/all.js"></script>
+    <script type="text/x-mathjax-config">
+      MathJax.Hub.Config({
+        tex2jax: {
+          inlineMath: [['$$','$$']],
+          displayMath: [['[blockmath]', '[/blockmath]']]
+        }
+      });
+    </script>
+    <script type="text/javascript" async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.7/MathJax.js?config=TeX-AMS-MML_HTMLorMML"></script>
+    <script>!function(d,s,id){var js,fjs=d.getElementsByTagName(s)[0],p=/^http:/.test(d.location)?'http':'https';if(!d.getElementById(id)){js=d.createElement(s);js.id=id;js.src=p+'://platform.twitter.com/widgets.js';fjs.parentNode.insertBefore(js,fjs);}}(document, 'script', 'twitter-wjs');</script>
+
+  </body>
+</html>

@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-7X96B4HGF4"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-7X96B4HGF4');
+    </script>
+
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Forms—Comparing Django to Rails — Tom Dalling</title>
+    <link rel="stylesheet" href="/style.css">
+    <link href="//maxcdn.bootstrapcdn.com/font-awesome/4.1.0/css/font-awesome.min.css" rel="stylesheet">
+
+    <link rel="preconnect" href="https://fonts.gstatic.com">
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather+Sans:wght@700&amp;family=Merriweather:ital,wght@0,400;0,700;1,400;1,700&amp;family=Montserrat:ital,wght@0,400;0,700;1,400&amp;display=swap" rel="stylesheet">
+
+    <meta name="twitter:site" content="@tom_dalling">
+    <meta name="twitter:creator" content="@tom_dalling">
+    <link rel="alternate" type="application/rss+xml" title="Tom Dalling" href="https://www.tomdalling.com/blog/feed/">
+  <link rel="canonical" href="https://www.tomdalling.com/blog/forms-comparing-django-to-rails/">
+<meta property="og:title" content="Forms—Comparing Django to Rails">
+<meta property="og:url" content="https://www.tomdalling.com/blog/forms-comparing-django-to-rails/">
+<meta name="twitter:card" content="summary">
+</head>
+
+  <body>
+
+    <header class="tw-mb-6 tw-py-2 tw-bg-gray-100 tw-border-b tw-border-gray-200 tw-font-title">
+      <nav class="tw-container tw-mx-auto tw-max-w-screen-xl tw-space-x-8 tw-px-4">
+        <a href="/" class="tw-text-xl tw-text-black">Tom Dalling</a>
+        <a href="/blog/" class="tw-text-black">Blog</a>
+        <a href="/projects/" class="tw-text-black">Projects</a>
+      </nav>
+    </header>
+
+    <div class="tw-container tw-mx-auto tw-flex tw-flex-col lg:tw-flex-row">
+
+      <main class="tw-flex-1 tw-min-w-0 tw-px-4"><article class="post post-single">
+
+  <header>
+    <h1><a href="/blog/forms-comparing-django-to-rails/">Forms—Comparing Django to Rails</a></h1>
+    <small class="meta">
+      <span class="post-date">29 Oct, 2018</span>
+      
+      —
+      Tags: <a class="tag" href="/blog/tagged/ruby-pigeon/">Ruby Pigeon</a>, <a class="tag" href="/blog/tagged/ruby/">Ruby</a>
+      —
+      Suggest changes <a class="post-github" href="https://github.com/tomdalling/tomdalling.com/tree/main/input/posts/2018-10-29_forms-comparing-django-to-rails.md">on GitHub</a>
+    </small>
+    
+  </header>
+
+  <div class="post-content body-text">
+<p>This article is a short study in web application design.
+We will be comparing Rails to Django, using a simple web form as an example.</p>
+
+<!--more-->
+
+<h2>Rails</h2>
+
+<p>Let’s begin with some typical Rails code.</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1"># A model, with a custom validation</span>
+<span class="k">class</span> <span class="nc">Post</span> <span class="o">&lt;</span> <span class="no">ApplicationRecord</span>
+  <span class="n">validate</span> <span class="ss">:body_includes_title</span>
+
+  <span class="k">def</span> <span class="nf">body_includes_title</span>
+    <span class="k">unless</span> <span class="n">body</span><span class="p">.</span><span class="nf">include?</span><span class="p">(</span><span class="n">title</span><span class="p">)</span>
+      <span class="n">errors</span><span class="p">.</span><span class="nf">add</span><span class="p">(</span><span class="ss">:base</span><span class="p">,</span> <span class="s1">'Body must contain title'</span><span class="p">)</span>
+    <span class="k">end</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+
+<span class="c1"># A controller for rendering a form, and handling its submission</span>
+<span class="k">class</span> <span class="nc">PostsController</span> <span class="o">&lt;</span> <span class="no">ApplicationController</span>
+  <span class="n">before_action</span> <span class="ss">:set_post</span>
+
+  <span class="k">def</span> <span class="nf">edit</span>
+  <span class="k">end</span>
+
+  <span class="k">def</span> <span class="nf">update</span>
+    <span class="k">if</span> <span class="vi">@post</span><span class="p">.</span><span class="nf">update</span><span class="p">(</span><span class="n">post_params</span><span class="p">)</span>
+      <span class="n">redirect_to</span> <span class="vi">@post</span>
+    <span class="k">else</span>
+      <span class="n">render</span> <span class="ss">:edit</span>
+    <span class="k">end</span>
+  <span class="k">end</span>
+
+  <span class="kp">private</span>
+
+    <span class="k">def</span> <span class="nf">set_post</span>
+      <span class="vi">@post</span> <span class="o">=</span> <span class="no">Post</span><span class="p">.</span><span class="nf">find</span><span class="p">(</span><span class="n">params</span><span class="p">[</span><span class="ss">:id</span><span class="p">])</span>
+    <span class="k">end</span>
+
+    <span class="k">def</span> <span class="nf">post_params</span>
+      <span class="nb">require</span><span class="p">(</span><span class="ss">:post</span><span class="p">).</span><span class="nf">permit</span><span class="p">(</span><span class="ss">:title</span><span class="p">,</span> <span class="ss">:body</span><span class="p">)</span>
+    <span class="k">end</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<div class="language-erb highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c">&lt;%# A view that renders the form, displaying errors per-field %&gt;</span>
+<span class="cp">&lt;%=</span> <span class="n">form_for</span><span class="p">(</span><span class="vi">@post</span><span class="p">)</span> <span class="k">do</span> <span class="o">|</span><span class="n">f</span><span class="o">|</span> <span class="cp">%&gt;</span>
+  <span class="cp">&lt;%=</span> <span class="vi">@post</span><span class="p">.</span><span class="nf">errors</span><span class="p">[</span><span class="ss">:base</span><span class="p">].</span><span class="nf">full_messages</span> <span class="cp">%&gt;</span>
+  <span class="cp">&lt;%=</span> <span class="n">f</span><span class="p">.</span><span class="nf">text_field</span> <span class="ss">:title</span> <span class="cp">%&gt;</span> <span class="cp">&lt;%=</span> <span class="vi">@post</span><span class="p">.</span><span class="nf">errors</span><span class="p">[</span><span class="ss">:title</span><span class="p">].</span><span class="nf">full_messages</span> <span class="cp">%&gt;</span>
+  <span class="cp">&lt;%=</span> <span class="n">f</span><span class="p">.</span><span class="nf">text_area</span> <span class="ss">:body</span> <span class="cp">%&gt;</span> <span class="cp">&lt;%=</span> <span class="vi">@post</span><span class="p">.</span><span class="nf">errors</span><span class="p">[</span><span class="ss">:body</span><span class="p">].</span><span class="nf">full_messages</span> <span class="cp">%&gt;</span>
+<span class="cp">&lt;%</span> <span class="k">end</span> <span class="cp">%&gt;</span>
+</code></pre></div></div>
+
+<h2>Django</h2>
+
+<p>Here is the same functionality, translated into Django.</p>
+
+<p>Disclaimer: I am not a Django developer, so take this implementation with a grain of salt.</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kn">from</span> <span class="n">django.db</span> <span class="kn">import</span> <span class="n">models</span>
+<span class="kn">from</span> <span class="n">django</span> <span class="kn">import</span> <span class="n">forms</span>
+<span class="kn">from</span> <span class="n">django.shortcuts</span> <span class="kn">import</span> <span class="n">render</span><span class="p">,</span> <span class="n">redirect</span>
+
+<span class="c1"># The model
+</span><span class="k">class</span> <span class="nc">Post</span><span class="p">(</span><span class="n">models</span><span class="p">.</span><span class="n">Model</span><span class="p">):</span>
+    <span class="n">title</span> <span class="o">=</span> <span class="n">models</span><span class="p">.</span><span class="nc">CharField</span><span class="p">()</span>
+    <span class="n">body</span> <span class="o">=</span> <span class="n">models</span><span class="p">.</span><span class="nc">CharField</span><span class="p">()</span>
+
+<span class="c1"># The form, with a custom validation
+</span><span class="k">class</span> <span class="nc">PostForm</span><span class="p">(</span><span class="n">forms</span><span class="p">.</span><span class="n">ModelForm</span><span class="p">):</span>
+    <span class="k">class</span> <span class="nc">Meta</span><span class="p">:</span>
+        <span class="n">model</span> <span class="o">=</span> <span class="n">Post</span>
+        <span class="n">fields</span> <span class="o">=</span> <span class="p">[</span><span class="sh">'</span><span class="s">title</span><span class="sh">'</span><span class="p">,</span> <span class="sh">'</span><span class="s">body</span><span class="sh">'</span><span class="p">]</span>
+
+    <span class="k">def</span> <span class="nf">clean</span><span class="p">(</span><span class="n">self</span><span class="p">):</span>
+        <span class="n">cleaned_data</span> <span class="o">=</span> <span class="nf">super</span><span class="p">().</span><span class="nf">clean</span><span class="p">()</span>
+        <span class="n">body</span> <span class="o">=</span> <span class="n">cleaned_data</span><span class="p">.</span><span class="nf">get</span><span class="p">(</span><span class="sh">"</span><span class="s">body</span><span class="sh">"</span><span class="p">)</span>
+        <span class="n">title</span> <span class="o">=</span> <span class="n">cleaned_data</span><span class="p">.</span><span class="nf">get</span><span class="p">(</span><span class="sh">"</span><span class="s">tags</span><span class="sh">"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">title</span> <span class="ow">in</span> <span class="n">body</span><span class="p">:</span>
+            <span class="n">self</span><span class="p">.</span><span class="nf">add_error</span><span class="p">(</span><span class="bp">None</span><span class="p">,</span> <span class="sh">"</span><span class="s">Body must contain title</span><span class="sh">"</span><span class="p">)</span>
+
+<span class="c1"># The request handler (equivalent of a controller)
+</span><span class="k">def</span> <span class="nf">update_post</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">post_id</span><span class="p">):</span>
+    <span class="n">post</span> <span class="o">=</span> <span class="nf">get_object_or_404</span><span class="p">(</span><span class="n">Post</span><span class="p">,</span> <span class="n">pk</span><span class="o">=</span><span class="n">post_id</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">request</span><span class="p">.</span><span class="n">method</span> <span class="o">==</span> <span class="sh">'</span><span class="s">GET</span><span class="sh">'</span>
+        <span class="n">form</span> <span class="o">=</span> <span class="nc">PostForm</span><span class="p">(</span><span class="n">instance</span><span class="o">=</span><span class="n">post</span><span class="p">)</span>
+    <span class="k">else</span>
+        <span class="n">form</span> <span class="o">=</span> <span class="nc">PostForm</span><span class="p">(</span><span class="n">request</span><span class="p">.</span><span class="n">POST</span><span class="p">,</span> <span class="n">instance</span><span class="o">=</span><span class="n">post</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">form</span><span class="p">.</span><span class="nf">is_valid</span><span class="p">():</span>
+            <span class="n">post</span> <span class="o">=</span> <span class="n">form</span><span class="p">.</span><span class="nf">save</span><span class="p">()</span>
+            <span class="k">return</span> <span class="nf">redirect</span><span class="p">(</span><span class="n">post</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="nf">render</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="sh">'</span><span class="s">update_post.html</span><span class="sh">'</span><span class="p">,</span> <span class="p">{</span><span class="sh">'</span><span class="s">form</span><span class="sh">'</span><span class="p">:</span> <span class="n">form</span><span class="p">})</span>
+</code></pre></div></div>
+
+<div class="language-liquid highlighter-rouge"><div class="highlight"><pre class="highlight"><code>&lt;!-- The view that renders the form --&gt;
+&lt;form action="/posts/<span class="cp">{{</span><span class="w"> </span><span class="nv">form</span><span class="p">.</span><span class="nv">id</span><span class="w"> </span><span class="cp">}}</span>" action="POST"&gt;
+  <span class="cp">{{</span><span class="w"> </span><span class="nv">form</span><span class="w"> </span><span class="cp">}}</span>
+&lt;/form&gt;
+</code></pre></div></div>
+
+<div class="language-liquid highlighter-rouge"><div class="highlight"><pre class="highlight"><code>&lt;!-- A different way to write the view, with more control over rendered HTML --&gt;
+&lt;form action="/posts/<span class="cp">{{</span><span class="w"> </span><span class="nv">form</span><span class="p">.</span><span class="nv">id</span><span class="w"> </span><span class="cp">}}</span>" action="POST"&gt;
+  <span class="cp">{{</span><span class="w"> </span><span class="nv">form</span><span class="p">.</span><span class="nv">non_field_errors</span><span class="w"> </span><span class="cp">}}</span>
+  &lt;input name="title" value="<span class="cp">{{</span><span class="w"> </span><span class="nv">form</span><span class="p">.</span><span class="nv">title</span><span class="w"> </span><span class="cp">}}</span>" /&gt; <span class="cp">{{</span><span class="w"> </span><span class="nv">form</span><span class="p">.</span><span class="nv">title</span><span class="p">.</span><span class="nv">errors</span><span class="w"> </span><span class="cp">}}</span>
+  &lt;textarea name="body"&gt;<span class="cp">{{</span><span class="w"> </span><span class="nv">form</span><span class="p">.</span><span class="nv">body</span><span class="w"> </span><span class="cp">}}</span>&lt;/textarea&gt; <span class="cp">{{</span><span class="w"> </span><span class="nv">form</span><span class="p">.</span><span class="nv">body</span><span class="p">.</span><span class="nv">errors</span><span class="w"> </span><span class="cp">}}</span>
+&lt;/form&gt;
+</code></pre></div></div>
+
+<h2>Rubified Django</h2>
+
+<p>Before we dive into the comparison,
+let’s translate the Django code into what it might look like if it were implemented in Ruby.</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1"># The model</span>
+<span class="k">class</span> <span class="nc">Post</span> <span class="o">&lt;</span> <span class="no">Django</span><span class="o">::</span><span class="no">Models</span><span class="o">::</span><span class="no">Model</span>
+  <span class="kp">attr</span> <span class="ss">:title</span><span class="p">,</span> <span class="no">Django</span><span class="o">::</span><span class="no">Model</span><span class="o">::</span><span class="no">StringField</span><span class="p">.</span><span class="nf">new</span>
+  <span class="kp">attr</span> <span class="ss">:body</span><span class="p">,</span> <span class="no">Django</span><span class="o">::</span><span class="no">Model</span><span class="o">::</span><span class="no">StringField</span><span class="p">.</span><span class="nf">new</span>
+<span class="k">end</span>
+
+<span class="c1"># The form</span>
+<span class="k">class</span> <span class="nc">PostForm</span> <span class="o">&lt;</span> <span class="no">Django</span><span class="o">::</span><span class="no">Forms</span><span class="o">::</span><span class="no">ModelForm</span>
+  <span class="n">model</span> <span class="no">Post</span>
+  <span class="n">fields</span> <span class="p">[</span><span class="ss">:title</span><span class="p">,</span> <span class="ss">:body</span><span class="p">]</span>
+
+  <span class="k">def</span> <span class="nf">clean</span>
+    <span class="n">attrs</span> <span class="o">=</span> <span class="k">super</span>
+    <span class="k">unless</span> <span class="n">attrs</span><span class="p">[</span><span class="ss">:body</span><span class="p">].</span><span class="nf">include?</span><span class="p">(</span><span class="n">attrs</span><span class="p">[</span><span class="ss">:title</span><span class="p">])</span>
+      <span class="n">add_error</span><span class="p">(</span><span class="kp">nil</span><span class="p">,</span> <span class="s2">"Body must contain title"</span><span class="p">)</span>
+    <span class="k">end</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+
+<span class="c1"># The controller</span>
+<span class="k">module</span> <span class="nn">PostsController</span>
+  <span class="kp">extend</span> <span class="no">Django</span><span class="o">::</span><span class="no">Shortcuts</span> <span class="c1"># provides `render` and `redirect_to` methods</span>
+
+  <span class="k">def</span> <span class="nc">self</span><span class="o">.</span><span class="nf">update</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">post_id</span><span class="p">)</span>
+    <span class="n">post</span> <span class="o">=</span> <span class="no">Post</span><span class="p">.</span><span class="nf">find</span><span class="p">(</span><span class="n">post_id</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">request</span><span class="p">.</span><span class="nf">method</span><span class="p">.</span><span class="nf">get?</span>
+      <span class="n">form</span> <span class="o">=</span> <span class="no">PostForm</span><span class="p">.</span><span class="nf">new</span><span class="p">(</span><span class="ss">instance: </span><span class="n">post</span><span class="p">)</span>
+    <span class="k">else</span>
+      <span class="n">form</span> <span class="o">=</span> <span class="no">PostForm</span><span class="p">.</span><span class="nf">new</span><span class="p">(</span><span class="n">request</span><span class="p">.</span><span class="nf">params</span><span class="p">,</span> <span class="ss">instance: </span><span class="n">post</span><span class="p">)</span>
+      <span class="k">if</span> <span class="n">form</span><span class="p">.</span><span class="nf">valid?</span>
+        <span class="n">post</span> <span class="o">=</span> <span class="n">form</span><span class="p">.</span><span class="nf">save</span>
+        <span class="k">return</span> <span class="n">redirect_to</span><span class="p">(</span><span class="n">post</span><span class="p">)</span>
+      <span class="k">end</span>
+    <span class="k">end</span>
+
+    <span class="k">return</span> <span class="n">render</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="s1">'posts/edit.html'</span><span class="p">,</span> <span class="ss">form: </span><span class="n">form</span><span class="p">)</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<div class="language-erb highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c">&lt;%# The view %&gt;</span>
+<span class="cp">&lt;%=</span> <span class="n">form_for</span><span class="p">(</span><span class="vi">@form</span><span class="p">)</span> <span class="k">do</span> <span class="cp">%&gt;</span>
+  <span class="cp">&lt;%=</span> <span class="vi">@form</span> <span class="cp">%&gt;</span>
+<span class="cp">&lt;%</span> <span class="k">end</span> <span class="cp">%&gt;</span>
+</code></pre></div></div>
+
+<div class="language-erb highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c">&lt;%# A different way to write the view, with more control over rendered HTML %&gt;</span>
+<span class="cp">&lt;%=</span> <span class="n">form_for</span><span class="p">(</span><span class="vi">@form</span><span class="p">)</span> <span class="k">do</span> <span class="cp">%&gt;</span>
+  <span class="cp">&lt;%=</span> <span class="vi">@form</span><span class="p">.</span><span class="nf">non_field_errors</span> <span class="cp">%&gt;</span>
+  <span class="nt">&lt;input</span> <span class="na">name=</span><span class="s">"title"</span> <span class="na">value=</span><span class="s">"</span><span class="cp">&lt;%=</span> <span class="vi">@form</span><span class="p">.</span><span class="nf">title</span> <span class="cp">%&gt;</span><span class="s">"</span> <span class="nt">/&gt;</span> <span class="cp">&lt;%=</span> <span class="vi">@form</span><span class="p">.</span><span class="nf">title</span><span class="p">.</span><span class="nf">errors</span> <span class="cp">%&gt;</span>
+  <span class="nt">&lt;textarea</span> <span class="na">name=</span><span class="s">"body"</span><span class="nt">&gt;</span><span class="cp">&lt;%=</span> <span class="vi">@form</span><span class="p">.</span><span class="nf">body</span> <span class="cp">%&gt;</span><span class="nt">&lt;/textarea&gt;</span> <span class="cp">&lt;%=</span> <span class="vi">@form</span><span class="p">.</span><span class="nf">body</span><span class="p">.</span><span class="nf">errors</span> <span class="cp">%&gt;</span>
+<span class="cp">&lt;%</span> <span class="k">end</span> <span class="cp">%&gt;</span>
+</code></pre></div></div>
+
+<h2>Observations</h2>
+
+<h4>Python tends to use namespaced constants</h4>
+
+<p>Ruby doesn’t really have a module system.
+The <code>require</code> method is basically just <code>eval</code>,
+running the contents of a file within the global namespace.
+All Ruby files have access to all other Ruby files that have ever been <code>require</code>d previously.
+This means we don’t write a lot of <code>require</code>s at the top of each file,
+but all code can affect, and be affected by, all other code.</p>
+
+<p>Python has a more sophisticated module system.
+Each file is a module, and must explicitly declare which other modules it wants access to.
+This means that each file has a bunch of <code>import</code>s at the top,
+but can’t accidentally interact with all other code in the application.</p>
+
+<h4>Django models contain attribute definitions</h4>
+
+<p>Rails model classes load their attributes from the database at runtime.
+The benefit of this approach is that the model attributes always reflect the columns of their database table.
+The downside is that we can not programmatically access the attributes of a model without a database connection.</p>
+
+<h4>Django has built-in form objects</h4>
+
+<p>Rails makes no distinction between models and forms, at least in the controller.
+Model objects are used to render forms,
+and controllers pass user input directly into model objects for validation.</p>
+
+<p>Many Rails projects make use of form objects, but Rails does not provide them out of the box.
+<code>ActiveModel::Model</code> can be used to make form objects fairly easily, but still,
+forms are not a first-class citizen.</p>
+
+<p>Django comes with many different kinds of form objects.
+There a generic <code>Form</code> class, which can coerce and validate HTTP params without being tied to any model.
+Then there are various different <code>ModelForm</code> classes, which act upon model objects.</p>
+
+<h4>Django forms can take fields from models</h4>
+
+<p>A common complaint about Rails form objects is that they duplicate validation logic that already exists in models.</p>
+
+<p>Django forms take their fields and validations from models objects, limiting duplication.
+They are not limited to the fields in the model, though.
+They can take a subset of the model fields, add extra fields of their own, and replace model fields with different ones.</p>
+
+<h4>Django controllers are functions</h4>
+
+<p>In Rails, request handlers are implemented as methods (actions) on controller objects.
+The HTTP request and response are part of the mutable internal state of each controller object.
+This design means that action methods take no parameters, and have no meaningful return value.</p>
+
+<p>In Django, request handlers are simple functions.
+The HTTP request is passed in as an argument, and the return value is the HTTP response.
+There is no need for the handler to be a method on a class, or to inherit from anything.
+This is a functional design, much like Rack.</p>
+
+<h4>Django does not route based on HTTP method</h4>
+
+<p>GET and POST requests to the same URL are usually routed to separate controller actions in Rails.
+For forms, both actions usually need to load the model with something like
+<code>@my_model = MyModel.find(params[:id])</code>.
+This duplication is often removed with a <code>before_action</code>.</p>
+
+<p>Django sends GET and POST requests to a single request handling function.
+The function then looks at the HTTP method on the request object, and acts appropriately.
+This removes the need for something like <code>before_action</code>, which Django’s design would not be able to accommodate easily, anyway.</p>
+
+<p>Roda removes this duplication in a similar way, with its nested routing:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">r</span><span class="p">.</span><span class="nf">on</span> <span class="s2">"blog_post"</span><span class="p">,</span> <span class="no">Integer</span> <span class="k">do</span> <span class="o">|</span><span class="nb">id</span><span class="o">|</span>
+  <span class="n">blog_post</span> <span class="o">=</span> <span class="no">BlogPost</span><span class="p">.</span><span class="nf">find</span><span class="p">(</span><span class="nb">id</span><span class="p">)</span>
+
+  <span class="n">r</span><span class="p">.</span><span class="nf">get</span> <span class="k">do</span>
+    <span class="c1"># render the form</span>
+  <span class="k">end</span>
+
+  <span class="n">r</span><span class="p">.</span><span class="nf">post</span> <span class="k">do</span>
+    <span class="c1"># handle the submitted form</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<h4>Django forms render themselves</h4>
+
+<p>Django form objects can render themselves into HTML.
+The form’s field objects have various different options which control how they are rendered.</p>
+
+<p>Rails takes a more explicit approach, using <code>FormBuilder</code>s to generate HTML based on model objects.
+Automatic form rendering wouldn’t be feasible without control over which fields to render,
+at which point you basically have form objects.</p>
+
+<h4>Django forms contain business logic</h4>
+
+<p>Django <code>ModelForm</code> objects perform their task by calling the <code>save</code> method, which returns the updated model object.</p>
+
+<p>With the ability to render themselves,
+this makes Django forms a strange blend of model, view and business logic responsibilities.
+Put another way: they are complicated.</p>
+
+<p>Form objects are typically implemented this way in Rails, too,
+but they usually don’t render themselves.</p>
+
+<h4>Django form errors are on the fields</h4>
+
+<p>Django renders values and errors using field objects, something like this:</p>
+
+<div class="language-html highlighter-rouge"><div class="highlight"><pre class="highlight"><code>{{ post.title }} {{ post.title.errors }}
+</code></pre></div></div>
+
+<p>In contrast, each Rails model has a <code>ActiveModel::Errors</code> object, used something like this:</p>
+
+<div class="language-erb highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="cp">&lt;%=</span> <span class="vi">@post</span><span class="p">.</span><span class="nf">title</span> <span class="cp">%&gt;</span> <span class="cp">&lt;%=</span> <span class="vi">@post</span><span class="p">.</span><span class="nf">errors</span><span class="p">[</span><span class="ss">:title</span><span class="p">]</span> <span class="cp">%&gt;</span>
+</code></pre></div></div>
+
+<p>For errors that don’t belong to a single field, Django uses a method on the form:</p>
+
+<div class="language-html highlighter-rouge"><div class="highlight"><pre class="highlight"><code>{{ form.non_field_errors }}
+</code></pre></div></div>
+
+<p>Whereas Rails uses the <code>:base</code> error key as a sentinel value:</p>
+
+<div class="language-erb highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="cp">&lt;%=</span> <span class="vi">@post</span><span class="p">.</span><span class="nf">errors</span><span class="p">[</span><span class="ss">:base</span><span class="p">]</span> <span class="cp">%&gt;</span>
+</code></pre></div></div>
+
+<h4>Strong params are not necessary</h4>
+
+<p>Passing unfiltered params into model objects results in mass assignment vulnerabilities.
+Rails was embarrassingly burnt by these vulnerabilities in the past,
+resulting in the strong parameters feature.</p>
+
+<p>Django form objects explicitly declare all the fields that they accept.
+Any extra fields present in the request params are ignored, preventing mass assignment.</p>
+
+<h4>Django view arguments are explicit</h4>
+
+<p>Rails passes view arguments by magically copying instance variables from the controller.
+It is possible to pass view arguments explicitly in Rails with <code>render locals: {...}</code>,
+but controller instance variables are the preferred choice.
+This leads to a difference between normal views using instance variables,
+and partials which require locals.</p>
+
+<p>Django passes view arguments explicitly.
+There is no distinction between normal views and partials.</p>
+
+<h4>Django also has mutable errors</h4>
+
+<p>Both Rails and Django have designed their validation with a mutable set of errors.
+Models and forms start with an empty error set,
+then errors may be added to the set during validation,
+and afterwards the object is valid if the error set is still empty.</p>
+</div>
+
+  <footer>
+    <p class="original-publication tw-mt-12 tw-text-sm tw-italic tw-text-gray-500">This article was originally published on Ruby Pigeon in 2018.</p>
+
+    <div class="tw-rounded-3xl tw-bg-pink-100 tw-p-8 tw-my-16 tw-text-center tw-bg-opacity-50">
+      <p class="tw-text-2xl tw-uppercase tw-text-pink-900 tw-font-black tw-mb-4">Enjoy this?</p>
+
+      <p class="tw-flex tw-flex-col sm:tw-flex-row tw-justify-center tw-item-center sm:tw-items-baseline">
+        <a href="/feed/" class="tw-flex-1 tw-bg-pink-500 tw-py-3 tw-px-4 tw-rounded-lg tw-text-pink-100 tw-ring-2 tw-ring-pink-300 tw-max-w-52 hover:tw-text-white">Subscribe via RSS</a>
+      </p>
+
+      <p class="tw-text-center tw-mt-4 tw-mb-0 tw-text-pink-900">
+        <em>Found a mistake?</em> Pull requests are welcome on
+        <a href="https://github.com/tomdalling/tomdalling.com">GitHub</a>.
+      </p>
+</div>
+
+    
+
+
+    
+
+  </footer>
+</article>
+</main>
+
+      <aside class="tw-px-4 tw-text-center lg:tw-text-left lg:tw-w-1/3 tw-flex-none">
+
+        <div class="tw-text-lg tw-font-title tw-mb-1">Subscribe</div>
+        <ul class="tw-space-y-2">
+          <li>
+            <a href="/blog/feed/">
+              <i class="fa fa-rss"></i> RSS
+            </a>
+          </li>
+        </ul>
+
+        <div class="tw-text-lg tw-font-title tw-mb-1 tw-mt-6">Recent Posts</div>
+        <ul class="recent-posts tw-space-y-2">
+          <li><a href="/blog/goblin-dot-business/">Goblin Dot Business</a></li>
+<li><a href="/blog/i-need-to-give-you-constructive-feedback/">I Need To Give You Constructive Feedback</a></li>
+<li><a href="/blog/adventures-in-slop-can-an-ai-agent-generate-traffic/">Adventures In Slop: Can An AI Agent Generate Web Traffic?</a></li>
+<li><a href="/blog/people-third-leadership/">People Third Leadership</a></li>
+<li><a href="/blog/subclinical_bullying_and_grace/">Subclinical Bullying And Grace</a></li>
+        </ul>
+
+        <div class="tw-text-lg tw-font-title tw-mb-1 tw-mt-6">Tags</div>
+        <ul class="tag-archives tw-space-y-2">
+          <li>
+            <a href="/blog/tagged/ai/" class="tag">AI</a>
+            (<span class="post-count">2</span>
+            <a class="feed" href="/blog/tagged/ai/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/bleet/" class="tag">Bleet</a>
+            (<span class="post-count">9</span>
+            <a class="feed" href="/blog/tagged/bleet/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/cocoa/" class="tag">Cocoa</a>
+            (<span class="post-count">5</span>
+            <a class="feed" href="/blog/tagged/cocoa/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/coding-styleconventions/" class="tag">Coding Style/Conventions</a>
+            (<span class="post-count">3</span>
+            <a class="feed" href="/blog/tagged/coding-styleconventions/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/coding-tips/" class="tag">Coding Tips</a>
+            (<span class="post-count">4</span>
+            <a class="feed" href="/blog/tagged/coding-tips/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/management/" class="tag">Management</a>
+            (<span class="post-count">5</span>
+            <a class="feed" href="/blog/tagged/management/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/mentoring/" class="tag">Mentoring Notes</a>
+            (<span class="post-count">6</span>
+            <a class="feed" href="/blog/tagged/mentoring/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/random-stuff/" class="tag">Miscellaneous</a>
+            (<span class="post-count">6</span>
+            <a class="feed" href="/blog/tagged/random-stuff/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/modern-opengl/" class="tag">Modern OpenGL Series</a>
+            (<span class="post-count">10</span>
+            <a class="feed" href="/blog/tagged/modern-opengl/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/ruby/" class="tag">Ruby</a>
+            (<span class="post-count">34</span>
+            <a class="feed" href="/blog/tagged/ruby/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/ruby-pigeon/" class="tag">Ruby Pigeon</a>
+            (<span class="post-count">32</span>
+            <a class="feed" href="/blog/tagged/ruby-pigeon/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/software-design/" class="tag">Software Design</a>
+            (<span class="post-count">12</span>
+            <a class="feed" href="/blog/tagged/software-design/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/software-processes/" class="tag">Software Processes</a>
+            (<span class="post-count">13</span>
+            <a class="feed" href="/blog/tagged/software-processes/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/testing/" class="tag">Testing</a>
+            (<span class="post-count">12</span>
+            <a class="feed" href="/blog/tagged/testing/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/web/" class="tag">Web</a>
+            (<span class="post-count">1</span>
+            <a class="feed" href="/blog/tagged/web/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+        </ul>
+
+        <div class="tw-text-lg tw-font-title tw-mb-1 tw-mt-6">Archives</div>
+        <ul class="archives tw-space-y-2">
+          <li>
+            <a href="/blog/2026/" class="year">2026</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2025/" class="year">2025</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2024/" class="year">2024</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2023/" class="year">2023</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2022/" class="year">2022</a>
+            (<span class="post-count">1</span>)
+          </li>
+<li>
+            <a href="/blog/2021/" class="year">2021</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2020/" class="year">2020</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2019/" class="year">2019</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2018/" class="year">2018</a>
+            (<span class="post-count">3</span>)
+          </li>
+<li>
+            <a href="/blog/2017/" class="year">2017</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2016/" class="year">2016</a>
+            (<span class="post-count">20</span>)
+          </li>
+<li>
+            <a href="/blog/2015/" class="year">2015</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2014/" class="year">2014</a>
+            (<span class="post-count">3</span>)
+          </li>
+<li>
+            <a href="/blog/2013/" class="year">2013</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2012/" class="year">2012</a>
+            (<span class="post-count">10</span>)
+          </li>
+<li>
+            <a href="/blog/2011/" class="year">2011</a>
+            (<span class="post-count">1</span>)
+          </li>
+<li>
+            <a href="/blog/2010/" class="year">2010</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2009/" class="year">2009</a>
+            (<span class="post-count">9</span>)
+          </li>
+        </ul>
+
+      </aside>
+
+    </div>
+
+    <footer class="page-footer">
+      <p>© 2009 – <span class="current-year">2026</span> Tom Dalling</p>
+
+      <p class="social">
+        <a href="https://github.com/tomdalling">
+          <i class="fa fa-lg fa-github"></i>
+        </a>
+        <a href="https://stackoverflow.com/users/108105/tom-dalling">
+          <i class="fa fa-lg fa-stack-overflow"></i>
+        </a>
+        <a href="mailto:tom%20at%20tomdalling%20com">
+          <i class="fa fa-lg fa-envelope"></i>
+        </a>
+      </p>
+    </footer>
+
+    <script src="/bundles/all.js"></script>
+    <script type="text/x-mathjax-config">
+      MathJax.Hub.Config({
+        tex2jax: {
+          inlineMath: [['$$','$$']],
+          displayMath: [['[blockmath]', '[/blockmath]']]
+        }
+      });
+    </script>
+    <script type="text/javascript" async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.7/MathJax.js?config=TeX-AMS-MML_HTMLorMML"></script>
+    <script>!function(d,s,id){var js,fjs=d.getElementsByTagName(s)[0],p=/^http:/.test(d.location)?'http':'https';if(!d.getElementById(id)){js=d.createElement(s);js.id=id;js.src=p+'://platform.twitter.com/widgets.js';fjs.parentNode.insertBefore(js,fjs);}}(document, 'script', 'twitter-wjs');</script>
+
+  </body>
+</html>

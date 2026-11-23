@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-7X96B4HGF4"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-7X96B4HGF4');
+    </script>
+
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>My Rails Models Are Bloated. Should I Use Concerns? — Tom Dalling</title>
+    <link rel="stylesheet" href="/style.css">
+    <link href="//maxcdn.bootstrapcdn.com/font-awesome/4.1.0/css/font-awesome.min.css" rel="stylesheet">
+
+    <link rel="preconnect" href="https://fonts.gstatic.com">
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather+Sans:wght@700&amp;family=Merriweather:ital,wght@0,400;0,700;1,400;1,700&amp;family=Montserrat:ital,wght@0,400;0,700;1,400&amp;display=swap" rel="stylesheet">
+
+    <meta name="twitter:site" content="@tom_dalling">
+    <meta name="twitter:creator" content="@tom_dalling">
+    <link rel="alternate" type="application/rss+xml" title="Tom Dalling" href="https://www.tomdalling.com/blog/feed/">
+  <link rel="canonical" href="https://www.tomdalling.com/blog/rails-models-bloated-should-i-use-concerns/">
+<meta property="og:title" content="My Rails Models Are Bloated. Should I Use Concerns?">
+<meta property="og:url" content="https://www.tomdalling.com/blog/rails-models-bloated-should-i-use-concerns/">
+<meta name="twitter:card" content="summary">
+</head>
+
+  <body>
+
+    <header class="tw-mb-6 tw-py-2 tw-bg-gray-100 tw-border-b tw-border-gray-200 tw-font-title">
+      <nav class="tw-container tw-mx-auto tw-max-w-screen-xl tw-space-x-8 tw-px-4">
+        <a href="/" class="tw-text-xl tw-text-black">Tom Dalling</a>
+        <a href="/blog/" class="tw-text-black">Blog</a>
+        <a href="/projects/" class="tw-text-black">Projects</a>
+      </nav>
+    </header>
+
+    <div class="tw-container tw-mx-auto tw-flex tw-flex-col lg:tw-flex-row">
+
+      <main class="tw-flex-1 tw-min-w-0 tw-px-4"><article class="post post-single">
+
+  <header>
+    <h1><a href="/blog/rails-models-bloated-should-i-use-concerns/">My Rails Models Are Bloated. Should I Use Concerns?</a></h1>
+    <small class="meta">
+      <span class="post-date">16 Aug, 2016</span>
+      
+      —
+      Tags: <a class="tag" href="/blog/tagged/ruby-pigeon/">Ruby Pigeon</a>, <a class="tag" href="/blog/tagged/ruby/">Ruby</a>
+      —
+      Suggest changes <a class="post-github" href="https://github.com/tomdalling/tomdalling.com/tree/main/input/posts/2016-08-16_rails-models-bloated-should-i-use-concerns.md">on GitHub</a>
+    </small>
+    
+  </header>
+
+  <div class="post-content body-text">
+<p>tl;dr Probably not. It’ll just make the code worse.</p>
+
+<p>The typical scenario goes something like this:</p>
+
+<p>In the beginning, you implement new functionality by adding methods to your model classes.
+That’s what DHH does, so it can’t be that bad.
+And it works fine… for a while.</p>
+
+<p>Your web app is a lot larger now, and the model classes are growing out of control.
+The <code>User</code> model is especially big.
+The <code>app/models/user.rb</code> file is thousands of lines long.
+You dread making changes to the larger model classes because they are hard to understand, and easy to break.</p>
+
+<p>You decide it’s time to refactor those painful model classes.
+You look at what Rails provides, and find only one tool for the job: <code>ActiveSupport::Concern</code>.</p>
+
+<p class="aside">The word “concern” has other meanings in the context of programming, but when I use it in this article I’m referring to <code>ActiveSupport::Concern</code>.
+It’s unfortunate that Rails chose to coopt the word.</p>
+
+<p>Concerns look good.
+Functionality will get extracted out into smaller modules, making the model classes smaller too.
+That’s the goal: to turn one big complicated piece of code into smaller, simpler pieces of code.</p>
+
+<p>So, will concerns make your model classes simpler, and easier to work with?
+Probably not.</p>
+
+<!--more-->
+
+<h2>What Actually Happens</h2>
+
+<p>You’ve taken your big model class and extracted functionality out into a few concerns.
+The model class file used to be thousands of lines long, but now it’s only a few hundred lines long.
+Each concern is a couple of hundred lines long too.
+Problem solved!</p>
+
+<p>Later, however, you find that working with the model class isn’t any easier.
+In fact it’s worse.
+All the complicated dependencies and interactions still exist, but now they are spread across multiple files, making them even harder to understand.</p>
+
+<p>The end result is the opposite of what you intended.
+The model class has become <em>more</em> complicated.</p>
+
+<h2>Small Files != Simple Code</h2>
+
+<p>Shouldn’t small things be simpler than big things?
+It’s true that the files have fewer lines of code in them, but file size isn’t the thing that you’re trying to reduce.
+If it was, we could magically solve a bunch of problems by putting each method into a separate file.</p>
+
+<p>What you really want are smaller classes – fewer responsibilities, fewer dependencies, less coupling, etc.
+When viewed from this angle, the model class is just as big as it was before the refactoring.</p>
+
+<p>Concerns, and mixins in general, are poor choices for breaking down a large class.
+They are not self-contained – they pollute the classes that they are included into.
+They create cyclic dependencies: the mixin depends on methods of the class, and the class depends on the mixin methods.
+Remember that mixins are essentially multiple inheritance.</p>
+
+<h2>What Mixins Are Actually For</h2>
+
+<p>If you look at Ruby core and the standard library, you’ll notice that mixins are used for one thing: convenience methods.
+Take <a href="https://ruby-doc.org/core-2.3.1/Comparable.html"><code>Comparable</code></a>, for example.
+It allows you to write <code>x &lt; y</code>, which could otherwise be written as <code>(x &lt;=&gt; y) &lt; 0</code>.
+The <code>&lt;</code> method makes code nicer to read, but it’s just piggybacking off the functionality of the <code>&lt;=&gt;</code> method, which the <code>Comparable</code> depends on.
+The same can be said for <a href="http://ruby-doc.org/core-2.3.1/Enumerable.html"><code>Enumerable</code></a> and <a href="http://ruby-doc.org/stdlib-2.3.1/libdoc/forwardable/rdoc/Forwardable.html"><code>Forwardable</code></a>.</p>
+
+<p>When it comes to Rails, it’s a contentious issue whether concerns should be used at all.
+Controversy aside, slimming down a single model is still probably a bad use case for concerns.
+Concerns are used to give <em>identical</em> functionality to <em>multiple</em> different model classes.
+For example, if you can apply tags to both users and blog posts, then you might make a <code>Taggable</code> concern that gets included into the <code>User</code> and <code>BlogPost</code> model classes.
+A concern that is only included into a single model class is a kind of code smell.</p>
+
+<h2>Alternatives</h2>
+
+<p>Prefer composition over inheritance (mixins are inheritance).
+It’s better to create separate, <em>decoupled</em> classes.
+There are several different types of classes you can create, depending on the type of functionality being extracted.
+Have a look at <a href="http://blog.codeclimate.com/blog/2012/10/17/7-ways-to-decompose-fat-activerecord-models/">this article on the Code Climate blog</a> about extracting:</p>
+
+<ul>
+  <li>Value objects</li>
+  <li>Service objects</li>
+  <li>Form objects</li>
+  <li>Query objects</li>
+  <li>View objects</li>
+  <li>Policy objects</li>
+  <li>Decorators</li>
+</ul>
+
+<p>Proper decomposition tends to involve POROs: Plain Old Ruby Objects.
+All of the types of objects listed above could be implemented as POROs.</p>
+
+<p>Also have a look at the new Attributes API in Rails 5.
+If you’re extracting methods for getting and setting model attributes, this might be what you want.
+Here is an example from the documentation that shows converting between money strings and integers:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">class</span> <span class="nc">MoneyType</span> <span class="o">&lt;</span> <span class="no">ActiveRecord</span><span class="o">::</span><span class="no">Type</span><span class="o">::</span><span class="no">Integer</span>
+  <span class="k">def</span> <span class="nf">cast</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+    <span class="k">if</span> <span class="o">!</span><span class="n">value</span><span class="p">.</span><span class="nf">kind_of?</span><span class="p">(</span><span class="no">Numeric</span><span class="p">)</span> <span class="o">&amp;&amp;</span> <span class="n">value</span><span class="p">.</span><span class="nf">include?</span><span class="p">(</span><span class="s1">'$'</span><span class="p">)</span>
+      <span class="n">price_in_dollars</span> <span class="o">=</span> <span class="n">value</span><span class="p">.</span><span class="nf">gsub</span><span class="p">(</span><span class="sr">/\$/</span><span class="p">,</span> <span class="s1">''</span><span class="p">).</span><span class="nf">to_f</span>
+      <span class="k">super</span><span class="p">(</span><span class="n">price_in_dollars</span> <span class="o">*</span> <span class="mi">100</span><span class="p">)</span>
+    <span class="k">else</span>
+      <span class="k">super</span>
+    <span class="k">end</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+
+<span class="c1"># config/initializers/types.rb</span>
+<span class="no">ActiveRecord</span><span class="o">::</span><span class="no">Type</span><span class="p">.</span><span class="nf">register</span><span class="p">(</span><span class="ss">:money</span><span class="p">,</span> <span class="no">MoneyType</span><span class="p">)</span>
+
+<span class="c1"># app/models/store_listing.rb</span>
+<span class="k">class</span> <span class="nc">StoreListing</span> <span class="o">&lt;</span> <span class="no">ActiveRecord</span><span class="o">::</span><span class="no">Base</span>
+  <span class="n">attribute</span> <span class="ss">:price_in_cents</span><span class="p">,</span> <span class="ss">:money</span>
+<span class="k">end</span>
+
+<span class="n">store_listing</span> <span class="o">=</span> <span class="no">StoreListing</span><span class="p">.</span><span class="nf">new</span><span class="p">(</span><span class="ss">price_in_cents: </span><span class="s1">'$10.00'</span><span class="p">)</span>
+<span class="n">store_listing</span><span class="p">.</span><span class="nf">price_in_cents</span> <span class="c1"># =&gt; 1000</span>
+</code></pre></div></div>
+
+<h2>Further Reading</h2>
+
+<ul>
+  <li>
+    <p><a href="https://signalvnoise.com/posts/3372-put-chubby-models-on-a-diet-with-concerns">Put chubby models on a diet with concerns</a> –
+I don’t agree with this article, but I’m including it as a counterpoint.</p>
+  </li>
+  <li>
+    <p><a href="http://mcdowall.info/the-great-satan-rails-concerns/">The Great Satan - Rails Concerns</a> –
+“ActiveSupport::Concern actually makes your code base worse.”</p>
+  </li>
+  <li>
+    <p><a href="http://blog.codeclimate.com/blog/2012/10/17/7-ways-to-decompose-fat-activerecord-models/">7 Patterns to Refactor Fat ActiveRecord Models</a> –
+“I discourage pulling sets of methods out of a large ActiveRecord class into ‘concerns’, or modules that are then mixed in to only one model.”</p>
+  </li>
+  <li>
+    <p><a href="http://blog.coreyhaines.com/2012/12/why-i-dont-use-activesupportconcern.html">Why I Don’t Use ActiveSupport::Concern</a> –
+“I find that they add complexity to my system without providing any value.”</p>
+  </li>
+</ul>
+</div>
+
+  <footer>
+    <p class="original-publication tw-mt-12 tw-text-sm tw-italic tw-text-gray-500">This article was originally published on Ruby Pigeon in 2016.</p>
+
+    <div class="tw-rounded-3xl tw-bg-pink-100 tw-p-8 tw-my-16 tw-text-center tw-bg-opacity-50">
+      <p class="tw-text-2xl tw-uppercase tw-text-pink-900 tw-font-black tw-mb-4">Enjoy this?</p>
+
+      <p class="tw-flex tw-flex-col sm:tw-flex-row tw-justify-center tw-item-center sm:tw-items-baseline">
+        <a href="/feed/" class="tw-flex-1 tw-bg-pink-500 tw-py-3 tw-px-4 tw-rounded-lg tw-text-pink-100 tw-ring-2 tw-ring-pink-300 tw-max-w-52 hover:tw-text-white">Subscribe via RSS</a>
+      </p>
+
+      <p class="tw-text-center tw-mt-4 tw-mb-0 tw-text-pink-900">
+        <em>Found a mistake?</em> Pull requests are welcome on
+        <a href="https://github.com/tomdalling/tomdalling.com">GitHub</a>.
+      </p>
+</div>
+
+    
+
+
+    
+
+  </footer>
+</article>
+</main>
+
+      <aside class="tw-px-4 tw-text-center lg:tw-text-left lg:tw-w-1/3 tw-flex-none">
+
+        <div class="tw-text-lg tw-font-title tw-mb-1">Subscribe</div>
+        <ul class="tw-space-y-2">
+          <li>
+            <a href="/blog/feed/">
+              <i class="fa fa-rss"></i> RSS
+            </a>
+          </li>
+        </ul>
+
+        <div class="tw-text-lg tw-font-title tw-mb-1 tw-mt-6">Recent Posts</div>
+        <ul class="recent-posts tw-space-y-2">
+          <li><a href="/blog/goblin-dot-business/">Goblin Dot Business</a></li>
+<li><a href="/blog/i-need-to-give-you-constructive-feedback/">I Need To Give You Constructive Feedback</a></li>
+<li><a href="/blog/adventures-in-slop-can-an-ai-agent-generate-traffic/">Adventures In Slop: Can An AI Agent Generate Web Traffic?</a></li>
+<li><a href="/blog/people-third-leadership/">People Third Leadership</a></li>
+<li><a href="/blog/subclinical_bullying_and_grace/">Subclinical Bullying And Grace</a></li>
+        </ul>
+
+        <div class="tw-text-lg tw-font-title tw-mb-1 tw-mt-6">Tags</div>
+        <ul class="tag-archives tw-space-y-2">
+          <li>
+            <a href="/blog/tagged/ai/" class="tag">AI</a>
+            (<span class="post-count">2</span>
+            <a class="feed" href="/blog/tagged/ai/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/bleet/" class="tag">Bleet</a>
+            (<span class="post-count">9</span>
+            <a class="feed" href="/blog/tagged/bleet/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/cocoa/" class="tag">Cocoa</a>
+            (<span class="post-count">5</span>
+            <a class="feed" href="/blog/tagged/cocoa/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/coding-styleconventions/" class="tag">Coding Style/Conventions</a>
+            (<span class="post-count">3</span>
+            <a class="feed" href="/blog/tagged/coding-styleconventions/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/coding-tips/" class="tag">Coding Tips</a>
+            (<span class="post-count">4</span>
+            <a class="feed" href="/blog/tagged/coding-tips/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/management/" class="tag">Management</a>
+            (<span class="post-count">5</span>
+            <a class="feed" href="/blog/tagged/management/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/mentoring/" class="tag">Mentoring Notes</a>
+            (<span class="post-count">6</span>
+            <a class="feed" href="/blog/tagged/mentoring/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/random-stuff/" class="tag">Miscellaneous</a>
+            (<span class="post-count">6</span>
+            <a class="feed" href="/blog/tagged/random-stuff/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/modern-opengl/" class="tag">Modern OpenGL Series</a>
+            (<span class="post-count">10</span>
+            <a class="feed" href="/blog/tagged/modern-opengl/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/ruby/" class="tag">Ruby</a>
+            (<span class="post-count">34</span>
+            <a class="feed" href="/blog/tagged/ruby/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/ruby-pigeon/" class="tag">Ruby Pigeon</a>
+            (<span class="post-count">32</span>
+            <a class="feed" href="/blog/tagged/ruby-pigeon/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/software-design/" class="tag">Software Design</a>
+            (<span class="post-count">12</span>
+            <a class="feed" href="/blog/tagged/software-design/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/software-processes/" class="tag">Software Processes</a>
+            (<span class="post-count">13</span>
+            <a class="feed" href="/blog/tagged/software-processes/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/testing/" class="tag">Testing</a>
+            (<span class="post-count">12</span>
+            <a class="feed" href="/blog/tagged/testing/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/web/" class="tag">Web</a>
+            (<span class="post-count">1</span>
+            <a class="feed" href="/blog/tagged/web/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+        </ul>
+
+        <div class="tw-text-lg tw-font-title tw-mb-1 tw-mt-6">Archives</div>
+        <ul class="archives tw-space-y-2">
+          <li>
+            <a href="/blog/2026/" class="year">2026</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2025/" class="year">2025</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2024/" class="year">2024</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2023/" class="year">2023</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2022/" class="year">2022</a>
+            (<span class="post-count">1</span>)
+          </li>
+<li>
+            <a href="/blog/2021/" class="year">2021</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2020/" class="year">2020</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2019/" class="year">2019</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2018/" class="year">2018</a>
+            (<span class="post-count">3</span>)
+          </li>
+<li>
+            <a href="/blog/2017/" class="year">2017</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2016/" class="year">2016</a>
+            (<span class="post-count">20</span>)
+          </li>
+<li>
+            <a href="/blog/2015/" class="year">2015</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2014/" class="year">2014</a>
+            (<span class="post-count">3</span>)
+          </li>
+<li>
+            <a href="/blog/2013/" class="year">2013</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2012/" class="year">2012</a>
+            (<span class="post-count">10</span>)
+          </li>
+<li>
+            <a href="/blog/2011/" class="year">2011</a>
+            (<span class="post-count">1</span>)
+          </li>
+<li>
+            <a href="/blog/2010/" class="year">2010</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2009/" class="year">2009</a>
+            (<span class="post-count">9</span>)
+          </li>
+        </ul>
+
+      </aside>
+
+    </div>
+
+    <footer class="page-footer">
+      <p>© 2009 – <span class="current-year">2026</span> Tom Dalling</p>
+
+      <p class="social">
+        <a href="https://github.com/tomdalling">
+          <i class="fa fa-lg fa-github"></i>
+        </a>
+        <a href="https://stackoverflow.com/users/108105/tom-dalling">
+          <i class="fa fa-lg fa-stack-overflow"></i>
+        </a>
+        <a href="mailto:tom%20at%20tomdalling%20com">
+          <i class="fa fa-lg fa-envelope"></i>
+        </a>
+      </p>
+    </footer>
+
+    <script src="/bundles/all.js"></script>
+    <script type="text/x-mathjax-config">
+      MathJax.Hub.Config({
+        tex2jax: {
+          inlineMath: [['$$','$$']],
+          displayMath: [['[blockmath]', '[/blockmath]']]
+        }
+      });
+    </script>
+    <script type="text/javascript" async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.7/MathJax.js?config=TeX-AMS-MML_HTMLorMML"></script>
+    <script>!function(d,s,id){var js,fjs=d.getElementsByTagName(s)[0],p=/^http:/.test(d.location)?'http':'https';if(!d.getElementById(id)){js=d.createElement(s);js.id=id;js.src=p+'://platform.twitter.com/widgets.js';fjs.parentNode.insertBefore(js,fjs);}}(document, 'script', 'twitter-wjs');</script>
+
+  </body>
+</html>

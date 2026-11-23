@@ -45,6 +45,62 @@
 
   <article class="post post-listed">
     <header>
+      <h2><a href="/blog/private-is-for-humans/">Private Is For Humans</a></h2>
+      <small class="meta">
+        <span class="post-date">28 Dec, 2020</span>
+        
+        —
+        Tags: <a class="tag" href="/blog/tagged/ruby-pigeon/">Ruby Pigeon</a>, <a class="tag" href="/blog/tagged/ruby/">Ruby</a>
+      </small>
+    </header>
+
+    <img class="listed-main-image" src="/images/posts/ruby-pigeon/private-property.jpg">
+
+    <div class="post-content body-text">
+<p>A friend told me a tale about a technical job interview from years
+ago. The feedback he received from the interviewer was that he had
+used <code>private</code> incorrectly. The code was something like this:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">class</span> <span class="nc">FizzBuzz</span>
+  <span class="k">def</span> <span class="nf">generate</span>
+    <span class="c1"># ...</span>
+  <span class="k">end</span>
+
+  <span class="kp">private</span>
+
+    <span class="no">FIZZ</span> <span class="o">=</span> <span class="mi">3</span>
+    <span class="no">BUZZ</span> <span class="o">=</span> <span class="mi">5</span>
+
+    <span class="c1"># ...</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p class="aside">Constants can be made private using <code>private_constant</code>.</p>
+
+<p>The interviewer had correctly identified that the <code>FIZZ</code> and <code>BUZZ</code>
+constants were still publicly accessible. In Ruby, <code>private</code> does not
+affect constants.</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1"># constants are accessible from outside the class</span>
+<span class="no">FizzBuzz</span><span class="o">::</span><span class="no">FIZZ</span> <span class="c1">#=&gt; 3</span>
+</code></pre></div></div>
+
+<p class="aside">Class methods are also not affected by <code>private</code>, but can be made
+private using <code>private_class_method</code> or <code>class &lt;&lt; self</code> syntax.</p>
+
+<p>Even so, this usage of <code>private</code> is not “incorrect”. What the
+interviewer failed to identify is that <em><code>private</code> is for humans</em>.
+Let’s look at why, on today’s episode of <em>This Ain’t It, Chief</em>.</p>
+
+</div>
+
+    <footer>
+      <a class="btn btn-default more" href="/blog/private-is-for-humans/">
+        Read full post <i class="fa fa-angle-double-right"></i>
+      </a>
+    </footer>
+  </article><article class="post post-listed">
+    <header>
       <h2><a href="/blog/better-user-stories/">Better User Stories</a></h2>
       <small class="meta">
         <span class="post-date">07 Dec, 2020</span>
@@ -151,8 +207,13 @@ solution.</p>
           </li>
 <li>
             <a href="/blog/tagged/ruby/" class="tag">Ruby</a>
-            (<span class="post-count">2</span>
+            (<span class="post-count">34</span>
             <a class="feed" href="/blog/tagged/ruby/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/ruby-pigeon/" class="tag">Ruby Pigeon</a>
+            (<span class="post-count">32</span>
+            <a class="feed" href="/blog/tagged/ruby-pigeon/feed/"><i class="fa fa-rss"></i></a>)
           </li>
 <li>
             <a href="/blog/tagged/software-design/" class="tag">Software Design</a>
@@ -166,7 +227,7 @@ solution.</p>
           </li>
 <li>
             <a href="/blog/tagged/testing/" class="tag">Testing</a>
-            (<span class="post-count">4</span>
+            (<span class="post-count">12</span>
             <a class="feed" href="/blog/tagged/testing/feed/"><i class="fa fa-rss"></i></a>)
           </li>
 <li>
@@ -200,15 +261,27 @@ solution.</p>
           </li>
 <li>
             <a href="/blog/2021/" class="year">2021</a>
-            (<span class="post-count">6</span>)
+            (<span class="post-count">7</span>)
           </li>
 <li>
             <a href="/blog/2020/" class="year">2020</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2019/" class="year">2019</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2018/" class="year">2018</a>
+            (<span class="post-count">3</span>)
+          </li>
+<li>
+            <a href="/blog/2017/" class="year">2017</a>
             (<span class="post-count">5</span>)
           </li>
 <li>
             <a href="/blog/2016/" class="year">2016</a>
-            (<span class="post-count">1</span>)
+            (<span class="post-count">20</span>)
           </li>
 <li>
             <a href="/blog/2015/" class="year">2015</a>

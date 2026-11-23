@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-7X96B4HGF4"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-7X96B4HGF4');
+    </script>
+
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>2017 Archives — Tom Dalling</title>
+    <link rel="stylesheet" href="/style.css">
+    <link href="//maxcdn.bootstrapcdn.com/font-awesome/4.1.0/css/font-awesome.min.css" rel="stylesheet">
+
+    <link rel="preconnect" href="https://fonts.gstatic.com">
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather+Sans:wght@700&amp;family=Merriweather:ital,wght@0,400;0,700;1,400;1,700&amp;family=Montserrat:ital,wght@0,400;0,700;1,400&amp;display=swap" rel="stylesheet">
+
+    <meta name="twitter:site" content="@tom_dalling">
+    <meta name="twitter:creator" content="@tom_dalling">
+    <link rel="alternate" type="application/rss+xml" title="Tom Dalling" href="https://www.tomdalling.com/blog/feed/">
+  <link rel="canonical" href="https://www.tomdalling.com/blog/2017/">
+</head>
+
+  <body>
+
+    <header class="tw-mb-6 tw-py-2 tw-bg-gray-100 tw-border-b tw-border-gray-200 tw-font-title">
+      <nav class="tw-container tw-mx-auto tw-max-w-screen-xl tw-space-x-8 tw-px-4">
+        <a href="/" class="tw-text-xl tw-text-black">Tom Dalling</a>
+        <a href="/blog/" class="tw-text-black">Blog</a>
+        <a href="/projects/" class="tw-text-black">Projects</a>
+      </nav>
+    </header>
+
+    <div class="tw-container tw-mx-auto tw-flex tw-flex-col lg:tw-flex-row">
+
+      <main class="tw-flex-1 tw-min-w-0 tw-px-4"><div class="post-list">
+  <h1>
+    <span class="title">2017 Archives</span>
+    
+  </h1>
+
+  <article class="post post-listed">
+    <header>
+      <h2><a href="/blog/replacing-mocks-with-handwritten-test-doubles/">Replacing Mocks With Hand-Written Test Doubles</a></h2>
+      <small class="meta">
+        <span class="post-date">25 Oct, 2017</span>
+        
+        —
+        Tags: <a class="tag" href="/blog/tagged/ruby-pigeon/">Ruby Pigeon</a>, <a class="tag" href="/blog/tagged/ruby/">Ruby</a>, <a class="tag" href="/blog/tagged/testing/">Testing</a>
+      </small>
+    </header>
+
+    
+
+    <div class="post-content body-text">
+<p>Consider the following test.</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="no">RSpec</span><span class="p">.</span><span class="nf">describe</span> <span class="no">Commands</span><span class="o">::</span><span class="no">StartRecording</span> <span class="k">do</span>
+  <span class="n">it</span> <span class="s2">"spawns one recording process per camera"</span> <span class="k">do</span>
+    <span class="n">expect</span><span class="p">(</span><span class="no">ProcessManager</span><span class="p">).</span><span class="nf">to</span> <span class="n">receive</span><span class="p">(</span><span class="ss">:spawn</span><span class="p">).</span><span class="nf">with</span><span class="p">(</span><span class="sr">/camera_11/</span><span class="p">).</span><span class="nf">and_return</span><span class="p">(</span><span class="mi">123</span><span class="p">)</span>
+    <span class="n">expect</span><span class="p">(</span><span class="no">ProcessManager</span><span class="p">).</span><span class="nf">to</span> <span class="n">receive</span><span class="p">(</span><span class="ss">:spawn</span><span class="p">).</span><span class="nf">with</span><span class="p">(</span><span class="sr">/camera_22/</span><span class="p">).</span><span class="nf">and_return</span><span class="p">(</span><span class="mi">456</span><span class="p">)</span>
+    <span class="n">allow</span><span class="p">(</span><span class="no">ProcessManager</span><span class="p">).</span><span class="nf">to</span> <span class="n">receive</span><span class="p">(</span><span class="ss">:exists?</span><span class="p">).</span><span class="nf">with</span><span class="p">(</span><span class="mi">123</span><span class="p">).</span><span class="nf">and_return</span><span class="p">(</span><span class="kp">true</span><span class="p">)</span>
+    <span class="n">allow</span><span class="p">(</span><span class="no">ProcessManager</span><span class="p">).</span><span class="nf">to</span> <span class="n">receive</span><span class="p">(</span><span class="ss">:exists?</span><span class="p">).</span><span class="nf">with</span><span class="p">(</span><span class="mi">456</span><span class="p">).</span><span class="nf">and_return</span><span class="p">(</span><span class="kp">true</span><span class="p">)</span>
+
+    <span class="n">result</span> <span class="o">=</span> <span class="no">Commands</span><span class="o">::</span><span class="no">StartRecording</span><span class="o">.</span><span class="p">(</span><span class="ss">cameras: </span><span class="p">[</span><span class="mi">11</span><span class="p">,</span> <span class="mi">22</span><span class="p">])</span>
+
+    <span class="n">expect</span><span class="p">(</span><span class="n">result</span><span class="p">).</span><span class="nf">to</span> <span class="n">be_successful</span>
+  <span class="k">end</span>
+
+  <span class="c1"># (more tests here)</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p class="aside">I will be using RSpec in this article, but the concept applies equally well to Minitest.</p>
+
+<p>This test checks that <code>Commands::StartRecording</code> spawns multiple processes via <code>ProcessManager</code>.
+We don’t want to <em>actually</em> spawn any processes during testing, so methods on <code>ProcessManager</code> have been mocked out using <a href="https://relishapp.com/rspec/rspec-mocks/docs">RSpec Mocks</a>.</p>
+
+<p>There are a few problems with this test.</p>
+
+</div>
+
+    <footer>
+      <a class="btn btn-default more" href="/blog/replacing-mocks-with-handwritten-test-doubles/">
+        Read full post <i class="fa fa-angle-double-right"></i>
+      </a>
+    </footer>
+  </article><article class="post post-listed">
+    <header>
+      <h2><a href="/blog/super-secret-methods/">Super Secret Methods</a></h2>
+      <small class="meta">
+        <span class="post-date">16 Jul, 2017</span>
+        
+        —
+        Tags: <a class="tag" href="/blog/tagged/ruby-pigeon/">Ruby Pigeon</a>, <a class="tag" href="/blog/tagged/ruby/">Ruby</a>
+      </small>
+    </header>
+
+    
+
+    <div class="post-content body-text">
+<p>Here is a quirk of the Ruby language that I discovered a few weeks ago.</p>
+
+<p>Method names can not contain a period character.</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nc">secret</span><span class="o">.</span><span class="nf">squirrel</span>
+  <span class="ss">:shhh</span>
+<span class="k">end</span>
+<span class="c1">#=&gt; undefined local variable or method `secret' (NameError)</span>
+</code></pre></div></div>
+
+<p>This is because the period character is syntax used for defining methods on specific objects.</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">secret</span> <span class="o">=</span> <span class="s2">"hello"</span>
+<span class="k">def</span> <span class="nc">secret</span><span class="o">.</span><span class="nf">squirrel</span>
+  <span class="ss">:shhh</span>
+<span class="k">end</span>
+
+<span class="nb">p</span> <span class="n">secret</span> <span class="c1">#=&gt; "hello"</span>
+<span class="nb">p</span> <span class="n">secret</span><span class="p">.</span><span class="nf">squirrel</span> <span class="c1">#=&gt; :shhh</span>
+</code></pre></div></div>
+
+<p>Even though the <em>syntax</em> does not allow periods in the method name,
+surprisingly, the Ruby <em>runtime</em> will allow it.
+Using <code>define_method</code>, the syntax limitations can be bypassed.</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1"># this works</span>
+<span class="n">define_method</span><span class="p">(</span><span class="s1">'secret.squirrel'</span><span class="p">)</span> <span class="k">do</span>
+  <span class="ss">:shhh</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p>The method above can’t be called using normal Ruby syntax.</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">secret</span><span class="p">.</span><span class="nf">squirrel</span>
+<span class="c1">#=&gt; undefined local variable or method `secret' (NameError)</span>
+</code></pre></div></div>
+
+<p>But again, the syntax limitations can be bypassed, using <code>send</code>.</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">p</span> <span class="nb">send</span><span class="p">(</span><span class="s1">'secret.squirrel'</span><span class="p">)</span> <span class="c1">#=&gt; :shhh</span>
+</code></pre></div></div>
+
+<p>To summarize, it is possible to define and call methods that are impossible to access via normal Ruby syntax.</p>
+
+</div>
+
+    <footer>
+      <a class="btn btn-default more" href="/blog/super-secret-methods/">
+        Read full post <i class="fa fa-angle-double-right"></i>
+      </a>
+    </footer>
+  </article><article class="post post-listed">
+    <header>
+      <h2><a href="/blog/refactoring-inheritance-composition-data/">Refactoring From Inheritance To Composition To Data</a></h2>
+      <small class="meta">
+        <span class="post-date">27 Jun, 2017</span>
+        
+        —
+        Tags: <a class="tag" href="/blog/tagged/ruby-pigeon/">Ruby Pigeon</a>, <a class="tag" href="/blog/tagged/ruby/">Ruby</a>
+      </small>
+    </header>
+
+    
+
+    <div class="post-content body-text">
+<p><a href="http://www.artima.com/lejava/articles/designprinciples4.html">“Prefer composition over inheritance”</a> is a popular saying amongst programmers.
+In this article, I want to demonstrate what that looks like.</p>
+
+<p>We’re going to refactor some Rails classes from inheritance to composition.
+Then we’ll refactor again from composition to something even better: data.</p>
+
+</div>
+
+    <footer>
+      <a class="btn btn-default more" href="/blog/refactoring-inheritance-composition-data/">
+        Read full post <i class="fa fa-angle-double-right"></i>
+      </a>
+    </footer>
+  </article><article class="post post-listed">
+    <header>
+      <h2><a href="/blog/result-objects-errors-without-exceptions/">Result Objects - Errors Without Exceptions</a></h2>
+      <small class="meta">
+        <span class="post-date">30 Apr, 2017</span>
+        
+        —
+        Tags: <a class="tag" href="/blog/tagged/ruby-pigeon/">Ruby Pigeon</a>, <a class="tag" href="/blog/tagged/ruby/">Ruby</a>
+      </small>
+    </header>
+
+    
+
+    <div class="post-content body-text">
+<p>In Ruby, errors and failures are typically implemented with exceptions.
+In some situations, however, exceptions may not be the best choice.
+This article covers some of the problems with exceptions, and introduces a functional, alternative approach to error handling.</p>
+
+</div>
+
+    <footer>
+      <a class="btn btn-default more" href="/blog/result-objects-errors-without-exceptions/">
+        Read full post <i class="fa fa-angle-double-right"></i>
+      </a>
+    </footer>
+  </article><article class="post post-listed">
+    <header>
+      <h2><a href="/blog/methods-can-be-longer-than-five-lines/">Methods Can Be Longer Than Five Lines</a></h2>
+      <small class="meta">
+        <span class="post-date">19 Feb, 2017</span>
+        
+        —
+        Tags: <a class="tag" href="/blog/tagged/ruby-pigeon/">Ruby Pigeon</a>, <a class="tag" href="/blog/tagged/ruby/">Ruby</a>
+      </small>
+    </header>
+
+    
+
+    <div class="post-content body-text">
+<p>So you’ve decided to apply <a href="https://robots.thoughtbot.com/sandi-metz-rules-for-developers">Sandi Metz’s Rules For Developers</a>, including:</p>
+
+<blockquote>
+  <p>Rule #2: Methods can be no longer than five lines of code.</p>
+</blockquote>
+
+<p>This rule sounds simple in theory, but you will discover difficulties when applying it strictly.</p>
+
+<p>Let’s look at the pros and cons of short methods, and when it’s OK to break the rule.</p>
+
+</div>
+
+    <footer>
+      <a class="btn btn-default more" href="/blog/methods-can-be-longer-than-five-lines/">
+        Read full post <i class="fa fa-angle-double-right"></i>
+      </a>
+    </footer>
+  </article>
+</div>
+</main>
+
+      <aside class="tw-px-4 tw-text-center lg:tw-text-left lg:tw-w-1/3 tw-flex-none">
+
+        <div class="tw-text-lg tw-font-title tw-mb-1">Subscribe</div>
+        <ul class="tw-space-y-2">
+          <li>
+            <a href="/blog/feed/">
+              <i class="fa fa-rss"></i> RSS
+            </a>
+          </li>
+        </ul>
+
+        <div class="tw-text-lg tw-font-title tw-mb-1 tw-mt-6">Recent Posts</div>
+        <ul class="recent-posts tw-space-y-2">
+          <li><a href="/blog/goblin-dot-business/">Goblin Dot Business</a></li>
+<li><a href="/blog/i-need-to-give-you-constructive-feedback/">I Need To Give You Constructive Feedback</a></li>
+<li><a href="/blog/adventures-in-slop-can-an-ai-agent-generate-traffic/">Adventures In Slop: Can An AI Agent Generate Web Traffic?</a></li>
+<li><a href="/blog/people-third-leadership/">People Third Leadership</a></li>
+<li><a href="/blog/subclinical_bullying_and_grace/">Subclinical Bullying And Grace</a></li>
+        </ul>
+
+        <div class="tw-text-lg tw-font-title tw-mb-1 tw-mt-6">Tags</div>
+        <ul class="tag-archives tw-space-y-2">
+          <li>
+            <a href="/blog/tagged/ai/" class="tag">AI</a>
+            (<span class="post-count">2</span>
+            <a class="feed" href="/blog/tagged/ai/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/bleet/" class="tag">Bleet</a>
+            (<span class="post-count">9</span>
+            <a class="feed" href="/blog/tagged/bleet/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/cocoa/" class="tag">Cocoa</a>
+            (<span class="post-count">5</span>
+            <a class="feed" href="/blog/tagged/cocoa/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/coding-styleconventions/" class="tag">Coding Style/Conventions</a>
+            (<span class="post-count">3</span>
+            <a class="feed" href="/blog/tagged/coding-styleconventions/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/coding-tips/" class="tag">Coding Tips</a>
+            (<span class="post-count">4</span>
+            <a class="feed" href="/blog/tagged/coding-tips/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/management/" class="tag">Management</a>
+            (<span class="post-count">5</span>
+            <a class="feed" href="/blog/tagged/management/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/mentoring/" class="tag">Mentoring Notes</a>
+            (<span class="post-count">6</span>
+            <a class="feed" href="/blog/tagged/mentoring/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/random-stuff/" class="tag">Miscellaneous</a>
+            (<span class="post-count">6</span>
+            <a class="feed" href="/blog/tagged/random-stuff/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/modern-opengl/" class="tag">Modern OpenGL Series</a>
+            (<span class="post-count">10</span>
+            <a class="feed" href="/blog/tagged/modern-opengl/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/ruby/" class="tag">Ruby</a>
+            (<span class="post-count">34</span>
+            <a class="feed" href="/blog/tagged/ruby/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/ruby-pigeon/" class="tag">Ruby Pigeon</a>
+            (<span class="post-count">32</span>
+            <a class="feed" href="/blog/tagged/ruby-pigeon/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/software-design/" class="tag">Software Design</a>
+            (<span class="post-count">12</span>
+            <a class="feed" href="/blog/tagged/software-design/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/software-processes/" class="tag">Software Processes</a>
+            (<span class="post-count">13</span>
+            <a class="feed" href="/blog/tagged/software-processes/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/testing/" class="tag">Testing</a>
+            (<span class="post-count">12</span>
+            <a class="feed" href="/blog/tagged/testing/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/web/" class="tag">Web</a>
+            (<span class="post-count">1</span>
+            <a class="feed" href="/blog/tagged/web/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+        </ul>
+
+        <div class="tw-text-lg tw-font-title tw-mb-1 tw-mt-6">Archives</div>
+        <ul class="archives tw-space-y-2">
+          <li>
+            <a href="/blog/2026/" class="year">2026</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2025/" class="year">2025</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2024/" class="year">2024</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2023/" class="year">2023</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2022/" class="year">2022</a>
+            (<span class="post-count">1</span>)
+          </li>
+<li>
+            <a href="/blog/2021/" class="year">2021</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2020/" class="year">2020</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2019/" class="year">2019</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2018/" class="year">2018</a>
+            (<span class="post-count">3</span>)
+          </li>
+<li>
+            <a href="/blog/2017/" class="year">2017</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2016/" class="year">2016</a>
+            (<span class="post-count">20</span>)
+          </li>
+<li>
+            <a href="/blog/2015/" class="year">2015</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2014/" class="year">2014</a>
+            (<span class="post-count">3</span>)
+          </li>
+<li>
+            <a href="/blog/2013/" class="year">2013</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2012/" class="year">2012</a>
+            (<span class="post-count">10</span>)
+          </li>
+<li>
+            <a href="/blog/2011/" class="year">2011</a>
+            (<span class="post-count">1</span>)
+          </li>
+<li>
+            <a href="/blog/2010/" class="year">2010</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2009/" class="year">2009</a>
+            (<span class="post-count">9</span>)
+          </li>
+        </ul>
+
+      </aside>
+
+    </div>
+
+    <footer class="page-footer">
+      <p>© 2009 – <span class="current-year">2026</span> Tom Dalling</p>
+
+      <p class="social">
+        <a href="https://github.com/tomdalling">
+          <i class="fa fa-lg fa-github"></i>
+        </a>
+        <a href="https://stackoverflow.com/users/108105/tom-dalling">
+          <i class="fa fa-lg fa-stack-overflow"></i>
+        </a>
+        <a href="mailto:tom%20at%20tomdalling%20com">
+          <i class="fa fa-lg fa-envelope"></i>
+        </a>
+      </p>
+    </footer>
+
+    <script src="/bundles/all.js"></script>
+    <script type="text/x-mathjax-config">
+      MathJax.Hub.Config({
+        tex2jax: {
+          inlineMath: [['$$','$$']],
+          displayMath: [['[blockmath]', '[/blockmath]']]
+        }
+      });
+    </script>
+    <script type="text/javascript" async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.7/MathJax.js?config=TeX-AMS-MML_HTMLorMML"></script>
+    <script>!function(d,s,id){var js,fjs=d.getElementsByTagName(s)[0],p=/^http:/.test(d.location)?'http':'https';if(!d.getElementById(id)){js=d.createElement(s);js.id=id;js.src=p+'://platform.twitter.com/widgets.js';fjs.parentNode.insertBefore(js,fjs);}}(document, 'script', 'twitter-wjs');</script>
+
+  </body>
+</html>

@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-7X96B4HGF4"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-7X96B4HGF4');
+    </script>
+
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Replacing Mocks With Hand-Written Test Doubles — Tom Dalling</title>
+    <link rel="stylesheet" href="/style.css">
+    <link href="//maxcdn.bootstrapcdn.com/font-awesome/4.1.0/css/font-awesome.min.css" rel="stylesheet">
+
+    <link rel="preconnect" href="https://fonts.gstatic.com">
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather+Sans:wght@700&amp;family=Merriweather:ital,wght@0,400;0,700;1,400;1,700&amp;family=Montserrat:ital,wght@0,400;0,700;1,400&amp;display=swap" rel="stylesheet">
+
+    <meta name="twitter:site" content="@tom_dalling">
+    <meta name="twitter:creator" content="@tom_dalling">
+    <link rel="alternate" type="application/rss+xml" title="Tom Dalling" href="https://www.tomdalling.com/blog/feed/">
+  <link rel="canonical" href="https://www.tomdalling.com/blog/replacing-mocks-with-handwritten-test-doubles/">
+<meta property="og:title" content="Replacing Mocks With Hand-Written Test Doubles">
+<meta property="og:url" content="https://www.tomdalling.com/blog/replacing-mocks-with-handwritten-test-doubles/">
+<meta name="twitter:card" content="summary">
+</head>
+
+  <body>
+
+    <header class="tw-mb-6 tw-py-2 tw-bg-gray-100 tw-border-b tw-border-gray-200 tw-font-title">
+      <nav class="tw-container tw-mx-auto tw-max-w-screen-xl tw-space-x-8 tw-px-4">
+        <a href="/" class="tw-text-xl tw-text-black">Tom Dalling</a>
+        <a href="/blog/" class="tw-text-black">Blog</a>
+        <a href="/projects/" class="tw-text-black">Projects</a>
+      </nav>
+    </header>
+
+    <div class="tw-container tw-mx-auto tw-flex tw-flex-col lg:tw-flex-row">
+
+      <main class="tw-flex-1 tw-min-w-0 tw-px-4"><article class="post post-single">
+
+  <header>
+    <h1><a href="/blog/replacing-mocks-with-handwritten-test-doubles/">Replacing Mocks With Hand-Written Test Doubles</a></h1>
+    <small class="meta">
+      <span class="post-date">25 Oct, 2017</span>
+      
+      —
+      Tags: <a class="tag" href="/blog/tagged/ruby-pigeon/">Ruby Pigeon</a>, <a class="tag" href="/blog/tagged/ruby/">Ruby</a>, <a class="tag" href="/blog/tagged/testing/">Testing</a>
+      —
+      Suggest changes <a class="post-github" href="https://github.com/tomdalling/tomdalling.com/tree/main/input/posts/2017-10-25_replacing-mocks-with-handwritten-test-doubles.md">on GitHub</a>
+    </small>
+    
+  </header>
+
+  <div class="post-content body-text">
+<p>Consider the following test.</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="no">RSpec</span><span class="p">.</span><span class="nf">describe</span> <span class="no">Commands</span><span class="o">::</span><span class="no">StartRecording</span> <span class="k">do</span>
+  <span class="n">it</span> <span class="s2">"spawns one recording process per camera"</span> <span class="k">do</span>
+    <span class="n">expect</span><span class="p">(</span><span class="no">ProcessManager</span><span class="p">).</span><span class="nf">to</span> <span class="n">receive</span><span class="p">(</span><span class="ss">:spawn</span><span class="p">).</span><span class="nf">with</span><span class="p">(</span><span class="sr">/camera_11/</span><span class="p">).</span><span class="nf">and_return</span><span class="p">(</span><span class="mi">123</span><span class="p">)</span>
+    <span class="n">expect</span><span class="p">(</span><span class="no">ProcessManager</span><span class="p">).</span><span class="nf">to</span> <span class="n">receive</span><span class="p">(</span><span class="ss">:spawn</span><span class="p">).</span><span class="nf">with</span><span class="p">(</span><span class="sr">/camera_22/</span><span class="p">).</span><span class="nf">and_return</span><span class="p">(</span><span class="mi">456</span><span class="p">)</span>
+    <span class="n">allow</span><span class="p">(</span><span class="no">ProcessManager</span><span class="p">).</span><span class="nf">to</span> <span class="n">receive</span><span class="p">(</span><span class="ss">:exists?</span><span class="p">).</span><span class="nf">with</span><span class="p">(</span><span class="mi">123</span><span class="p">).</span><span class="nf">and_return</span><span class="p">(</span><span class="kp">true</span><span class="p">)</span>
+    <span class="n">allow</span><span class="p">(</span><span class="no">ProcessManager</span><span class="p">).</span><span class="nf">to</span> <span class="n">receive</span><span class="p">(</span><span class="ss">:exists?</span><span class="p">).</span><span class="nf">with</span><span class="p">(</span><span class="mi">456</span><span class="p">).</span><span class="nf">and_return</span><span class="p">(</span><span class="kp">true</span><span class="p">)</span>
+
+    <span class="n">result</span> <span class="o">=</span> <span class="no">Commands</span><span class="o">::</span><span class="no">StartRecording</span><span class="o">.</span><span class="p">(</span><span class="ss">cameras: </span><span class="p">[</span><span class="mi">11</span><span class="p">,</span> <span class="mi">22</span><span class="p">])</span>
+
+    <span class="n">expect</span><span class="p">(</span><span class="n">result</span><span class="p">).</span><span class="nf">to</span> <span class="n">be_successful</span>
+  <span class="k">end</span>
+
+  <span class="c1"># (more tests here)</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p class="aside">I will be using RSpec in this article, but the concept applies equally well to Minitest.</p>
+
+<p>This test checks that <code>Commands::StartRecording</code> spawns multiple processes via <code>ProcessManager</code>.
+We don’t want to <em>actually</em> spawn any processes during testing, so methods on <code>ProcessManager</code> have been mocked out using <a href="https://relishapp.com/rspec/rspec-mocks/docs">RSpec Mocks</a>.</p>
+
+<p>There are a few problems with this test.</p>
+
+<!--more-->
+
+<h2>Problem: Arrange-Act-Assert</h2>
+
+<p>People generally expect tests to follow the <a href="http://wiki.c2.com/?ArrangeActAssert">arrange-act-assert</a> pattern.
+For example:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1"># Step 1: Arrange</span>
+<span class="n">parrot</span> <span class="o">=</span> <span class="no">Parrot</span><span class="p">.</span><span class="nf">new</span>
+
+<span class="c1"># Step 2: Act</span>
+<span class="n">noise</span> <span class="o">=</span> <span class="n">parrot</span><span class="p">.</span><span class="nf">squawk</span>
+
+<span class="c1"># Step 3: Assert</span>
+<span class="n">expect</span><span class="p">(</span><span class="n">noise</span><span class="p">).</span><span class="nf">to</span> <span class="n">be_loud</span>
+</code></pre></div></div>
+
+<p>The <code>Commands::StartRecording</code> test does not follow this structure.
+This is a common problem with tests that include mocking.</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1"># Step 1: Assert and arrange</span>
+<span class="n">expect</span><span class="p">(</span><span class="no">ProcessManager</span><span class="p">).</span><span class="nf">to</span> <span class="n">receive</span><span class="p">(</span><span class="ss">:spawn</span><span class="p">).</span><span class="nf">with</span><span class="p">(</span><span class="sr">/camera_11/</span><span class="p">).</span><span class="nf">and_return</span><span class="p">(</span><span class="mi">123</span><span class="p">)</span>
+<span class="n">expect</span><span class="p">(</span><span class="no">ProcessManager</span><span class="p">).</span><span class="nf">to</span> <span class="n">receive</span><span class="p">(</span><span class="ss">:spawn</span><span class="p">).</span><span class="nf">with</span><span class="p">(</span><span class="sr">/camera_22/</span><span class="p">).</span><span class="nf">and_return</span><span class="p">(</span><span class="mi">456</span><span class="p">)</span>
+
+<span class="c1"># Step 2: More arranging</span>
+<span class="n">allow</span><span class="p">(</span><span class="no">ProcessManager</span><span class="p">).</span><span class="nf">to</span> <span class="n">receive</span><span class="p">(</span><span class="ss">:exists?</span><span class="p">).</span><span class="nf">with</span><span class="p">(</span><span class="mi">123</span><span class="p">).</span><span class="nf">and_return</span><span class="p">(</span><span class="kp">true</span><span class="p">)</span>
+<span class="n">allow</span><span class="p">(</span><span class="no">ProcessManager</span><span class="p">).</span><span class="nf">to</span> <span class="n">receive</span><span class="p">(</span><span class="ss">:exists?</span><span class="p">).</span><span class="nf">with</span><span class="p">(</span><span class="mi">456</span><span class="p">).</span><span class="nf">and_return</span><span class="p">(</span><span class="kp">true</span><span class="p">)</span>
+
+<span class="c1"># Step 3: Act</span>
+<span class="n">result</span> <span class="o">=</span> <span class="no">Commands</span><span class="o">::</span><span class="no">StartRecording</span><span class="o">.</span><span class="p">(</span><span class="ss">cameras: </span><span class="p">[</span><span class="mi">11</span><span class="p">,</span> <span class="mi">22</span><span class="p">])</span>
+
+<span class="c1"># Step 4: More assertions</span>
+<span class="n">expect</span><span class="p">(</span><span class="n">result</span><span class="p">).</span><span class="nf">to</span> <span class="n">be_successful</span>
+<span class="n">expect</span><span class="p">(</span><span class="n">result</span><span class="p">.</span><span class="nf">value</span><span class="p">).</span><span class="nf">to</span> <span class="n">be_a</span><span class="p">(</span><span class="no">Session</span><span class="p">)</span>
+</code></pre></div></div>
+
+<p>This awkward structure is necessary because <code>ProcessManager</code> needs to be mocked and stubbed before the “act” step.</p>
+
+<h2>Problem: Coupling</h2>
+
+<p>Let’s say we want to rename the <code>ProcessManager.spawn</code> method to <code>ProcessManager.run</code>.
+Now we have to go back and change every single test that mocked out the <code>spawn</code> method.
+To say it another way, the tests are <em>fragile</em>.</p>
+
+<p>This is what happens when code is <em>tightly coupled</em>.
+Changing one piece of code causes other pieces to break, and each breakage must be fixed individually.</p>
+
+<p>Any interface change will require the corresponding mocked/stubbed methods to be updated too.
+This includes:</p>
+
+<ul>
+  <li>renaming methods</li>
+  <li>adding, removing, or changing arguments</li>
+  <li>changing return values</li>
+</ul>
+
+<h2>Problem: Reusability</h2>
+
+<p>Let’s say we want to test something else that also relies upon <code>ProcessManager</code>.
+That would involve doing the mocks all over again.</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="no">RSpec</span><span class="p">.</span><span class="nf">describe</span> <span class="no">Commands</span><span class="o">::</span><span class="no">RecordTelevision</span> <span class="k">do</span>
+  <span class="n">it</span> <span class="s2">"records a TV channel"</span> <span class="k">do</span>
+    <span class="c1"># this is basically copy/pasted from the other test</span>
+    <span class="n">expect</span><span class="p">(</span><span class="no">ProcessManager</span><span class="p">).</span><span class="nf">to</span> <span class="n">receive</span><span class="p">(</span><span class="ss">:spawn</span><span class="p">).</span><span class="nf">with</span><span class="p">(</span><span class="sr">/nickelodeon/</span><span class="p">).</span><span class="nf">and_return</span><span class="p">(</span><span class="mi">123</span><span class="p">)</span>
+    <span class="n">allow</span><span class="p">(</span><span class="no">ProcessManager</span><span class="p">).</span><span class="nf">to</span> <span class="n">receive</span><span class="p">(</span><span class="ss">:exists?</span><span class="p">).</span><span class="nf">with</span><span class="p">(</span><span class="mi">123</span><span class="p">).</span><span class="nf">and_return</span><span class="p">(</span><span class="kp">true</span><span class="p">)</span>
+
+    <span class="n">result</span> <span class="o">=</span> <span class="no">Commands</span><span class="o">::</span><span class="no">RecordTelevision</span><span class="o">.</span><span class="p">(</span><span class="ss">channel: </span><span class="s1">'Nickelodeon'</span><span class="p">)</span>
+
+    <span class="n">expect</span><span class="p">(</span><span class="n">result</span><span class="p">).</span><span class="nf">to</span> <span class="n">be_successful</span>
+  <span class="k">end</span>
+
+  <span class="c1"># (more tests here)</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p class="aside">Technically we could reuse a mocked methods with RSpec shared contexts, but that’s probably a bad idea.</p>
+
+<p>Mocks don’t get reused — they get duplicated.
+This just creates more fragile tests that are tightly coupled to <code>ProcessManager</code>.</p>
+
+<h2>Solution: Hand-Written Doubles</h2>
+
+<p>Wouldn’t it be nice if there was a way to:</p>
+
+<ul>
+  <li>decouple all the tests from the <code>ProcessManager</code> interface,</li>
+  <li>in a reusable way,</li>
+  <li>that also makes the tests read more nicely?</li>
+</ul>
+
+<p>Well here is the test, refactored to use <code>ProcessManagerDouble</code>, a hand-written class that replaces <code>ProcessManager</code>:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="no">RSpec</span><span class="p">.</span><span class="nf">describe</span> <span class="no">Commands</span><span class="o">::</span><span class="no">StartRecording</span> <span class="k">do</span>
+  <span class="n">before</span> <span class="p">{</span> <span class="n">stub_const</span><span class="p">(</span><span class="s1">'ProcessManager'</span><span class="p">,</span> <span class="n">process_manager</span><span class="p">)</span> <span class="p">}</span>
+  <span class="n">let</span><span class="p">(</span><span class="ss">:process_manager</span><span class="p">)</span> <span class="p">{</span> <span class="no">ProcessManagerDouble</span><span class="p">.</span><span class="nf">new</span> <span class="p">}</span>
+
+  <span class="n">it</span> <span class="s2">"starts a recording process per camera"</span> <span class="k">do</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="no">Commands</span><span class="o">::</span><span class="no">StartRecording</span><span class="o">.</span><span class="p">(</span><span class="ss">cameras: </span><span class="p">[</span><span class="mi">11</span><span class="p">,</span> <span class="mi">22</span><span class="p">])</span>
+
+    <span class="n">expect</span><span class="p">(</span><span class="n">result</span><span class="p">).</span><span class="nf">to</span> <span class="n">be_successful</span>
+    <span class="n">expect</span><span class="p">(</span><span class="n">process_manager</span><span class="p">).</span><span class="nf">to</span> <span class="n">have_spawned</span><span class="p">(</span><span class="sr">/camera_11/</span><span class="p">)</span>
+    <span class="n">expect</span><span class="p">(</span><span class="n">process_manager</span><span class="p">).</span><span class="nf">to</span> <span class="n">have_spawned</span><span class="p">(</span><span class="sr">/camera_22/</span><span class="p">)</span>
+  <span class="k">end</span>
+
+  <span class="c1"># (more tests here)</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p class="aside">This is Gary-Bernhardt-style constant stubbing, instead of dependency injection,
+but that’s a topic for a different article.</p>
+
+<p>The real <code>ProcessManager</code> object has been replaced with a fake <code>ProcessManagerDouble</code> object.
+Instead of using the mocking features of RSpec, the new <code>ProcessManagerDouble</code> class is custom-made, and does not depend upon RSpec.
+We will get to the implementation later in this article.</p>
+
+<h2>Fixed: Arrange-Act-Assert</h2>
+
+<p>With the mocking removed, the test fits the arrange-act-assert pattern better.</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1"># Step 1: Arrange</span>
+<span class="n">before</span> <span class="p">{</span> <span class="n">stub_const</span><span class="p">(</span><span class="s1">'ProcessManager'</span><span class="p">,</span> <span class="n">process_manager</span><span class="p">)</span> <span class="p">}</span>
+<span class="n">let</span><span class="p">(</span><span class="ss">:process_manager</span><span class="p">)</span> <span class="p">{</span> <span class="no">ProcessManagerDouble</span><span class="p">.</span><span class="nf">new</span> <span class="p">}</span>
+
+<span class="n">it</span> <span class="s2">"spawns one recording process per camera"</span> <span class="k">do</span>
+  <span class="c1"># Step 2: Act</span>
+  <span class="n">result</span> <span class="o">=</span> <span class="no">Commands</span><span class="o">::</span><span class="no">StartRecording</span><span class="o">.</span><span class="p">(</span><span class="ss">cameras: </span><span class="p">[</span><span class="mi">11</span><span class="p">,</span> <span class="mi">22</span><span class="p">])</span>
+
+  <span class="c1"># Step 3: Assert</span>
+  <span class="n">expect</span><span class="p">(</span><span class="n">result</span><span class="p">).</span><span class="nf">to</span> <span class="n">be_successful</span>
+  <span class="n">expect</span><span class="p">(</span><span class="n">process_manager</span><span class="p">).</span><span class="nf">to</span> <span class="n">have_spawned</span><span class="p">(</span><span class="sr">/camera_11/</span><span class="p">)</span>
+  <span class="n">expect</span><span class="p">(</span><span class="n">process_manager</span><span class="p">).</span><span class="nf">to</span> <span class="n">have_spawned</span><span class="p">(</span><span class="sr">/camera_22/</span><span class="p">)</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<h2>Fixed: Coupling</h2>
+
+<p>Notice how the <code>spawn</code> method is never mentioned within the test.
+That is because the test is now decoupled from the <code>ProcessManager</code> interface.</p>
+
+<p>If we change the <code>ProcessManager</code> interface, the tests still need to be updated too.
+But instead of fixing every test individually, it only needs to be fixed in a single place: the <code>ProcessManagerDouble</code> class.</p>
+
+<p>This means that the tests are less fragile, and <code>ProcessManager</code> is easier to refactor.</p>
+
+<h2>Fixed: Reusability</h2>
+
+<p class="aside">PORO = Plain Old Ruby Object.</p>
+
+<p>The <code>ProcessManagerDouble</code> can be reused from any test.
+It’s just a PORO with no dependencies, so it can be used anywhere.</p>
+
+<h2>The Implementation</h2>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">class</span> <span class="nc">ProcessManagerDouble</span>
+  <span class="k">def</span> <span class="nf">initialize</span>
+    <span class="vi">@next_pid</span> <span class="o">=</span> <span class="mi">1337</span>
+    <span class="vi">@processes</span> <span class="o">=</span> <span class="p">{}</span>
+  <span class="k">end</span>
+
+  <span class="k">def</span> <span class="nf">spawn</span><span class="p">(</span><span class="n">cmdline</span><span class="p">)</span>
+    <span class="n">pid</span> <span class="o">=</span> <span class="vi">@next_pid</span>
+    <span class="vi">@next_pid</span> <span class="o">+=</span> <span class="mi">1</span>
+
+    <span class="vi">@processes</span><span class="p">[</span><span class="n">pid</span><span class="p">]</span> <span class="o">=</span> <span class="n">cmdline</span>
+
+    <span class="n">pid</span>
+  <span class="k">end</span>
+
+  <span class="k">def</span> <span class="nf">exists?</span><span class="p">(</span><span class="n">pid</span><span class="p">)</span>
+    <span class="vi">@processes</span><span class="p">.</span><span class="nf">key?</span><span class="p">(</span><span class="n">pid</span><span class="p">)</span>
+  <span class="k">end</span>
+
+  <span class="k">def</span> <span class="nf">has_spawned?</span><span class="p">(</span><span class="n">matcher</span><span class="p">)</span>
+    <span class="vi">@processes</span><span class="p">.</span><span class="nf">values</span><span class="p">.</span><span class="nf">any?</span> <span class="p">{</span> <span class="o">|</span><span class="n">cmdline</span><span class="o">|</span> <span class="n">matcher</span> <span class="o">===</span> <span class="n">cmdline</span> <span class="p">}</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p>The <code>spawn</code> and <code>exists?</code> methods are replacements for the same methods on <code>ProcessManager</code>.
+They just keep a track of the “running” processes, using a hash.</p>
+
+<p>The <code>has_spawned?</code> method is unique to <code>ProcessManagerDouble</code>.
+It is designed to be used in the assertions of tests.
+If this was Minitest, it could be used like this:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">assert</span> <span class="n">process_manager</span><span class="p">.</span><span class="nf">has_spawned?</span><span class="p">(</span><span class="sr">/whatever/</span><span class="p">)</span>
+</code></pre></div></div>
+
+<p>In RSpec, since we’ve followed the proper naming convention, it can be used like this:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">expect</span><span class="p">(</span><span class="n">process_manager</span><span class="p">).</span><span class="nf">to</span> <span class="n">have_spawned?</span><span class="p">(</span><span class="sr">/whatever/</span><span class="p">)</span>
+</code></pre></div></div>
+
+<p>You can put these classes directly into the same file as your tests.
+If the class is shared across multiple test files, I put them in the <code>spec/support/</code> directory.</p>
+
+<h2>Advanced Features</h2>
+
+<p>Having a hand-written test double class allows you to test more-complicated scenarios, without cluttering up the tests.</p>
+
+<p>For example, if we wanted to test when one process terminates unexpectedly, it could be written like this:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">it</span> <span class="s2">"fails if any process terminates unexpectedly"</span> <span class="k">do</span>
+  <span class="n">process_manager</span><span class="p">.</span><span class="nf">fail_when_spawning!</span><span class="p">(</span><span class="sr">/camera_22/</span><span class="p">)</span>
+
+  <span class="n">result</span> <span class="o">=</span> <span class="no">Commands</span><span class="o">::</span><span class="no">StartRecording</span><span class="o">.</span><span class="p">(</span><span class="ss">cameras: </span><span class="p">[</span><span class="mi">11</span><span class="p">,</span> <span class="mi">22</span><span class="p">])</span>
+
+  <span class="n">expect</span><span class="p">(</span><span class="n">result</span><span class="p">).</span><span class="nf">to</span> <span class="n">be_failure</span>
+  <span class="n">expect</span><span class="p">(</span><span class="n">result</span><span class="p">.</span><span class="nf">error</span><span class="p">).</span><span class="nf">to</span> <span class="n">eq</span><span class="p">(</span><span class="s1">'Failed to spawn camera 22'</span><span class="p">)</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p>All the complexity is hidden inside <code>ProcessManagerDouble</code>.
+The test only requires one additional, descriptive line of code.
+This communicates the intent of the test more clearly than a complicated series of mocked methods.</p>
+
+<h1>When To Use Hand-Written Doubles</h1>
+
+<p>For simple interfaces, it’s OK to use a <code>double</code>, or even better: a <code>spy</code>.</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">it</span> <span class="s2">"sends an email"</span> <span class="k">do</span>
+  <span class="n">mailer</span> <span class="o">=</span> <span class="n">spy</span>
+  <span class="n">command</span> <span class="o">=</span> <span class="no">Commands</span><span class="o">::</span><span class="no">StartRecording</span><span class="p">.</span><span class="nf">new</span><span class="p">(</span><span class="ss">mailer: </span><span class="n">mailer</span><span class="p">)</span>
+
+  <span class="n">command</span><span class="p">.</span><span class="nf">call</span><span class="p">(</span><span class="ss">cameras: </span><span class="p">[</span><span class="mi">11</span><span class="p">,</span> <span class="mi">22</span><span class="p">])</span>
+
+  <span class="n">expect</span><span class="p">(</span><span class="n">mailer</span><span class="p">).</span><span class="nf">to</span> <span class="n">have_received</span><span class="p">(</span><span class="ss">:recording_started</span><span class="p">)</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p>But as soon as the mocking code grows beyond one or two lines, consider making a hand-written double.</p>
+
+<p>If the class could be reused across other tests, that is another good reason to write one.</p>
+
+</div>
+
+  <footer>
+    <p class="original-publication tw-mt-12 tw-text-sm tw-italic tw-text-gray-500">This article was originally published on Ruby Pigeon in 2017.</p>
+
+    <div class="tw-rounded-3xl tw-bg-pink-100 tw-p-8 tw-my-16 tw-text-center tw-bg-opacity-50">
+      <p class="tw-text-2xl tw-uppercase tw-text-pink-900 tw-font-black tw-mb-4">Enjoy this?</p>
+
+      <p class="tw-flex tw-flex-col sm:tw-flex-row tw-justify-center tw-item-center sm:tw-items-baseline">
+        <a href="/feed/" class="tw-flex-1 tw-bg-pink-500 tw-py-3 tw-px-4 tw-rounded-lg tw-text-pink-100 tw-ring-2 tw-ring-pink-300 tw-max-w-52 hover:tw-text-white">Subscribe via RSS</a>
+      </p>
+
+      <p class="tw-text-center tw-mt-4 tw-mb-0 tw-text-pink-900">
+        <em>Found a mistake?</em> Pull requests are welcome on
+        <a href="https://github.com/tomdalling/tomdalling.com">GitHub</a>.
+      </p>
+</div>
+
+    
+
+
+    
+
+  </footer>
+</article>
+</main>
+
+      <aside class="tw-px-4 tw-text-center lg:tw-text-left lg:tw-w-1/3 tw-flex-none">
+
+        <div class="tw-text-lg tw-font-title tw-mb-1">Subscribe</div>
+        <ul class="tw-space-y-2">
+          <li>
+            <a href="/blog/feed/">
+              <i class="fa fa-rss"></i> RSS
+            </a>
+          </li>
+        </ul>
+
+        <div class="tw-text-lg tw-font-title tw-mb-1 tw-mt-6">Recent Posts</div>
+        <ul class="recent-posts tw-space-y-2">
+          <li><a href="/blog/goblin-dot-business/">Goblin Dot Business</a></li>
+<li><a href="/blog/i-need-to-give-you-constructive-feedback/">I Need To Give You Constructive Feedback</a></li>
+<li><a href="/blog/adventures-in-slop-can-an-ai-agent-generate-traffic/">Adventures In Slop: Can An AI Agent Generate Web Traffic?</a></li>
+<li><a href="/blog/people-third-leadership/">People Third Leadership</a></li>
+<li><a href="/blog/subclinical_bullying_and_grace/">Subclinical Bullying And Grace</a></li>
+        </ul>
+
+        <div class="tw-text-lg tw-font-title tw-mb-1 tw-mt-6">Tags</div>
+        <ul class="tag-archives tw-space-y-2">
+          <li>
+            <a href="/blog/tagged/ai/" class="tag">AI</a>
+            (<span class="post-count">2</span>
+            <a class="feed" href="/blog/tagged/ai/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/bleet/" class="tag">Bleet</a>
+            (<span class="post-count">9</span>
+            <a class="feed" href="/blog/tagged/bleet/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/cocoa/" class="tag">Cocoa</a>
+            (<span class="post-count">5</span>
+            <a class="feed" href="/blog/tagged/cocoa/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/coding-styleconventions/" class="tag">Coding Style/Conventions</a>
+            (<span class="post-count">3</span>
+            <a class="feed" href="/blog/tagged/coding-styleconventions/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/coding-tips/" class="tag">Coding Tips</a>
+            (<span class="post-count">4</span>
+            <a class="feed" href="/blog/tagged/coding-tips/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/management/" class="tag">Management</a>
+            (<span class="post-count">5</span>
+            <a class="feed" href="/blog/tagged/management/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/mentoring/" class="tag">Mentoring Notes</a>
+            (<span class="post-count">6</span>
+            <a class="feed" href="/blog/tagged/mentoring/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/random-stuff/" class="tag">Miscellaneous</a>
+            (<span class="post-count">6</span>
+            <a class="feed" href="/blog/tagged/random-stuff/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/modern-opengl/" class="tag">Modern OpenGL Series</a>
+            (<span class="post-count">10</span>
+            <a class="feed" href="/blog/tagged/modern-opengl/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/ruby/" class="tag">Ruby</a>
+            (<span class="post-count">34</span>
+            <a class="feed" href="/blog/tagged/ruby/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/ruby-pigeon/" class="tag">Ruby Pigeon</a>
+            (<span class="post-count">32</span>
+            <a class="feed" href="/blog/tagged/ruby-pigeon/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/software-design/" class="tag">Software Design</a>
+            (<span class="post-count">12</span>
+            <a class="feed" href="/blog/tagged/software-design/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/software-processes/" class="tag">Software Processes</a>
+            (<span class="post-count">13</span>
+            <a class="feed" href="/blog/tagged/software-processes/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/testing/" class="tag">Testing</a>
+            (<span class="post-count">12</span>
+            <a class="feed" href="/blog/tagged/testing/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/web/" class="tag">Web</a>
+            (<span class="post-count">1</span>
+            <a class="feed" href="/blog/tagged/web/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+        </ul>
+
+        <div class="tw-text-lg tw-font-title tw-mb-1 tw-mt-6">Archives</div>
+        <ul class="archives tw-space-y-2">
+          <li>
+            <a href="/blog/2026/" class="year">2026</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2025/" class="year">2025</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2024/" class="year">2024</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2023/" class="year">2023</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2022/" class="year">2022</a>
+            (<span class="post-count">1</span>)
+          </li>
+<li>
+            <a href="/blog/2021/" class="year">2021</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2020/" class="year">2020</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2019/" class="year">2019</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2018/" class="year">2018</a>
+            (<span class="post-count">3</span>)
+          </li>
+<li>
+            <a href="/blog/2017/" class="year">2017</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2016/" class="year">2016</a>
+            (<span class="post-count">20</span>)
+          </li>
+<li>
+            <a href="/blog/2015/" class="year">2015</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2014/" class="year">2014</a>
+            (<span class="post-count">3</span>)
+          </li>
+<li>
+            <a href="/blog/2013/" class="year">2013</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2012/" class="year">2012</a>
+            (<span class="post-count">10</span>)
+          </li>
+<li>
+            <a href="/blog/2011/" class="year">2011</a>
+            (<span class="post-count">1</span>)
+          </li>
+<li>
+            <a href="/blog/2010/" class="year">2010</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2009/" class="year">2009</a>
+            (<span class="post-count">9</span>)
+          </li>
+        </ul>
+
+      </aside>
+
+    </div>
+
+    <footer class="page-footer">
+      <p>© 2009 – <span class="current-year">2026</span> Tom Dalling</p>
+
+      <p class="social">
+        <a href="https://github.com/tomdalling">
+          <i class="fa fa-lg fa-github"></i>
+        </a>
+        <a href="https://stackoverflow.com/users/108105/tom-dalling">
+          <i class="fa fa-lg fa-stack-overflow"></i>
+        </a>
+        <a href="mailto:tom%20at%20tomdalling%20com">
+          <i class="fa fa-lg fa-envelope"></i>
+        </a>
+      </p>
+    </footer>
+
+    <script src="/bundles/all.js"></script>
+    <script type="text/x-mathjax-config">
+      MathJax.Hub.Config({
+        tex2jax: {
+          inlineMath: [['$$','$$']],
+          displayMath: [['[blockmath]', '[/blockmath]']]
+        }
+      });
+    </script>
+    <script type="text/javascript" async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.7/MathJax.js?config=TeX-AMS-MML_HTMLorMML"></script>
+    <script>!function(d,s,id){var js,fjs=d.getElementsByTagName(s)[0],p=/^http:/.test(d.location)?'http':'https';if(!d.getElementById(id)){js=d.createElement(s);js.id=id;js.src=p+'://platform.twitter.com/widgets.js';fjs.parentNode.insertBefore(js,fjs);}}(document, 'script', 'twitter-wjs');</script>
+
+  </body>
+</html>

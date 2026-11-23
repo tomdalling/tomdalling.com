@@ -160,6 +160,271 @@ to test every input.</p>
         Read full post <i class="fa fa-angle-double-right"></i>
       </a>
     </footer>
+  </article><article class="post post-listed">
+    <header>
+      <h2><a href="/blog/testing-example-code-in-your-jekyll-posts/">Testing Example Code In Your Jekyll Posts</a></h2>
+      <small class="meta">
+        <span class="post-date">24 Apr, 2018</span>
+        
+        —
+        Tags: <a class="tag" href="/blog/tagged/ruby-pigeon/">Ruby Pigeon</a>, <a class="tag" href="/blog/tagged/ruby/">Ruby</a>, <a class="tag" href="/blog/tagged/testing/">Testing</a>
+      </small>
+    </header>
+
+    
+
+    <div class="post-content body-text">
+<p>Blocks of code in blog posts and articles often contain errors.
+I see it frequently, in other people’s writing and my own.
+Code examples are usually not tested, or even run through a compiler/interpreter, so errors are not surprising.</p>
+
+<p>I’d like my code examples to be as good as the <em>real</em> code that I write.
+Ideally, all code examples would have tests, which are run before the site is deployed, as part of a CI build process.</p>
+
+<p>And so, I created a Jekyll plugin to enable that workflow.</p>
+
+</div>
+
+    <footer>
+      <a class="btn btn-default more" href="/blog/testing-example-code-in-your-jekyll-posts/">
+        Read full post <i class="fa fa-angle-double-right"></i>
+      </a>
+    </footer>
+  </article><article class="post post-listed">
+    <header>
+      <h2><a href="/blog/replacing-mocks-with-handwritten-test-doubles/">Replacing Mocks With Hand-Written Test Doubles</a></h2>
+      <small class="meta">
+        <span class="post-date">25 Oct, 2017</span>
+        
+        —
+        Tags: <a class="tag" href="/blog/tagged/ruby-pigeon/">Ruby Pigeon</a>, <a class="tag" href="/blog/tagged/ruby/">Ruby</a>, <a class="tag" href="/blog/tagged/testing/">Testing</a>
+      </small>
+    </header>
+
+    
+
+    <div class="post-content body-text">
+<p>Consider the following test.</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="no">RSpec</span><span class="p">.</span><span class="nf">describe</span> <span class="no">Commands</span><span class="o">::</span><span class="no">StartRecording</span> <span class="k">do</span>
+  <span class="n">it</span> <span class="s2">"spawns one recording process per camera"</span> <span class="k">do</span>
+    <span class="n">expect</span><span class="p">(</span><span class="no">ProcessManager</span><span class="p">).</span><span class="nf">to</span> <span class="n">receive</span><span class="p">(</span><span class="ss">:spawn</span><span class="p">).</span><span class="nf">with</span><span class="p">(</span><span class="sr">/camera_11/</span><span class="p">).</span><span class="nf">and_return</span><span class="p">(</span><span class="mi">123</span><span class="p">)</span>
+    <span class="n">expect</span><span class="p">(</span><span class="no">ProcessManager</span><span class="p">).</span><span class="nf">to</span> <span class="n">receive</span><span class="p">(</span><span class="ss">:spawn</span><span class="p">).</span><span class="nf">with</span><span class="p">(</span><span class="sr">/camera_22/</span><span class="p">).</span><span class="nf">and_return</span><span class="p">(</span><span class="mi">456</span><span class="p">)</span>
+    <span class="n">allow</span><span class="p">(</span><span class="no">ProcessManager</span><span class="p">).</span><span class="nf">to</span> <span class="n">receive</span><span class="p">(</span><span class="ss">:exists?</span><span class="p">).</span><span class="nf">with</span><span class="p">(</span><span class="mi">123</span><span class="p">).</span><span class="nf">and_return</span><span class="p">(</span><span class="kp">true</span><span class="p">)</span>
+    <span class="n">allow</span><span class="p">(</span><span class="no">ProcessManager</span><span class="p">).</span><span class="nf">to</span> <span class="n">receive</span><span class="p">(</span><span class="ss">:exists?</span><span class="p">).</span><span class="nf">with</span><span class="p">(</span><span class="mi">456</span><span class="p">).</span><span class="nf">and_return</span><span class="p">(</span><span class="kp">true</span><span class="p">)</span>
+
+    <span class="n">result</span> <span class="o">=</span> <span class="no">Commands</span><span class="o">::</span><span class="no">StartRecording</span><span class="o">.</span><span class="p">(</span><span class="ss">cameras: </span><span class="p">[</span><span class="mi">11</span><span class="p">,</span> <span class="mi">22</span><span class="p">])</span>
+
+    <span class="n">expect</span><span class="p">(</span><span class="n">result</span><span class="p">).</span><span class="nf">to</span> <span class="n">be_successful</span>
+  <span class="k">end</span>
+
+  <span class="c1"># (more tests here)</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p class="aside">I will be using RSpec in this article, but the concept applies equally well to Minitest.</p>
+
+<p>This test checks that <code>Commands::StartRecording</code> spawns multiple processes via <code>ProcessManager</code>.
+We don’t want to <em>actually</em> spawn any processes during testing, so methods on <code>ProcessManager</code> have been mocked out using <a href="https://relishapp.com/rspec/rspec-mocks/docs">RSpec Mocks</a>.</p>
+
+<p>There are a few problems with this test.</p>
+
+</div>
+
+    <footer>
+      <a class="btn btn-default more" href="/blog/replacing-mocks-with-handwritten-test-doubles/">
+        Read full post <i class="fa fa-angle-double-right"></i>
+      </a>
+    </footer>
+  </article><article class="post post-listed">
+    <header>
+      <h2><a href="/blog/wasting-time-tdd-the-wrong-things/">Wasting Time TDDing The Wrong Things</a></h2>
+      <small class="meta">
+        <span class="post-date">11 Oct, 2016</span>
+        
+        —
+        Tags: <a class="tag" href="/blog/tagged/ruby-pigeon/">Ruby Pigeon</a>, <a class="tag" href="/blog/tagged/ruby/">Ruby</a>, <a class="tag" href="/blog/tagged/testing/">Testing</a>
+      </small>
+    </header>
+
+    
+
+    <div class="post-content body-text">
+<p>When learning TDD, you usually start by testing small, individual classes.
+Exercises like these are designed to get you into the workflow quickly, without much hassle.</p>
+
+<p>When you transition from small exercises to real-world work, however, things quickly get hairy.</p>
+
+<p>A typical scenario goes something like this.
+You don’t know where to start, so you guess which classes you will need, and randomly pick a small one to begin with.
+A few red/green/refactor cycles later, and everything looks good!
+You successfully TDD’d a bunch of little classes.
+You just need to tie them all together, and you’ll be done – except they don’t fit together properly.
+You had a rough idea about the overall structure you were aiming for, but now you realise that isn’t going to work.
+Maybe you didn’t fully understand what you were trying to build, and now that you’ve built it, it <em>technically</em> works but doesn’t do what it was supposed to.
+You probably need to throw away a bunch of code that you just spent hours implementing and testing, and write it again.
+Or even worse, it might be 5:26pm on a Friday, tempting you to hack it all together and call it a day.</p>
+
+<p>How can you “test first” if you don’t know exactly what you’re testing?
+If TDD is supposed to help with design, how can it lead you down the wrong path like this?</p>
+
+</div>
+
+    <footer>
+      <a class="btn btn-default more" href="/blog/wasting-time-tdd-the-wrong-things/">
+        Read full post <i class="fa fa-angle-double-right"></i>
+      </a>
+    </footer>
+  </article><article class="post post-listed">
+    <header>
+      <h2><a href="/blog/minitest-cheat-sheet/">Minitest Cheat Sheet</a></h2>
+      <small class="meta">
+        <span class="post-date">28 Sep, 2016</span>
+        
+        —
+        Tags: <a class="tag" href="/blog/tagged/ruby-pigeon/">Ruby Pigeon</a>, <a class="tag" href="/blog/tagged/ruby/">Ruby</a>, <a class="tag" href="/blog/tagged/testing/">Testing</a>
+      </small>
+    </header>
+
+    
+
+    <div class="post-content body-text">
+<p>After creating cheat sheets for <a href="/blog/rspec-core-cheat-sheet/">RSpec::Core</a> and <a href="/blog/rspec-expectations-cheat-sheet/">RSpec::Expectations</a>, I think it is only fair to have a cheat sheet for Minitest too.</p>
+
+<p class="aside">Minitest also provides an optional RSpec-like DSL, which is not covered here.</p>
+
+<p>Minitest is a small (some might say “mini”) testing framework, where tests are written in “plain Ruby,” as opposed to using a custom DSL.
+It has a gentler learning curve than RSpec, and is the default testing framework for Rails.</p>
+
+<p>This cheat sheet covers basic test structure, the default assertions, class-level options, and writing custom assertions.
+The code was written against Minitest 5.9.1.</p>
+
+</div>
+
+    <footer>
+      <a class="btn btn-default more" href="/blog/minitest-cheat-sheet/">
+        Read full post <i class="fa fa-angle-double-right"></i>
+      </a>
+    </footer>
+  </article><article class="post post-listed">
+    <header>
+      <h2><a href="/blog/rspec-expectations-cheat-sheet/">RSpec Expectations Cheat Sheet</a></h2>
+      <small class="meta">
+        <span class="post-date">09 Aug, 2016</span>
+        
+        —
+        Tags: <a class="tag" href="/blog/tagged/ruby-pigeon/">Ruby Pigeon</a>, <a class="tag" href="/blog/tagged/ruby/">Ruby</a>, <a class="tag" href="/blog/tagged/testing/">Testing</a>
+      </small>
+    </header>
+
+    
+
+    <div class="post-content body-text">
+<p>Continuing the from the previous post, here is a cheat sheet for RSpec’s assertion library: <code>RSpec::Expectations</code>.</p>
+
+<p>RSpec is a mature, feature-packed testing framework, but the documentation can be difficult to navigate.
+As an alternative to the official documentation, this cheat sheet contains short example code to demonstrate all the built-in expectation matchers.</p>
+
+<p>These examples were created with RSpec 3.5.
+All of the examples are passing – there are no examples of failing tests.
+They cover the functionality in <code>RSpec::Expectations</code> – functionality for expressing assertions inside tests using <code>expect</code>.
+For examples of <code>RSpec.describe</code>, <code>it</code>, <code>let</code>, etc., see the previous post: <a href="/blog/rspec-core-cheat-sheet/">RSpec::Core Cheat Sheet</a>.</p>
+
+</div>
+
+    <footer>
+      <a class="btn btn-default more" href="/blog/rspec-expectations-cheat-sheet/">
+        Read full post <i class="fa fa-angle-double-right"></i>
+      </a>
+    </footer>
+  </article><article class="post post-listed">
+    <header>
+      <h2><a href="/blog/rspec-core-cheat-sheet/">RSpec::Core Cheat Sheet</a></h2>
+      <small class="meta">
+        <span class="post-date">02 Aug, 2016</span>
+        
+        —
+        Tags: <a class="tag" href="/blog/tagged/ruby-pigeon/">Ruby Pigeon</a>, <a class="tag" href="/blog/tagged/ruby/">Ruby</a>, <a class="tag" href="/blog/tagged/testing/">Testing</a>
+      </small>
+    </header>
+
+    
+
+    <div class="post-content body-text">
+<p>RSpec is a mature, feature-packed testing framework, but the documentation can be difficult to navigate.</p>
+
+<p>The <a href="http://www.relishapp.com/rspec/">official documentation</a> is written as a set of <a href="https://github.com/cucumber/cucumber">Cucumber</a> tests within <a href="http://www.relishapp.com/">Relish</a>.
+It’s very comprehensive, but also quite sparse, and Cucumber tests are kind of unnatural to read.</p>
+
+<p>When I forget how to do something in RSpec, I usually just look for an example in a test I’ve written previously, so I thought it would be nice if there was a single place with short example code for all the features, and this is it!</p>
+
+<p>These examples were created with RSpec 3.5.
+They cover the functionality in <code>RSpec::Core</code> – functionality for structuring tests with <code>describe</code>, <code>it</code>, <code>context</code>, <code>let</code>, <code>before</code> and <code>after</code> hooks, etc.
+It doesn’t cover all the different matchers used with <code>expect</code>, so if that’s what you’re looking for, check out the next post: <a href="/blog/rspec-expectations-cheat-sheet/">RSpec::Expectations Cheat Sheet</a>.</p>
+
+</div>
+
+    <footer>
+      <a class="btn btn-default more" href="/blog/rspec-core-cheat-sheet/">
+        Read full post <i class="fa fa-angle-double-right"></i>
+      </a>
+    </footer>
+  </article><article class="post post-listed">
+    <header>
+      <h2><a href="/blog/screencast-fast-testing-workflow-with-test-vim/">Screencast: Fast Testing Workflow With Test.vim</a></h2>
+      <small class="meta">
+        <span class="post-date">26 Jul, 2016</span>
+        
+        —
+        Tags: <a class="tag" href="/blog/tagged/ruby-pigeon/">Ruby Pigeon</a>, <a class="tag" href="/blog/tagged/ruby/">Ruby</a>, <a class="tag" href="/blog/tagged/testing/">Testing</a>
+      </small>
+    </header>
+
+    
+
+    <div class="post-content body-text">
+<figure class="youtube">
+  <iframe src="https://www.youtube.com/embed/ODzMN91AhXc" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+</figure>
+
+
+</div>
+
+    <footer>
+      <a class="btn btn-default more" href="/blog/screencast-fast-testing-workflow-with-test-vim/">
+        Read full post <i class="fa fa-angle-double-right"></i>
+      </a>
+    </footer>
+  </article><article class="post post-listed">
+    <header>
+      <h2><a href="/blog/talking-ruby-and-tdd-with-viking-code-school/">Talking Ruby And TDD With Viking Code School</a></h2>
+      <small class="meta">
+        <span class="post-date">16 Jun, 2016</span>
+        
+        —
+        Tags: <a class="tag" href="/blog/tagged/ruby-pigeon/">Ruby Pigeon</a>, <a class="tag" href="/blog/tagged/ruby/">Ruby</a>, <a class="tag" href="/blog/tagged/testing/">Testing</a>
+      </small>
+    </header>
+
+    
+
+    <div class="post-content body-text">
+<p>Yesterday I was a guest on <a href="https://www.vikingcodeschool.com/posts/tom-dalling-software-developer-ruby-as-the-sharp-knife-of-test-driven-development">Viking Codecast</a>, where we talked about Ruby as a “sharp knife,” and a beginner/intermediate overview of TDD.</p>
+
+<p>Check out the recording, and the links to some of my favourite TDD-related articles and presentations.</p>
+
+<figure class="youtube">
+  <iframe src="https://www.youtube.com/embed/uyKVOkAjMt8" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+</figure>
+
+
+</div>
+
+    <footer>
+      <a class="btn btn-default more" href="/blog/talking-ruby-and-tdd-with-viking-code-school/">
+        Read full post <i class="fa fa-angle-double-right"></i>
+      </a>
+    </footer>
   </article>
 </div>
 </main>
@@ -233,8 +498,13 @@ to test every input.</p>
           </li>
 <li>
             <a href="/blog/tagged/ruby/" class="tag">Ruby</a>
-            (<span class="post-count">2</span>
+            (<span class="post-count">34</span>
             <a class="feed" href="/blog/tagged/ruby/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/ruby-pigeon/" class="tag">Ruby Pigeon</a>
+            (<span class="post-count">32</span>
+            <a class="feed" href="/blog/tagged/ruby-pigeon/feed/"><i class="fa fa-rss"></i></a>)
           </li>
 <li>
             <a href="/blog/tagged/software-design/" class="tag">Software Design</a>
@@ -248,7 +518,7 @@ to test every input.</p>
           </li>
 <li>
             <a href="/blog/tagged/testing/" class="tag">Testing</a>
-            (<span class="post-count">4</span>
+            (<span class="post-count">12</span>
             <a class="feed" href="/blog/tagged/testing/feed/"><i class="fa fa-rss"></i></a>)
           </li>
 <li>
@@ -282,15 +552,27 @@ to test every input.</p>
           </li>
 <li>
             <a href="/blog/2021/" class="year">2021</a>
-            (<span class="post-count">6</span>)
+            (<span class="post-count">7</span>)
           </li>
 <li>
             <a href="/blog/2020/" class="year">2020</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2019/" class="year">2019</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2018/" class="year">2018</a>
+            (<span class="post-count">3</span>)
+          </li>
+<li>
+            <a href="/blog/2017/" class="year">2017</a>
             (<span class="post-count">5</span>)
           </li>
 <li>
             <a href="/blog/2016/" class="year">2016</a>
-            (<span class="post-count">1</span>)
+            (<span class="post-count">20</span>)
           </li>
 <li>
             <a href="/blog/2015/" class="year">2015</a>

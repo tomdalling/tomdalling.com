@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-7X96B4HGF4"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-7X96B4HGF4');
+    </script>
+
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Isolate Side Effects – Functional Style in Ruby — Tom Dalling</title>
+    <link rel="stylesheet" href="/style.css">
+    <link href="//maxcdn.bootstrapcdn.com/font-awesome/4.1.0/css/font-awesome.min.css" rel="stylesheet">
+
+    <link rel="preconnect" href="https://fonts.gstatic.com">
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather+Sans:wght@700&amp;family=Merriweather:ital,wght@0,400;0,700;1,400;1,700&amp;family=Montserrat:ital,wght@0,400;0,700;1,400&amp;display=swap" rel="stylesheet">
+
+    <meta name="twitter:site" content="@tom_dalling">
+    <meta name="twitter:creator" content="@tom_dalling">
+    <link rel="alternate" type="application/rss+xml" title="Tom Dalling" href="https://www.tomdalling.com/blog/feed/">
+  <link rel="canonical" href="https://www.tomdalling.com/blog/isolate-side-effects-functional-style-in-ruby/">
+<meta property="og:title" content="Isolate Side Effects – Functional Style in Ruby">
+<meta property="og:url" content="https://www.tomdalling.com/blog/isolate-side-effects-functional-style-in-ruby/">
+<meta property="og:image" content="https://www.tomdalling.com/images/posts/ruby-pigeon/side-effects.jpg">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+
+  <body>
+
+    <header class="tw-mb-6 tw-py-2 tw-bg-gray-100 tw-border-b tw-border-gray-200 tw-font-title">
+      <nav class="tw-container tw-mx-auto tw-max-w-screen-xl tw-space-x-8 tw-px-4">
+        <a href="/" class="tw-text-xl tw-text-black">Tom Dalling</a>
+        <a href="/blog/" class="tw-text-black">Blog</a>
+        <a href="/projects/" class="tw-text-black">Projects</a>
+      </nav>
+    </header>
+
+    <div class="tw-container tw-mx-auto tw-flex tw-flex-col lg:tw-flex-row">
+
+      <main class="tw-flex-1 tw-min-w-0 tw-px-4"><article class="post post-single">
+
+  <header>
+    <h1><a href="/blog/isolate-side-effects-functional-style-in-ruby/">Isolate Side Effects – Functional Style in Ruby</a></h1>
+    <small class="meta">
+      <span class="post-date">18 Jul, 2016</span>
+      
+      —
+      Tags: <a class="tag" href="/blog/tagged/ruby-pigeon/">Ruby Pigeon</a>, <a class="tag" href="/blog/tagged/ruby/">Ruby</a>
+      —
+      Suggest changes <a class="post-github" href="https://github.com/tomdalling/tomdalling.com/tree/main/input/posts/2016-07-18_isolate-side-effects-functional-style-in-ruby.md">on GitHub</a>
+    </small>
+    <div class="main-image">
+      <img src="/images/posts/ruby-pigeon/side-effects.jpg" class="img-responsive">
+      
+    </div>
+  </header>
+
+  <div class="post-content body-text">
+<p>In this article, we’ll look at what side effects are, why they are problematic despite being necessary, and how to isolate them to minimise their drawbacks.</p>
+
+<p>This is part of a series about to incorporating functional programming concepts into Ruby code, in a pragmatic way – something I call “functional style.”</p>
+
+<!--more-->
+
+<h2>What Are Side Effects?</h2>
+
+<p>Side effects are any observable change caused by calling a function.
+For a function to be free of side effects, it must do <em>nothing</em> other than provide a return value.</p>
+
+<p>These are examples of side effects:</p>
+
+<ul>
+  <li>Writing to a file</li>
+  <li>Printing output (e.g. <code>puts('hello')</code>)</li>
+  <li>Raising an exception</li>
+  <li>Mutating a non-local variable</li>
+</ul>
+
+<h2>Side Effects Cause Bugs</h2>
+
+<p>Have you ever been hunting down a bug, and narrowed it down to a single statement – where you can comment out just one line of code, and the bug magically disappears?
+That is the sting of an unexpected side effect.
+We’ve all been there.</p>
+
+<p>If you’re <a href="http://samuelmullen.com/2013/05/the-problem-with-rails-callbacks/">not careful</a>, side effects can proliferate as the codebase grows, making them difficult to anticipate.
+When we call functions without fully understanding all of their side effects, that’s when the bugs crawl out.</p>
+
+<p>As an example, let’s look at some typical Rails controller code:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">class</span> <span class="nc">UsersController</span> <span class="o">&lt;</span> <span class="no">ApplicationController</span>
+  <span class="k">def</span> <span class="nf">update</span>
+    <span class="vi">@user</span> <span class="o">=</span> <span class="no">User</span><span class="p">.</span><span class="nf">find</span><span class="p">(</span><span class="n">params</span><span class="p">[</span><span class="ss">:id</span><span class="p">])</span>
+    <span class="k">if</span> <span class="vi">@user</span><span class="p">.</span><span class="nf">update</span><span class="p">(</span><span class="n">user_params</span><span class="p">)</span>
+      <span class="n">redirect</span> <span class="ss">:back</span><span class="p">,</span> <span class="ss">success: </span><span class="s1">'Updated successfully'</span>
+    <span class="k">else</span>
+      <span class="n">render</span> <span class="s1">'edit'</span>
+    <span class="k">end</span>
+  <span class="k">end</span>
+
+  <span class="k">def</span> <span class="nf">user_params</span>
+    <span class="n">params</span><span class="p">.</span><span class="nf">require</span><span class="p">(</span><span class="ss">:user</span><span class="p">).</span><span class="nf">permit</span><span class="p">(</span>
+      <span class="ss">:username</span><span class="p">,</span>
+      <span class="ss">:password</span><span class="p">,</span>
+      <span class="ss">:password_confirmation</span><span class="p">,</span>
+      <span class="ss">:profile_image</span><span class="p">,</span>
+    <span class="p">)</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p>What are the side effects of the <code>user_params</code> method?
+There are none, as far as I can tell.
+It takes the <code>params</code> hash, transforms it, and returns the result.
+It does nothing but provide a return value, so it’s side-effect-free.</p>
+
+<p>What are the side effects of the <code>@user.update</code> method call?
+Well it updates the database at some point, but it could be doing all kinds of other things.</p>
+
+<ul>
+  <li>
+    <p>The <code>@user</code> object itself is getting its attributes mutated, even if validation fails.
+What if the view requires the previous valid values?
+Do I need to reload the <code>current_user</code> object to get the new values?</p>
+  </li>
+  <li>
+    <p>Speaking of validation, that’s going to mutate the <code>errors</code> object on the model.
+That has to happen before the view gets rendered.</p>
+  </li>
+  <li>
+    <p>Surely that password isn’t being saved as plain text.
+Something must be going on under the hood to hash it.</p>
+  </li>
+  <li>
+    <p>It’s probably logging something.
+Hopefully the password isn’t being written out in plaintext.
+Better check that.</p>
+  </li>
+  <li>
+    <p>What if it’s sending an email in the <code>after_save</code> callback?
+If so, is it supposed to send an email in this particular situation, or do I have to <a href="https://medium.com/spritle-software/rails-5-activerecord-suppress-a-step-too-far-d7ec2e4ed027">suppress</a> it?</p>
+  </li>
+  <li>
+    <p>What about that <code>profile_image</code> attribute.
+That looks like a file.
+Could it possibly overwrite an existing file?
+Is it sitting in a temporary directory that needs to be cleaned out periodically?
+If it’s stored on the disk, what happens if there isn’t enough disk space available?
+If it’s being uploaded to S3 instead, should I be expecting some kind of exception to be raised if the upload fails?</p>
+  </li>
+</ul>
+
+<p>These are all <em>implicit</em> side effects.
+It’s difficult to predict what will happen by looking at the calling code, which is fine if you understand the entire codebase, but dangerous if you don’t.</p>
+
+<p>The point I’m trying to make is that side effects can be unpleasant surprises.
+They’re just thorny by nature.</p>
+
+<h2>Side Effects Are Hard To Test</h2>
+
+<p>Side effects are often slow IO operations, like writing to a disk or a socket.
+If you want to test these things, don’t expect your test suite to be snappy.
+Take a PostgreSQL database in a typical Rails app, for example.
+When database access is sprinkled through basically every single part of an app, almost every test is going to hit the database at some point, so it should be no surprise when the test suite is slow.
+On the other hand, if the majority of the tests are isolated, but a few of them hit the database, you would expect the test suite to be much faster.</p>
+
+<p>To speed up the test suite, you might start using stubs and mocks to avoid actually hitting the database.
+But if the side effects are still sprinkled everywhere through the codebase, you’re going to be doing <em>a lot</em> of stubbing and mocking – so much that it can turn your tests into spaghetti.</p>
+
+<p class="aside"><span class="ref">*</span>
+In FP terminology, a “pure function” is a function that generates a return value based on its arguments, and does nothing else.
+Pure functions can not have side effects, and must always return the same value given the same arguments.
+This means that pure functions depend upon nothing but their arguments and constants.</p>
+
+<p>Testing pure* functions is easy.
+You put some arguments in, you get a return value out, then you run some assertions on the return value.
+That’s it.
+No mocking or stubbing, and it’s usually super fast.
+Plus it’s easy to write my favourite kind of tests: <a href="http://brewhouse.io/blog/2015/04/13/elegant-tests-with-truth-tables.html">truth tables</a>.
+It’s the ideal kind of unit test.</p>
+
+<h2>Side Effects Are Necessary</h2>
+
+<p>If an app has no side effects, it doesn’t actually <em>do</em> anything.
+A typical web app has plenty of side effects, like updating/inserting into the database, logging, pushing background jobs onto queues, and interacting with external web APIs.
+These things just can’t be removed.
+Even sending a HTTP response back to the browser involves writing to a socket, which is a kind of side effect.</p>
+
+<p>So how do you handle code that is necessary, but problematic?
+Isolate it.
+Extract the side effects into separate units, so that the remaining code can be written in a functional style.</p>
+
+<p class="aside"><a href="https://twitter.com/garybernhardt/status/752924900659081216">Gary is back!</a>
+Keep your eyes peeled for new screencasts on <a href="https://twitter.com/garybernhardt/status/752924900659081216">Destroy All Software</a>.</p>
+
+<p>If this sounds familiar, you may be remembering Gary Bernhardt’s excellent talk: <a href="https://www.destroyallsoftware.com/talks/boundaries">Boundaries</a>.
+In the talk he explains what he calls “functional core, imperative shell.”
+The functional core is the domain logic, written in a functional style.
+The imperative shell uses the results of the functional core to cause the necessary side effects.
+I highly recommend watching this talk if you haven’t seen it before, and even if you have, it’s worth rewatching.</p>
+
+<h2>Avoid Mutation</h2>
+
+<p>The previous article was about <a href="/blog/avoid-mutation-functional-style-in-ruby/">avoiding mutation</a>, but I want to touch on how mutation causes side effects.</p>
+
+<p>Think about how the following method could cause bugs.</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">case_insensitive_equals</span><span class="p">(</span><span class="n">str1</span><span class="p">,</span> <span class="n">str2</span><span class="p">)</span>
+  <span class="c1"># I've heard that `upcase!` is faster than `upcase`,</span>
+  <span class="c1"># so this method should be ultra fast.</span>
+  <span class="k">return</span> <span class="n">str1</span><span class="p">.</span><span class="nf">upcase!</span> <span class="o">==</span> <span class="n">str2</span><span class="p">.</span><span class="nf">upcase!</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p>If you need a hint, consider this usage code:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="no">BOSS_NAME</span> <span class="o">=</span> <span class="s1">'Joanna Smith'</span>
+
+<span class="k">if</span> <span class="n">case_insensitive_equals</span><span class="p">(</span><span class="n">current_user</span><span class="p">.</span><span class="nf">name</span><span class="p">,</span> <span class="no">BOSS_NAME</span><span class="p">)</span>
+  <span class="n">current_user</span><span class="p">.</span><span class="nf">is_the_boss</span> <span class="o">=</span> <span class="kp">true</span>
+  <span class="n">current_user</span><span class="p">.</span><span class="nf">save!</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p>Firstly, the <code>BOSS_NAME</code> constant gets changed, and that’s the opposite of what constants are supposed to do.
+Secondly, it converts the boss’ name to uppercase and saves it to the database.
+Now the web app is going to be shouting at the boss.</p>
+
+<p>This is all caused by the nasty mutation side effect of the <code>case_insensitive_equals</code> method.
+Methods that are called for their return value usually don’t mutate their arguments.
+Because the side effect is unexpected, it can easily cause bugs, and those bugs are particularly hard to find.</p>
+
+<p>The example above involved method arguments, but mutating <em>any kind of shared state</em> is a side effect.
+This includes globals, instance variables, and even updating a database.</p>
+
+<h2>Isolated Mutation Is OK</h2>
+
+<p>Mutation isn’t that bad, per se.
+It’s the <em>side effects</em> caused by mutation that get you.
+But what if you could use mutation without any side effects?</p>
+
+<p>Consider this example, taken from the previous article:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">symbolize_keys</span><span class="p">(</span><span class="nb">hash</span><span class="p">)</span>
+  <span class="n">result</span> <span class="o">=</span> <span class="p">{}</span>
+  <span class="nb">hash</span><span class="p">.</span><span class="nf">each</span> <span class="k">do</span> <span class="o">|</span><span class="n">key</span><span class="p">,</span> <span class="n">value</span><span class="o">|</span>
+    <span class="n">result</span><span class="p">[</span><span class="n">key</span><span class="p">.</span><span class="nf">to_sym</span><span class="p">]</span> <span class="o">=</span> <span class="n">value</span>
+  <span class="k">end</span>
+  <span class="n">result</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p>This method repeatedly mutates the hash inside the <code>result</code> variable.
+However, the mutations are not <em>observable</em> from the outside, because they all happen within local scope.
+The method does nothing other than provide a return value, so it is side-effect-free.</p>
+
+<p>This kind of side-effect-free mutation within local scope is the least harmful kind of mutation.
+Any bugs that get introduced will be limited to the method itself, and are unlikely to break other parts of the codebase.
+I still recommend avoiding mutation by default, but you can relax that rule when the method has no side effects.</p>
+
+<p>If you really want to mutate an argument, or an instance variable, or any piece of shared state, be sure to make a duplicate.
+The duplicate is isolated to local scope, so mutating it won’t cause side effects.</p>
+
+<h2>Use Imperative Style For Side Effects</h2>
+
+<p>When it comes to the parts of your app that are specifically designed to cause side effects, you basically have to give up on writing functional-style code.
+It’s just the wrong tool for the job.
+Instead, switch to imperative style.</p>
+
+<p>Imperative style code is just a sequence of statements, where each statement has some kind of side effect.
+Here is an abbreviated example from a real web app:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">module</span> <span class="nn">Commands</span>
+  <span class="k">class</span> <span class="nc">StopRecording</span>
+
+    <span class="k">def</span> <span class="nf">call</span>
+      <span class="k">if</span> <span class="n">ffmpeg_pids</span><span class="p">.</span><span class="nf">any?</span>
+        <span class="n">kill_ffmpeg_processes!</span>
+        <span class="no">SessionRepo</span><span class="p">.</span><span class="nf">update</span><span class="p">(</span><span class="n">session_id</span><span class="p">,</span> <span class="ss">live: </span><span class="kp">false</span><span class="p">)</span>
+        <span class="no">AngleRepo</span><span class="p">.</span><span class="nf">update</span><span class="p">({</span><span class="ss">session_id: </span><span class="n">session_id</span><span class="p">},</span> <span class="ss">ffmpeg_pid: </span><span class="kp">nil</span><span class="p">)</span>
+        <span class="n">wait_for_processes_to_die!</span>
+        <span class="no">Result</span><span class="p">.</span><span class="nf">success</span>
+      <span class="k">else</span>
+        <span class="no">Result</span><span class="p">.</span><span class="nf">failure</span><span class="p">(</span><span class="s2">"Recording was already stopped"</span><span class="p">)</span>
+      <span class="k">end</span>
+    <span class="k">end</span>
+
+    <span class="c1"># ... code omitted ...</span>
+
+  <span class="k">end</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p>The success branch is just four statements and a return value.
+You can tell that they have side effects because the return values are ignored.
+The bangs (<code>!</code>) on the method names are also a hint.
+These are <em>explicit</em> side effects.
+Each line has one fairly obvious, predictable effect.</p>
+
+<p>Notice the return value.
+I could get rid of the <code>Result</code> class and just raise an exception to indicate failure, but I purposely chose to avoid exceptions.
+Exceptions are a kind of side effect that is forced upon the caller.
+I’m trying to isolate the side effects, not propagate them into the calling code.</p>
+
+<p>This kind of code will require tests with mocking and stubbing.
+But hopefully it will require fewer tests, because some of the logic has been extracted out of it.</p>
+
+<h2>Example Refactoring To Isolation</h2>
+
+<p>Let’s refactor some hypothetical code for sending monthly bills.</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">class</span> <span class="nc">MonthlyBillingJob</span>
+  <span class="no">SENIOR_CITIZEN_DISCOUNT</span> <span class="o">=</span> <span class="mi">5</span>
+
+  <span class="k">def</span> <span class="nf">perform</span>
+    <span class="no">Account</span><span class="p">.</span><span class="nf">where</span><span class="p">(</span><span class="ss">free: </span><span class="kp">false</span><span class="p">)</span> <span class="k">do</span> <span class="o">|</span><span class="n">account</span><span class="o">|</span>
+      <span class="n">bill</span> <span class="o">=</span> <span class="no">Bill</span><span class="p">.</span><span class="nf">new</span><span class="p">(</span>
+        <span class="ss">account: </span><span class="n">account</span><span class="p">,</span>
+        <span class="ss">amount: </span><span class="n">account</span><span class="p">.</span><span class="nf">plan</span><span class="p">.</span><span class="nf">amount</span><span class="p">,</span>
+      <span class="p">)</span>
+
+      <span class="k">if</span> <span class="n">account</span><span class="p">.</span><span class="nf">type</span> <span class="o">==</span> <span class="ss">:senior_citizen</span>
+        <span class="n">bill</span><span class="p">.</span><span class="nf">amount</span> <span class="o">-=</span> <span class="no">SENIOR_CITIZEN_DISCOUNT</span>
+      <span class="k">end</span>
+
+      <span class="n">bill</span><span class="p">.</span><span class="nf">save!</span>
+
+      <span class="no">BillMailer</span><span class="p">.</span><span class="nf">new_bill</span><span class="p">(</span><span class="n">bill</span><span class="p">).</span><span class="nf">deliver_now</span>
+    <span class="k">end</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p>Before we change anything, think about writing tests for the class above.
+How hard will it be to test the senior citizen discount?
+How hard will it be to test that bills are inserted into the database, and emails are sent?
+We’ll revisit this after refactoring.</p>
+
+<p>There are two side effects to isolate: creating the bill in the database, and sending the email.
+The first thing I want to think about is making those side effects explicit, and minimal.
+Here is the imperative-style implementation that I would like to see:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">billable_accounts</span><span class="p">.</span><span class="nf">each</span> <span class="k">do</span> <span class="o">|</span><span class="n">account</span><span class="o">|</span>
+  <span class="n">bill</span> <span class="o">=</span> <span class="n">create_bill!</span><span class="p">(</span><span class="n">account</span><span class="p">)</span>
+  <span class="n">send_email!</span><span class="p">(</span><span class="n">bill</span><span class="p">)</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p>The next thing I want to think about is extracting the domain logic.
+The senior citizen discount is definitely domain logic, and so is the query for billable accounts.
+I’m going to pull both of those out into a functional-style module.</p>
+
+<p>While querying the database is not functionally pure, I’m going to include it in the functional-style code.
+Queries are generally free from observable side effects, with the exception of a few edge cases like the N+1 problem.</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">module</span> <span class="nn">Billing</span>
+  <span class="no">SENIOR_CITIZEN_DISCOUNT</span> <span class="o">=</span> <span class="mi">5</span>
+
+  <span class="k">def</span> <span class="nc">self</span><span class="o">.</span><span class="nf">billable_accounts</span>
+    <span class="no">Account</span><span class="p">.</span><span class="nf">where</span><span class="p">(</span><span class="ss">free: </span><span class="kp">false</span><span class="p">)</span>
+  <span class="k">end</span>
+
+  <span class="k">def</span> <span class="nc">self</span><span class="o">.</span><span class="nf">monthly_bill</span><span class="p">(</span><span class="n">account</span><span class="p">)</span>
+    <span class="no">Bill</span><span class="p">.</span><span class="nf">new</span><span class="p">(</span>
+      <span class="ss">account: </span><span class="n">account</span><span class="p">,</span>
+      <span class="ss">amount: </span><span class="n">account</span><span class="p">.</span><span class="nf">plan</span><span class="p">.</span><span class="nf">amount</span> <span class="o">-</span> <span class="n">discounts</span><span class="p">(</span><span class="n">account</span><span class="p">),</span>
+    <span class="p">)</span>
+  <span class="k">end</span>
+
+  <span class="k">def</span> <span class="nc">self</span><span class="o">.</span><span class="nf">discounts</span><span class="p">(</span><span class="n">account</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">account</span><span class="p">.</span><span class="nf">type</span> <span class="o">==</span> <span class="ss">:senior_citizen</span>
+      <span class="no">SENIOR_CITIZEN_DISCOUNT</span>
+    <span class="k">else</span>
+      <span class="mi">0</span>
+    <span class="k">end</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p>Notice that the <code>monthly_bill</code> method creates an ActiveRecord object.
+Just <em>creating</em> the object is fine, because it has no side effects.
+Actually inserting the object into the database <em>is</em> a side effect, and I wouldn’t want that in this functional-style code.</p>
+
+<p>After incorporating the above functional-style code, the job class looks like this:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">class</span> <span class="nc">MonthlyBillingJob</span>
+  <span class="k">def</span> <span class="nf">perform</span>
+    <span class="no">Billing</span><span class="p">.</span><span class="nf">billable_accounts</span><span class="p">.</span><span class="nf">each</span> <span class="k">do</span> <span class="o">|</span><span class="n">account</span><span class="o">|</span>
+      <span class="n">bill</span> <span class="o">=</span> <span class="no">Billing</span><span class="p">.</span><span class="nf">monthly_bill</span><span class="p">(</span><span class="n">account</span><span class="p">)</span>
+      <span class="n">bill</span><span class="p">.</span><span class="nf">save!</span>
+      <span class="no">BillMailer</span><span class="p">.</span><span class="nf">new_bill</span><span class="p">(</span><span class="n">bill</span><span class="p">).</span><span class="nf">deliver_now</span>
+    <span class="k">end</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p>It’s not the exact implementation I was aiming for, but it’s close.
+I could make it exact by introducing a few extra methods, but I think it’s already clear enough.
+While I would slightly prefer <code>send_email!(bill)</code> to <code>BillMailer.new_bill(bill).deliver_now</code>, there really isn’t much of a difference.</p>
+
+<p>Now let’s analyse the results a bit.</p>
+
+<p>How hard is it to test that bills are created, and emails are sent?
+Since it has been decoupled from the domain logic, the <code>MonthlyBillingJob</code> class only needs a single test.
+The test needs mocks, but it’s not too bad:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">job</span> <span class="o">=</span> <span class="no">MonthlyBillingJob</span><span class="p">.</span><span class="nf">new</span>
+<span class="n">bill</span> <span class="o">=</span> <span class="n">double</span>
+<span class="n">mailer</span> <span class="o">=</span> <span class="n">double</span>
+
+<span class="n">expect</span><span class="p">(</span><span class="no">Billing</span><span class="p">).</span><span class="nf">to</span> <span class="n">receive</span><span class="p">(</span><span class="ss">:billable_accounts</span><span class="p">).</span><span class="nf">and_return</span><span class="p">([</span><span class="ss">:sams_acc</span><span class="p">])</span>
+<span class="n">expect</span><span class="p">(</span><span class="no">Billing</span><span class="p">).</span><span class="nf">to</span> <span class="n">receive</span><span class="p">(</span><span class="ss">:monthly_bill</span><span class="p">).</span><span class="nf">with</span><span class="p">(</span><span class="ss">:sams_acc</span><span class="p">).</span><span class="nf">and_return</span><span class="p">(</span><span class="n">bill</span><span class="p">)</span>
+<span class="n">expect</span><span class="p">(</span><span class="n">bill</span><span class="p">).</span><span class="nf">to</span> <span class="n">receive</span><span class="p">(</span><span class="ss">:save!</span><span class="p">)</span>
+<span class="n">expect</span><span class="p">(</span><span class="no">BillMailer</span><span class="p">).</span><span class="nf">to</span> <span class="n">receive</span><span class="p">(</span><span class="ss">:new_bill</span><span class="p">).</span><span class="nf">with</span><span class="p">(</span><span class="n">bill</span><span class="p">).</span><span class="nf">and_return</span><span class="p">(</span><span class="n">mailer</span><span class="p">)</span>
+<span class="n">expect</span><span class="p">(</span><span class="n">mailer</span><span class="p">).</span><span class="nf">to</span> <span class="n">receive</span><span class="p">(</span><span class="ss">:deliver_now</span><span class="p">)</span>
+
+<span class="n">job</span><span class="p">.</span><span class="nf">perform</span>
+</code></pre></div></div>
+
+<p>Notice how the test never actually needs to use a real <code>Account</code> or <code>Bill</code> object.
+This is a good thing, because it makes the <code>MonthlyBillingJob</code> class more resistant to change.
+Removing all database access should also ensure that the test is fast.</p>
+
+<p>The job class is dumb – it doesn’t know or care about most of the domain logic.
+We can change how the accounts are queried, or how the bills are created, and the job class will still work without modification.</p>
+
+<p>Moving on to the functional-style code, how hard is it to test the seniors discount?
+It’s dead easy:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">account</span> <span class="o">=</span> <span class="no">Account</span><span class="p">.</span><span class="nf">new</span><span class="p">(</span><span class="ss">type: :senior_citizen</span><span class="p">)</span>
+<span class="n">discount</span> <span class="o">=</span> <span class="no">Billing</span><span class="p">.</span><span class="nf">discount</span><span class="p">(</span><span class="n">account</span><span class="p">)</span>
+<span class="n">expect</span><span class="p">(</span><span class="n">discount</span><span class="p">).</span><span class="nf">to</span> <span class="n">eq</span><span class="p">(</span><span class="mi">5</span><span class="p">)</span>
+</code></pre></div></div>
+
+<p>And it will continue to be dead easy every time you need to change the domain logic for discounts.</p>
+
+<p>All the methods on the <code>Billing</code> module could have been kept on the <code>MonthlyBillingJob</code> class.
+They could still be written in a functional style, and be stubbed out in the same way in the test.
+However, even with the side effects isolated into separate methods, I don’t like the two styles of code being right next to each other in the same class.
+I’d rather have a separate file that I could point to and say “there’s the billing logic.”
+I think that’s better than having it sprinkled all over the codebase.
+I prefer clear boundaries between the functional and non-functional code.</p>
+
+<h2>Applying It To Rails: Prefer Skinny Models</h2>
+
+<p>Globals suck, right?
+That bit of wisdom has been drilled into programmers for a long time now.</p>
+
+<p>They suck because they are a prime example of <em>shared mutable state</em>.
+They allow bits of your app to communicate with each other via mutation side effects, causing otherwise separate units of code to be coupled together.</p>
+
+<p>Guess what else is shared mutable state: the database in a Rails app.
+The model classes in a Rails app are basically global variables, and they suffer from the same problems.
+They can be, and often are, used from everywhere in the codebase.
+That creates a huge surface area for introducing bugs.</p>
+
+<p>With that in mind, do you really want to take the “<a href="http://blog.joncairns.com/2013/04/fat-model-skinny-controller-is-a-load-of-rubbish/">fat model, skinny controller</a>” approach and implement your app’s functionality in the model layer?
+I don’t.
+I would rather use ActiveRecord for interacting with the database, and implement the domain logic separately, preferably with functional-style code.</p>
+
+<p>Keep in mind that MVC isn’t a set of three big buckets that all code has to fall into.
+Just because functionality is being removed from the models doesn’t mean it goes into the controllers.
+The side-effecty code can be moved into a new layer, usually named something like <a href="http://multithreaded.stitchfix.com/blog/2015/06/02/anatomy-of-service-objects-in-rails/">service objects</a>, <a href="http://trailblazer.to/gems/operation/">operations</a> or <a href="https://medium.com/@bradurani/improving-your-web-app-with-functional-object-oriented-design-5218f9732b74">commands</a>.
+The functional-style code can live in the <code>lib/</code> directory, or maybe somewhere new like <code>app/domain/</code>.</p>
+
+<blockquote>
+  <p>Enlightenment comes when you use objects in a server-side web app to model <em>actions</em>, not <em>things</em>.</p>
+
+  <p class="author">– <a href="https://medium.com/@bradurani/improving-your-web-app-with-functional-object-oriented-design-5218f9732b74">Brad Urani</a></p>
+</blockquote>
+
+<p>And if you value your sanity, stay away from <code>ActiveRecord::Callbacks</code>.
+They are specifically designed to cause implicit side effects, like automatically sending an email after you save a model object.
+That’s the diametric opposite of what I’m trying to argue for in this article.</p>
+
+<h2>Summary</h2>
+
+<p>The aim is to minimise the naughty code and maximise the nice code, like some kind of weird software developer Santa Claus.
+To achieve this, code is split into two parts: the functional part and the imperative part.</p>
+
+<p>The functional part is simpler, easier to test, and just easier to work with in general.
+Ideally, this part contains the domain logic of your app – the real-world rules and decisions that your app handles for its users.</p>
+
+<p>The imperative part is still necessary and important, but it’s more prone to bugs, and harder to test.
+This part ideally contains minimal domain logic.
+It should blindly carry out orders like “send this email” or “update this row in the database.”
+The less it does, the better.</p>
+
+<p>The functional-style code is the brain, and the imperative code is the brawn.
+Keeping the two separate is worth the effort, in my opinion.</p>
+</div>
+
+  <footer>
+    <p class="original-publication tw-mt-12 tw-text-sm tw-italic tw-text-gray-500">This article was originally published on Ruby Pigeon in 2016.</p>
+
+    <div class="tw-rounded-3xl tw-bg-pink-100 tw-p-8 tw-my-16 tw-text-center tw-bg-opacity-50">
+      <p class="tw-text-2xl tw-uppercase tw-text-pink-900 tw-font-black tw-mb-4">Enjoy this?</p>
+
+      <p class="tw-flex tw-flex-col sm:tw-flex-row tw-justify-center tw-item-center sm:tw-items-baseline">
+        <a href="/feed/" class="tw-flex-1 tw-bg-pink-500 tw-py-3 tw-px-4 tw-rounded-lg tw-text-pink-100 tw-ring-2 tw-ring-pink-300 tw-max-w-52 hover:tw-text-white">Subscribe via RSS</a>
+      </p>
+
+      <p class="tw-text-center tw-mt-4 tw-mb-0 tw-text-pink-900">
+        <em>Found a mistake?</em> Pull requests are welcome on
+        <a href="https://github.com/tomdalling/tomdalling.com">GitHub</a>.
+      </p>
+</div>
+
+    
+
+
+    
+
+  </footer>
+</article>
+</main>
+
+      <aside class="tw-px-4 tw-text-center lg:tw-text-left lg:tw-w-1/3 tw-flex-none">
+
+        <div class="tw-text-lg tw-font-title tw-mb-1">Subscribe</div>
+        <ul class="tw-space-y-2">
+          <li>
+            <a href="/blog/feed/">
+              <i class="fa fa-rss"></i> RSS
+            </a>
+          </li>
+        </ul>
+
+        <div class="tw-text-lg tw-font-title tw-mb-1 tw-mt-6">Recent Posts</div>
+        <ul class="recent-posts tw-space-y-2">
+          <li><a href="/blog/goblin-dot-business/">Goblin Dot Business</a></li>
+<li><a href="/blog/i-need-to-give-you-constructive-feedback/">I Need To Give You Constructive Feedback</a></li>
+<li><a href="/blog/adventures-in-slop-can-an-ai-agent-generate-traffic/">Adventures In Slop: Can An AI Agent Generate Web Traffic?</a></li>
+<li><a href="/blog/people-third-leadership/">People Third Leadership</a></li>
+<li><a href="/blog/subclinical_bullying_and_grace/">Subclinical Bullying And Grace</a></li>
+        </ul>
+
+        <div class="tw-text-lg tw-font-title tw-mb-1 tw-mt-6">Tags</div>
+        <ul class="tag-archives tw-space-y-2">
+          <li>
+            <a href="/blog/tagged/ai/" class="tag">AI</a>
+            (<span class="post-count">2</span>
+            <a class="feed" href="/blog/tagged/ai/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/bleet/" class="tag">Bleet</a>
+            (<span class="post-count">9</span>
+            <a class="feed" href="/blog/tagged/bleet/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/cocoa/" class="tag">Cocoa</a>
+            (<span class="post-count">5</span>
+            <a class="feed" href="/blog/tagged/cocoa/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/coding-styleconventions/" class="tag">Coding Style/Conventions</a>
+            (<span class="post-count">3</span>
+            <a class="feed" href="/blog/tagged/coding-styleconventions/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/coding-tips/" class="tag">Coding Tips</a>
+            (<span class="post-count">4</span>
+            <a class="feed" href="/blog/tagged/coding-tips/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/management/" class="tag">Management</a>
+            (<span class="post-count">5</span>
+            <a class="feed" href="/blog/tagged/management/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/mentoring/" class="tag">Mentoring Notes</a>
+            (<span class="post-count">6</span>
+            <a class="feed" href="/blog/tagged/mentoring/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/random-stuff/" class="tag">Miscellaneous</a>
+            (<span class="post-count">6</span>
+            <a class="feed" href="/blog/tagged/random-stuff/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/modern-opengl/" class="tag">Modern OpenGL Series</a>
+            (<span class="post-count">10</span>
+            <a class="feed" href="/blog/tagged/modern-opengl/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/ruby/" class="tag">Ruby</a>
+            (<span class="post-count">34</span>
+            <a class="feed" href="/blog/tagged/ruby/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/ruby-pigeon/" class="tag">Ruby Pigeon</a>
+            (<span class="post-count">32</span>
+            <a class="feed" href="/blog/tagged/ruby-pigeon/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/software-design/" class="tag">Software Design</a>
+            (<span class="post-count">12</span>
+            <a class="feed" href="/blog/tagged/software-design/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/software-processes/" class="tag">Software Processes</a>
+            (<span class="post-count">13</span>
+            <a class="feed" href="/blog/tagged/software-processes/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/testing/" class="tag">Testing</a>
+            (<span class="post-count">12</span>
+            <a class="feed" href="/blog/tagged/testing/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/web/" class="tag">Web</a>
+            (<span class="post-count">1</span>
+            <a class="feed" href="/blog/tagged/web/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+        </ul>
+
+        <div class="tw-text-lg tw-font-title tw-mb-1 tw-mt-6">Archives</div>
+        <ul class="archives tw-space-y-2">
+          <li>
+            <a href="/blog/2026/" class="year">2026</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2025/" class="year">2025</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2024/" class="year">2024</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2023/" class="year">2023</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2022/" class="year">2022</a>
+            (<span class="post-count">1</span>)
+          </li>
+<li>
+            <a href="/blog/2021/" class="year">2021</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2020/" class="year">2020</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2019/" class="year">2019</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2018/" class="year">2018</a>
+            (<span class="post-count">3</span>)
+          </li>
+<li>
+            <a href="/blog/2017/" class="year">2017</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2016/" class="year">2016</a>
+            (<span class="post-count">20</span>)
+          </li>
+<li>
+            <a href="/blog/2015/" class="year">2015</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2014/" class="year">2014</a>
+            (<span class="post-count">3</span>)
+          </li>
+<li>
+            <a href="/blog/2013/" class="year">2013</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2012/" class="year">2012</a>
+            (<span class="post-count">10</span>)
+          </li>
+<li>
+            <a href="/blog/2011/" class="year">2011</a>
+            (<span class="post-count">1</span>)
+          </li>
+<li>
+            <a href="/blog/2010/" class="year">2010</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2009/" class="year">2009</a>
+            (<span class="post-count">9</span>)
+          </li>
+        </ul>
+
+      </aside>
+
+    </div>
+
+    <footer class="page-footer">
+      <p>© 2009 – <span class="current-year">2026</span> Tom Dalling</p>
+
+      <p class="social">
+        <a href="https://github.com/tomdalling">
+          <i class="fa fa-lg fa-github"></i>
+        </a>
+        <a href="https://stackoverflow.com/users/108105/tom-dalling">
+          <i class="fa fa-lg fa-stack-overflow"></i>
+        </a>
+        <a href="mailto:tom%20at%20tomdalling%20com">
+          <i class="fa fa-lg fa-envelope"></i>
+        </a>
+      </p>
+    </footer>
+
+    <script src="/bundles/all.js"></script>
+    <script type="text/x-mathjax-config">
+      MathJax.Hub.Config({
+        tex2jax: {
+          inlineMath: [['$$','$$']],
+          displayMath: [['[blockmath]', '[/blockmath]']]
+        }
+      });
+    </script>
+    <script type="text/javascript" async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.7/MathJax.js?config=TeX-AMS-MML_HTMLorMML"></script>
+    <script>!function(d,s,id){var js,fjs=d.getElementsByTagName(s)[0],p=/^http:/.test(d.location)?'http':'https';if(!d.getElementById(id)){js=d.createElement(s);js.id=id;js.src=p+'://platform.twitter.com/widgets.js';fjs.parentNode.insertBefore(js,fjs);}}(document, 'script', 'twitter-wjs');</script>
+
+  </body>
+</html>

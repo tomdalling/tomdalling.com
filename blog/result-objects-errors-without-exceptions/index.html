@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-7X96B4HGF4"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-7X96B4HGF4');
+    </script>
+
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Result Objects - Errors Without Exceptions — Tom Dalling</title>
+    <link rel="stylesheet" href="/style.css">
+    <link href="//maxcdn.bootstrapcdn.com/font-awesome/4.1.0/css/font-awesome.min.css" rel="stylesheet">
+
+    <link rel="preconnect" href="https://fonts.gstatic.com">
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather+Sans:wght@700&amp;family=Merriweather:ital,wght@0,400;0,700;1,400;1,700&amp;family=Montserrat:ital,wght@0,400;0,700;1,400&amp;display=swap" rel="stylesheet">
+
+    <meta name="twitter:site" content="@tom_dalling">
+    <meta name="twitter:creator" content="@tom_dalling">
+    <link rel="alternate" type="application/rss+xml" title="Tom Dalling" href="https://www.tomdalling.com/blog/feed/">
+  <link rel="canonical" href="https://www.tomdalling.com/blog/result-objects-errors-without-exceptions/">
+<meta property="og:title" content="Result Objects - Errors Without Exceptions">
+<meta property="og:url" content="https://www.tomdalling.com/blog/result-objects-errors-without-exceptions/">
+<meta name="twitter:card" content="summary">
+</head>
+
+  <body>
+
+    <header class="tw-mb-6 tw-py-2 tw-bg-gray-100 tw-border-b tw-border-gray-200 tw-font-title">
+      <nav class="tw-container tw-mx-auto tw-max-w-screen-xl tw-space-x-8 tw-px-4">
+        <a href="/" class="tw-text-xl tw-text-black">Tom Dalling</a>
+        <a href="/blog/" class="tw-text-black">Blog</a>
+        <a href="/projects/" class="tw-text-black">Projects</a>
+      </nav>
+    </header>
+
+    <div class="tw-container tw-mx-auto tw-flex tw-flex-col lg:tw-flex-row">
+
+      <main class="tw-flex-1 tw-min-w-0 tw-px-4"><article class="post post-single">
+
+  <header>
+    <h1><a href="/blog/result-objects-errors-without-exceptions/">Result Objects - Errors Without Exceptions</a></h1>
+    <small class="meta">
+      <span class="post-date">30 Apr, 2017</span>
+      
+      —
+      Tags: <a class="tag" href="/blog/tagged/ruby-pigeon/">Ruby Pigeon</a>, <a class="tag" href="/blog/tagged/ruby/">Ruby</a>
+      —
+      Suggest changes <a class="post-github" href="https://github.com/tomdalling/tomdalling.com/tree/main/input/posts/2017-04-30_result-objects-errors-without-exceptions.md">on GitHub</a>
+    </small>
+    
+  </header>
+
+  <div class="post-content body-text">
+<p>In Ruby, errors and failures are typically implemented with exceptions.
+In some situations, however, exceptions may not be the best choice.
+This article covers some of the problems with exceptions, and introduces a functional, alternative approach to error handling.</p>
+
+<!--more-->
+
+<h1>Sometimes Exceptions Suck</h1>
+
+<p>Pop quiz: assuming there are no bugs, what exceptions could be raised by the
+following line of code?</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">user</span> <span class="o">=</span> <span class="n">register_new_user</span><span class="p">(</span><span class="n">params</span><span class="p">)</span>
+</code></pre></div></div>
+
+<p>It’s hard to know, without looking at the implementation:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">register_new_user</span><span class="p">(</span><span class="n">params</span><span class="p">)</span>
+  <span class="n">new_user</span> <span class="o">=</span> <span class="no">User</span><span class="p">.</span><span class="nf">new</span><span class="p">(</span><span class="n">params</span><span class="p">)</span>
+  <span class="n">authorize!</span> <span class="ss">:create</span><span class="p">,</span> <span class="n">new_user</span>
+
+  <span class="n">new_user</span><span class="p">.</span><span class="nf">save!</span>
+
+  <span class="n">send_welcome_email</span><span class="p">(</span><span class="n">new_user</span><span class="p">)</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p>Even after reading the implementation, it’s still difficult to know for sure.
+Some of the possible exceptions would be obvious to a Rails developer,
+and you can probably guess which methods could throw other exceptions,
+but exceptions could be raised by any method call, any ActiveRecord callback, any third-party gem being used
+– the possibilities are endless.</p>
+
+<p>Which exceptions are expected error cases, and which ones are unexpected bugs?
+Which ones should be <code>rescue</code>d, and which ones shouldn’t?
+The answer is not clear.</p>
+
+<p>Exceptions are completely implicit, and that makes them hard to predict.
+If you can’t predict all the expected error cases, then error cases will not be handled well.
+Unpredictable code leads to bugs.</p>
+
+<p class="aside">If you’re interested to see a good use for exceptions, see <a href="/blog/raise-on-developer-mistake/">Raise On Developer Mistake</a>.</p>
+
+<p>John Nunemaker recently published <a href="https://johnnunemaker.com/resilience-in-ruby/">Resilience in Ruby: Handling Failure</a>,
+which has good demonstrations of these issues.</p>
+
+<p>This is why developers hate writing exception handling code, in basically every programming language.
+<a href="http://stackoverflow.com/questions/613954/the-case-against-checked-exceptions">Ask Java developers</a> how they feel about checked exceptions.
+<a href="https://en.wikipedia.org/wiki/Anders_Hejlsberg">Anders Hejlsberg</a>, the lead architect of C#, has <a href="http://www.artima.com/intv/handcuffs2.html">this to say</a>:</p>
+
+<blockquote>
+  <p>In a lot of cases, people don’t care. They’re not going to handle any of
+these exceptions. There’s a bottom level exception handler [that]
+is just going to bring up a dialog that says what went wrong
+[…] but they’re not actually interested in handling the exceptions.</p>
+</blockquote>
+
+<h1>Introducing Result Objects</h1>
+
+<p>Now I want to introduce a different way of handling errors using <em>result objects</em> from the <a href="https://rubygems.org/gems/resonad">Resonad</a> gem.
+The key differences are:</p>
+
+<ul>
+  <li>
+    <p>Errors are part of the return value, not an exception.</p>
+  </li>
+  <li>
+    <p>It separates expected error cases from unexpected bugs.
+Expected errors are available through <code>result.error</code>, and unexpected bugs
+are exceptions.</p>
+  </li>
+  <li>
+    <p>All expected error cases are automatically “caught,” without having to guess what they are.</p>
+  </li>
+  <li>
+    <p>The design makes it difficult to “forget” to handle error cases.</p>
+  </li>
+</ul>
+
+<p>The calling method would look something like this:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">result</span> <span class="o">=</span> <span class="n">register_new_user</span><span class="p">(</span><span class="n">params</span><span class="p">)</span>
+<span class="k">if</span> <span class="n">result</span><span class="p">.</span><span class="nf">success?</span>
+  <span class="n">handle_success</span><span class="p">(</span><span class="n">result</span><span class="p">.</span><span class="nf">value</span><span class="p">)</span>
+<span class="k">else</span>
+  <span class="n">handle_failure</span><span class="p">(</span><span class="n">result</span><span class="p">.</span><span class="nf">error</span><span class="p">)</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p>And the implementation would look something like this:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">register_new_user</span><span class="p">(</span><span class="n">params</span><span class="p">)</span>
+  <span class="n">authorize</span><span class="p">(</span><span class="ss">:create</span><span class="p">,</span> <span class="no">User</span><span class="p">.</span><span class="nf">new</span><span class="p">(</span><span class="n">params</span><span class="p">))</span>
+    <span class="p">.</span><span class="nf">and_then</span> <span class="p">{</span> <span class="o">|</span><span class="n">user</span><span class="o">|</span> <span class="n">save_model</span><span class="p">(</span><span class="n">user</span><span class="p">)</span> <span class="p">}</span>
+    <span class="p">.</span><span class="nf">on_success</span> <span class="p">{</span> <span class="o">|</span><span class="n">user</span><span class="o">|</span> <span class="n">send_welcome_email</span><span class="p">(</span><span class="n">user</span><span class="p">)</span> <span class="p">}</span>
+<span class="k">end</span>
+
+<span class="k">def</span> <span class="nf">authorize</span><span class="p">(</span><span class="n">permission</span><span class="p">,</span> <span class="n">model</span><span class="p">)</span>
+  <span class="n">authorize!</span> <span class="n">permission</span><span class="p">,</span> <span class="n">model</span>
+  <span class="no">Resonad</span><span class="o">.</span><span class="no">Success</span><span class="p">(</span><span class="n">model</span><span class="p">)</span>
+<span class="k">rescue</span> <span class="no">AuthorizationFailed</span> <span class="o">=&gt;</span> <span class="n">error</span>
+  <span class="no">Resonad</span><span class="o">.</span><span class="no">Failure</span><span class="p">(</span><span class="n">error</span><span class="p">)</span>
+<span class="k">end</span>
+
+<span class="k">def</span> <span class="nf">save_model</span><span class="p">(</span><span class="n">model</span><span class="p">)</span>
+  <span class="k">if</span> <span class="n">model</span><span class="p">.</span><span class="nf">save</span>
+    <span class="no">Resonad</span><span class="o">.</span><span class="no">Success</span><span class="p">(</span><span class="n">model</span><span class="p">)</span>
+  <span class="k">else</span>
+    <span class="no">Resonad</span><span class="o">.</span><span class="no">Failure</span><span class="p">(</span><span class="n">model</span><span class="p">.</span><span class="nf">errors</span><span class="p">)</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+
+<span class="k">def</span> <span class="nf">send_welcome_email</span><span class="p">(</span><span class="n">user</span><span class="p">)</span>
+  <span class="no">UserMailer</span><span class="p">.</span><span class="nf">welcome</span><span class="p">(</span><span class="n">user</span><span class="p">).</span><span class="nf">deliver_now</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p>These <code>Resonad</code> result objects are wrappers for either a successful value, or an error.
+If <code>result.successful?</code> returns <code>true</code>, then <code>result.value</code> is the successful value.
+Otherwise <code>result.error</code> will contain some kind of error description.</p>
+
+<p>The <code>on_success</code> method is used for causing side effects without affecting the result.
+In the code above, it indicates that <code>send_welcome_email</code> is expected to always succeed.
+If it does fail, by raising an exception, that is an unexpected bug.</p>
+
+<p>The <code>authorize</code> and <code>save_model</code> methods have <em>expected error cases</em>.
+They return either <code>Resonad.Success</code> or <code>Resonad.Failure</code>.
+It is <em>not a bug</em> when these methods return <code>Resonad.Failure</code>.
+The app should handle these kinds of failures, and recover/respond appropriately.</p>
+
+<p>Any methods that return result objects can be chained together with <code>and_then</code>.
+The <code>and_then</code> method will only run its block on success, and skip the block on failure.
+Failures at any stage will be passed down the chain, untouched.</p>
+
+<p>As an example, since <code>register_new_user</code> also returns a <code>Resonad</code>, it could be chained even further:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">check_registrations_are_open</span>
+  <span class="p">.</span><span class="nf">and_then</span> <span class="p">{</span> <span class="n">register_new_user</span><span class="p">(</span><span class="n">params</span><span class="p">)</span> <span class="p">}</span>
+  <span class="p">.</span><span class="nf">and_then</span> <span class="p">{</span> <span class="o">|</span><span class="n">user</span><span class="o">|</span> <span class="n">create_placeholder_data_for</span><span class="p">(</span><span class="n">user</span><span class="p">)</span> <span class="p">}</span>
+</code></pre></div></div>
+
+<h1>Appropriate Uses</h1>
+
+<p>There is no need to use a result object:</p>
+
+<ul>
+  <li>
+    <p>When the method should always succeed.
+Instead, just throw an exception to indicate that there is a bug.</p>
+  </li>
+  <li>
+    <p>When there is only a single failure case.
+You can just return <code>nil</code>, <code>false</code>, or some other <a href="https://en.wikipedia.org/wiki/Sentinel_value">sentinel value</a> to indicate failure.</p>
+  </li>
+  <li>
+    <p>When the error is locally recoverable.
+If you can recover from the error, the method doesn’t need to fail.
+Sometimes it’s appropriate to just return a <a href="https://robots.thoughtbot.com/rails-refactoring-example-introduce-null-object">null object</a>, an empty array, or maybe some dummy data.</p>
+  </li>
+</ul>
+
+<p>Result objects are appropriate:</p>
+
+<ul>
+  <li>
+    <p>When an operation can fail in multiple different ways.</p>
+  </li>
+  <li>
+    <p>When operations need to be chained together, and each individual operation can fail.</p>
+  </li>
+  <li>
+    <p>When it’s important for callers to know that the method could possibly fail,
+because they strongly encourage the developer to check for error cases.</p>
+  </li>
+</ul>
+
+<p>In a web app, result objects work well with service/interactor/command objects.
+The business logic in this area often includes many different failure cases that need to be handled.
+It’s also common for units of business logic to be chained together.</p>
+
+<h1>Available Implementations</h1>
+
+<p>Result objects are not a new idea.
+You can find implementations in multiple languages by searching for “result monad”.
+In fact, “Resonad” is a combination of “result” and “monad”.</p>
+
+<p>Here is a list of Ruby implementations:</p>
+
+<ul>
+  <li>
+    <p><a href="https://rubygems.org/gems/resonad">Resonad</a><br>
+This is my newly-released gem, and the one used in the code examples of this article.</p>
+  </li>
+  <li>
+    <p><a href="http://dry-rb.org/gems/dry-monads/">dry-monads</a><br>
+This gem contains a collection of different monads.
+The <code>Either</code> monad can be used as a result object, where <code>Right</code> is success and <code>Left</code> is failure.
+Also take a look at the <code>Try</code> monad, which is similar, but captures exceptions.
+These monads can by chained together with <a href="http://dry-rb.org/gems/dry-transaction/">dry-transaction</a>.</p>
+  </li>
+  <li>
+    <p><a href="https://github.com/github/github-ds/blob/a7ec2ac641ca0f30ff7f268b31efe13ab470cf34/lib/github/result.rb">GitHub::Result</a><br>
+This is the implementation used in <a href="https://johnnunemaker.com/resilience-in-ruby/">John Nunemaker’s article</a>, and is part of the <code>github-ds</code> gem.</p>
+  </li>
+  <li>
+    <p><a href="https://github.com/pzol/monadic">monadic</a><br>
+Has an <code>Either</code> monad, inspired by Scala.</p>
+  </li>
+  <li>
+    <p><a href="https://gitlab.com/zachdaniel/result-monad">result-monad</a><br>
+I just found this recently, but it looks very similar to Resonad.</p>
+  </li>
+  <li>
+    <p>Write your own.<br>
+Honestly, it’s not much work to write a result object class.
+A custom implementation might fit your project better, and give you one less gem dependency.</p>
+  </li>
+</ul>
+
+</div>
+
+  <footer>
+    <p class="original-publication tw-mt-12 tw-text-sm tw-italic tw-text-gray-500">This article was originally published on Ruby Pigeon in 2017.</p>
+
+    <div class="tw-rounded-3xl tw-bg-pink-100 tw-p-8 tw-my-16 tw-text-center tw-bg-opacity-50">
+      <p class="tw-text-2xl tw-uppercase tw-text-pink-900 tw-font-black tw-mb-4">Enjoy this?</p>
+
+      <p class="tw-flex tw-flex-col sm:tw-flex-row tw-justify-center tw-item-center sm:tw-items-baseline">
+        <a href="/feed/" class="tw-flex-1 tw-bg-pink-500 tw-py-3 tw-px-4 tw-rounded-lg tw-text-pink-100 tw-ring-2 tw-ring-pink-300 tw-max-w-52 hover:tw-text-white">Subscribe via RSS</a>
+      </p>
+
+      <p class="tw-text-center tw-mt-4 tw-mb-0 tw-text-pink-900">
+        <em>Found a mistake?</em> Pull requests are welcome on
+        <a href="https://github.com/tomdalling/tomdalling.com">GitHub</a>.
+      </p>
+</div>
+
+    
+
+
+    
+
+  </footer>
+</article>
+</main>
+
+      <aside class="tw-px-4 tw-text-center lg:tw-text-left lg:tw-w-1/3 tw-flex-none">
+
+        <div class="tw-text-lg tw-font-title tw-mb-1">Subscribe</div>
+        <ul class="tw-space-y-2">
+          <li>
+            <a href="/blog/feed/">
+              <i class="fa fa-rss"></i> RSS
+            </a>
+          </li>
+        </ul>
+
+        <div class="tw-text-lg tw-font-title tw-mb-1 tw-mt-6">Recent Posts</div>
+        <ul class="recent-posts tw-space-y-2">
+          <li><a href="/blog/goblin-dot-business/">Goblin Dot Business</a></li>
+<li><a href="/blog/i-need-to-give-you-constructive-feedback/">I Need To Give You Constructive Feedback</a></li>
+<li><a href="/blog/adventures-in-slop-can-an-ai-agent-generate-traffic/">Adventures In Slop: Can An AI Agent Generate Web Traffic?</a></li>
+<li><a href="/blog/people-third-leadership/">People Third Leadership</a></li>
+<li><a href="/blog/subclinical_bullying_and_grace/">Subclinical Bullying And Grace</a></li>
+        </ul>
+
+        <div class="tw-text-lg tw-font-title tw-mb-1 tw-mt-6">Tags</div>
+        <ul class="tag-archives tw-space-y-2">
+          <li>
+            <a href="/blog/tagged/ai/" class="tag">AI</a>
+            (<span class="post-count">2</span>
+            <a class="feed" href="/blog/tagged/ai/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/bleet/" class="tag">Bleet</a>
+            (<span class="post-count">9</span>
+            <a class="feed" href="/blog/tagged/bleet/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/cocoa/" class="tag">Cocoa</a>
+            (<span class="post-count">5</span>
+            <a class="feed" href="/blog/tagged/cocoa/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/coding-styleconventions/" class="tag">Coding Style/Conventions</a>
+            (<span class="post-count">3</span>
+            <a class="feed" href="/blog/tagged/coding-styleconventions/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/coding-tips/" class="tag">Coding Tips</a>
+            (<span class="post-count">4</span>
+            <a class="feed" href="/blog/tagged/coding-tips/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/management/" class="tag">Management</a>
+            (<span class="post-count">5</span>
+            <a class="feed" href="/blog/tagged/management/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/mentoring/" class="tag">Mentoring Notes</a>
+            (<span class="post-count">6</span>
+            <a class="feed" href="/blog/tagged/mentoring/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/random-stuff/" class="tag">Miscellaneous</a>
+            (<span class="post-count">6</span>
+            <a class="feed" href="/blog/tagged/random-stuff/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/modern-opengl/" class="tag">Modern OpenGL Series</a>
+            (<span class="post-count">10</span>
+            <a class="feed" href="/blog/tagged/modern-opengl/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/ruby/" class="tag">Ruby</a>
+            (<span class="post-count">34</span>
+            <a class="feed" href="/blog/tagged/ruby/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/ruby-pigeon/" class="tag">Ruby Pigeon</a>
+            (<span class="post-count">32</span>
+            <a class="feed" href="/blog/tagged/ruby-pigeon/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/software-design/" class="tag">Software Design</a>
+            (<span class="post-count">12</span>
+            <a class="feed" href="/blog/tagged/software-design/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/software-processes/" class="tag">Software Processes</a>
+            (<span class="post-count">13</span>
+            <a class="feed" href="/blog/tagged/software-processes/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/testing/" class="tag">Testing</a>
+            (<span class="post-count">12</span>
+            <a class="feed" href="/blog/tagged/testing/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/web/" class="tag">Web</a>
+            (<span class="post-count">1</span>
+            <a class="feed" href="/blog/tagged/web/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+        </ul>
+
+        <div class="tw-text-lg tw-font-title tw-mb-1 tw-mt-6">Archives</div>
+        <ul class="archives tw-space-y-2">
+          <li>
+            <a href="/blog/2026/" class="year">2026</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2025/" class="year">2025</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2024/" class="year">2024</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2023/" class="year">2023</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2022/" class="year">2022</a>
+            (<span class="post-count">1</span>)
+          </li>
+<li>
+            <a href="/blog/2021/" class="year">2021</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2020/" class="year">2020</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2019/" class="year">2019</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2018/" class="year">2018</a>
+            (<span class="post-count">3</span>)
+          </li>
+<li>
+            <a href="/blog/2017/" class="year">2017</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2016/" class="year">2016</a>
+            (<span class="post-count">20</span>)
+          </li>
+<li>
+            <a href="/blog/2015/" class="year">2015</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2014/" class="year">2014</a>
+            (<span class="post-count">3</span>)
+          </li>
+<li>
+            <a href="/blog/2013/" class="year">2013</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2012/" class="year">2012</a>
+            (<span class="post-count">10</span>)
+          </li>
+<li>
+            <a href="/blog/2011/" class="year">2011</a>
+            (<span class="post-count">1</span>)
+          </li>
+<li>
+            <a href="/blog/2010/" class="year">2010</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2009/" class="year">2009</a>
+            (<span class="post-count">9</span>)
+          </li>
+        </ul>
+
+      </aside>
+
+    </div>
+
+    <footer class="page-footer">
+      <p>© 2009 – <span class="current-year">2026</span> Tom Dalling</p>
+
+      <p class="social">
+        <a href="https://github.com/tomdalling">
+          <i class="fa fa-lg fa-github"></i>
+        </a>
+        <a href="https://stackoverflow.com/users/108105/tom-dalling">
+          <i class="fa fa-lg fa-stack-overflow"></i>
+        </a>
+        <a href="mailto:tom%20at%20tomdalling%20com">
+          <i class="fa fa-lg fa-envelope"></i>
+        </a>
+      </p>
+    </footer>
+
+    <script src="/bundles/all.js"></script>
+    <script type="text/x-mathjax-config">
+      MathJax.Hub.Config({
+        tex2jax: {
+          inlineMath: [['$$','$$']],
+          displayMath: [['[blockmath]', '[/blockmath]']]
+        }
+      });
+    </script>
+    <script type="text/javascript" async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.7/MathJax.js?config=TeX-AMS-MML_HTMLorMML"></script>
+    <script>!function(d,s,id){var js,fjs=d.getElementsByTagName(s)[0],p=/^http:/.test(d.location)?'http':'https';if(!d.getElementById(id)){js=d.createElement(s);js.id=id;js.src=p+'://platform.twitter.com/widgets.js';fjs.parentNode.insertBefore(js,fjs);}}(document, 'script', 'twitter-wjs');</script>
+
+  </body>
+</html>

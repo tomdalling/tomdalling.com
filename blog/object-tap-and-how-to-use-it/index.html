@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-7X96B4HGF4"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-7X96B4HGF4');
+    </script>
+
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Object#tap And How To Use It — Tom Dalling</title>
+    <link rel="stylesheet" href="/style.css">
+    <link href="//maxcdn.bootstrapcdn.com/font-awesome/4.1.0/css/font-awesome.min.css" rel="stylesheet">
+
+    <link rel="preconnect" href="https://fonts.gstatic.com">
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather+Sans:wght@700&amp;family=Merriweather:ital,wght@0,400;0,700;1,400;1,700&amp;family=Montserrat:ital,wght@0,400;0,700;1,400&amp;display=swap" rel="stylesheet">
+
+    <meta name="twitter:site" content="@tom_dalling">
+    <meta name="twitter:creator" content="@tom_dalling">
+    <link rel="alternate" type="application/rss+xml" title="Tom Dalling" href="https://www.tomdalling.com/blog/feed/">
+  <link rel="canonical" href="https://www.tomdalling.com/blog/object-tap-and-how-to-use-it/">
+<meta property="og:title" content="Object#tap And How To Use It">
+<meta property="og:url" content="https://www.tomdalling.com/blog/object-tap-and-how-to-use-it/">
+<meta property="og:image" content="https://www.tomdalling.com/images/posts/ruby-pigeon/taps.jpg">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+
+  <body>
+
+    <header class="tw-mb-6 tw-py-2 tw-bg-gray-100 tw-border-b tw-border-gray-200 tw-font-title">
+      <nav class="tw-container tw-mx-auto tw-max-w-screen-xl tw-space-x-8 tw-px-4">
+        <a href="/" class="tw-text-xl tw-text-black">Tom Dalling</a>
+        <a href="/blog/" class="tw-text-black">Blog</a>
+        <a href="/projects/" class="tw-text-black">Projects</a>
+      </nav>
+    </header>
+
+    <div class="tw-container tw-mx-auto tw-flex tw-flex-col lg:tw-flex-row">
+
+      <main class="tw-flex-1 tw-min-w-0 tw-px-4"><article class="post post-single">
+
+  <header>
+    <h1><a href="/blog/object-tap-and-how-to-use-it/">Object#tap And How To Use It</a></h1>
+    <small class="meta">
+      <span class="post-date">26 Jan, 2021</span>
+      
+      —
+      Tags: <a class="tag" href="/blog/tagged/ruby-pigeon/">Ruby Pigeon</a>, <a class="tag" href="/blog/tagged/ruby/">Ruby</a>
+      —
+      Suggest changes <a class="post-github" href="https://github.com/tomdalling/tomdalling.com/tree/main/input/posts/2021-01-26_object-tap-and-how-to-use-it.md">on GitHub</a>
+    </small>
+    <div class="main-image">
+      <img src="/images/posts/ruby-pigeon/taps.jpg" class="img-responsive">
+      
+    </div>
+  </header>
+
+  <div class="post-content body-text">
+<p>The <code>#tap</code> method was introduced in Ruby 1.9, back in 2007. To this
+day, it raises questions like:</p>
+
+<ul>
+  <li>What does it do?</li>
+  <li>How is that even remotely useful, and when would I ever use it?</li>
+  <li>Why is it named so terribly?</li>
+</ul>
+
+<p>After reading this article, you will be able to answer these
+questions.</p>
+
+<!--more-->
+
+<h2>What Does It Do?</h2>
+
+<p>The <code>#tap</code> method does two things:</p>
+
+<ol>
+  <li>It calls the given block, passing <code>self</code> as the only argument</li>
+  <li>It always returns <code>self</code>
+</li>
+</ol>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">return_value</span> <span class="o">=</span>
+  <span class="mi">42</span><span class="p">.</span><span class="nf">tap</span> <span class="k">do</span> <span class="o">|</span><span class="n">argument</span><span class="o">|</span>
+    <span class="nb">puts</span> <span class="s2">"argument: </span><span class="si">#{</span><span class="n">argument</span><span class="si">}</span><span class="s2">"</span>
+  <span class="k">end</span>
+
+<span class="nb">puts</span> <span class="s2">"return value: </span><span class="si">#{</span><span class="n">return_value</span><span class="si">}</span><span class="s2">"</span>
+
+<span class="c1"># Outputs:</span>
+<span class="c1">#</span>
+<span class="c1">#   argument: 42</span>
+<span class="c1">#   return value: 42</span>
+</code></pre></div></div>
+
+<p>The <a href="https://github.com/ruby/ruby/blob/d968829afa19c31e9461fd545cbd21250778ce6e/kernel.rb#L89-L92">implementation</a> is only two lines.</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">class</span> <span class="nc">Kernel</span>
+  <span class="k">def</span> <span class="nf">tap</span>
+    <span class="k">yield</span><span class="p">(</span><span class="nb">self</span><span class="p">)</span>
+    <span class="nb">self</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<h2>How Is That Even Remotely Useful?</h2>
+
+<p>Let’s start by reading the official documentation.</p>
+
+<pre><code>.tap
+
+(from ruby core)
+Implementation from Object
+------------------------------------------------------------------------
+  obj.tap {|x| block }    -&gt; obj
+------------------------------------------------------------------------
+
+Yields self to the block, and then returns self. The primary purpose of
+this method is to "tap into" a method chain, in order to perform
+operations on intermediate results within the chain.
+
+  (1..10)                  .tap {|x| puts "original: #{x}" }
+    .to_a                  .tap {|x| puts "array:    #{x}" }
+    .select {|x| x.even? } .tap {|x| puts "evens:    #{x}" }
+    .map {|x| x*x }        .tap {|x| puts "squares:  #{x}" }
+</code></pre>
+
+<p>So the original intention of this method was to perform “operations”
+(a euphemism for <em>side effects</em>) on “intermediate results” (return
+values from methods in the middle of the chain).</p>
+
+<h2>Use Case: Debugging Method Chains</h2>
+
+<p>As a concrete example of the intended purpose, let’s say we’re
+debugging a big method chain, and our first thought is <em>WTF is this
+thing even doing</em>?</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">most_frequent_words</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+  <span class="n">text</span>
+    <span class="p">.</span><span class="nf">split</span><span class="p">(</span><span class="sr">/(\s|[\[\]()])+/</span><span class="p">)</span>
+    <span class="p">.</span><span class="nf">map</span><span class="p">(</span><span class="o">&amp;</span><span class="ss">:downcase</span><span class="p">)</span>
+    <span class="p">.</span><span class="nf">select</span> <span class="p">{</span> <span class="n">_1</span><span class="p">.</span><span class="nf">match?</span><span class="p">(</span><span class="sr">/[a-z]/</span><span class="p">)</span> <span class="p">}</span>
+    <span class="p">.</span><span class="nf">reject</span> <span class="p">{</span> <span class="n">_1</span><span class="p">.</span><span class="nf">match?</span><span class="p">(</span><span class="sr">/[a-z0-9]{3}\.md/</span><span class="p">)</span> <span class="p">}</span>
+    <span class="p">.</span><span class="nf">map</span> <span class="p">{</span> <span class="n">_1</span><span class="p">.</span><span class="nf">tr</span><span class="p">(</span><span class="s1">'’“”'</span><span class="p">,</span> <span class="s2">"'</span><span class="se">\"\"</span><span class="s2">"</span><span class="p">)</span> <span class="p">}</span>
+    <span class="p">.</span><span class="nf">map</span> <span class="p">{</span> <span class="n">strip_regex</span><span class="p">(</span><span class="n">_1</span><span class="p">,</span> <span class="sr">/[.,?:"_*~()\[\]]+/</span><span class="p">)</span> <span class="p">}</span>
+    <span class="p">.</span><span class="nf">reject</span> <span class="p">{</span> <span class="no">COMMON_WORDS</span><span class="p">.</span><span class="nf">include?</span><span class="p">(</span><span class="n">_1</span><span class="p">)</span> <span class="p">}</span>
+    <span class="p">.</span><span class="nf">select</span> <span class="p">{</span> <span class="n">_1</span><span class="p">.</span><span class="nf">length</span> <span class="o">&gt;=</span> <span class="mi">2</span> <span class="p">}</span>
+    <span class="p">.</span><span class="nf">tally</span>
+    <span class="p">.</span><span class="nf">sort_by</span><span class="p">(</span><span class="o">&amp;</span><span class="ss">:last</span><span class="p">)</span>
+    <span class="p">.</span><span class="nf">last</span><span class="p">(</span><span class="mi">30</span><span class="p">)</span>
+    <span class="p">.</span><span class="nf">reverse</span>
+    <span class="p">.</span><span class="nf">to_h</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p><a href="https://tenderlovemaking.com/2016/02/05/i-am-a-puts-debuggerer.html">Puts debuggerers</a> might try to understand it by
+printing out some of the return values in the middle of this chain.
+If we were unaware that <code>#tap</code> existed, we might do that like so:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">most_frequent_words</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+  <span class="n">split_parts</span> <span class="o">=</span> <span class="n">text</span><span class="p">.</span><span class="nf">split</span><span class="p">(</span><span class="sr">/(\s|[\[\]()])+/</span><span class="p">)</span>
+
+  <span class="nb">puts</span> <span class="s2">"split_parts: </span><span class="si">#{</span><span class="n">split_parts</span><span class="p">.</span><span class="nf">inspect</span><span class="si">}</span><span class="s2">"</span>
+
+  <span class="n">before_tally</span> <span class="o">=</span>
+    <span class="n">split_parts</span>
+      <span class="p">.</span><span class="nf">map</span><span class="p">(</span><span class="o">&amp;</span><span class="ss">:downcase</span><span class="p">)</span>
+      <span class="p">.</span><span class="nf">select</span> <span class="p">{</span> <span class="n">_1</span><span class="p">.</span><span class="nf">match?</span><span class="p">(</span><span class="sr">/[a-z]/</span><span class="p">)</span> <span class="p">}</span>
+      <span class="p">.</span><span class="nf">reject</span> <span class="p">{</span> <span class="n">_1</span><span class="p">.</span><span class="nf">match?</span><span class="p">(</span><span class="sr">/[a-z0-9]{3}\.md/</span><span class="p">)</span> <span class="p">}</span>
+      <span class="p">.</span><span class="nf">map</span> <span class="p">{</span> <span class="n">_1</span><span class="p">.</span><span class="nf">tr</span><span class="p">(</span><span class="s1">'’“”'</span><span class="p">,</span> <span class="s2">"'</span><span class="se">\"\"</span><span class="s2">"</span><span class="p">)</span> <span class="p">}</span>
+      <span class="p">.</span><span class="nf">map</span> <span class="p">{</span> <span class="n">strip_regex</span><span class="p">(</span><span class="n">_1</span><span class="p">,</span> <span class="sr">/[.,?:"_*~()\[\]]+/</span><span class="p">)</span> <span class="p">}</span>
+      <span class="p">.</span><span class="nf">reject</span> <span class="p">{</span> <span class="no">COMMON_WORDS</span><span class="p">.</span><span class="nf">include?</span><span class="p">(</span><span class="n">_1</span><span class="p">)</span> <span class="p">}</span>
+      <span class="p">.</span><span class="nf">select</span> <span class="p">{</span> <span class="n">_1</span><span class="p">.</span><span class="nf">length</span> <span class="o">&gt;=</span> <span class="mi">2</span> <span class="p">}</span>
+
+  <span class="nb">puts</span> <span class="s2">"before_tally: </span><span class="si">#{</span><span class="n">before_tally</span><span class="p">.</span><span class="nf">inspect</span><span class="si">}</span><span class="s2">"</span>
+
+  <span class="n">before_tally</span>
+    <span class="p">.</span><span class="nf">tally</span>
+    <span class="p">.</span><span class="nf">sort_by</span><span class="p">(</span><span class="o">&amp;</span><span class="ss">:last</span><span class="p">)</span>
+    <span class="p">.</span><span class="nf">last</span><span class="p">(</span><span class="mi">30</span><span class="p">)</span>
+    <span class="p">.</span><span class="nf">reverse</span>
+    <span class="p">.</span><span class="nf">to_h</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p>There are two new variables with meaningless names, we have to
+reformat a bunch of stuff, and then we have to remove it all again
+once we’re done debugging. That’s too much effort.</p>
+
+<p>Using <code>#tap</code>, the same thing can be achieved by adding just two lines
+of code:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">most_frequent_words</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+  <span class="n">text</span>
+    <span class="p">.</span><span class="nf">split</span><span class="p">(</span><span class="sr">/(\s|[\[\]()])+/</span><span class="p">)</span>
+    <span class="p">.</span><span class="nf">tap</span> <span class="p">{</span> <span class="nb">puts</span> <span class="s2">"parts: </span><span class="si">#{</span><span class="n">_1</span><span class="p">.</span><span class="nf">inspect</span><span class="si">}</span><span class="s2">"</span> <span class="p">}</span> <span class="c1"># &lt;-----------------</span>
+    <span class="p">.</span><span class="nf">map</span><span class="p">(</span><span class="o">&amp;</span><span class="ss">:downcase</span><span class="p">)</span>
+    <span class="p">.</span><span class="nf">select</span> <span class="p">{</span> <span class="n">_1</span><span class="p">.</span><span class="nf">match?</span><span class="p">(</span><span class="sr">/[a-z]/</span><span class="p">)</span> <span class="p">}</span>
+    <span class="p">.</span><span class="nf">reject</span> <span class="p">{</span> <span class="n">_1</span><span class="p">.</span><span class="nf">match?</span><span class="p">(</span><span class="sr">/[a-z0-9]{3}\.md/</span><span class="p">)</span> <span class="p">}</span>
+    <span class="p">.</span><span class="nf">map</span> <span class="p">{</span> <span class="n">_1</span><span class="p">.</span><span class="nf">tr</span><span class="p">(</span><span class="s1">'’“”'</span><span class="p">,</span> <span class="s2">"'</span><span class="se">\"\"</span><span class="s2">"</span><span class="p">)</span> <span class="p">}</span>
+    <span class="p">.</span><span class="nf">map</span> <span class="p">{</span> <span class="n">strip_regex</span><span class="p">(</span><span class="n">_1</span><span class="p">,</span> <span class="sr">/[.,?:"_*~()\[\]]+/</span><span class="p">)</span> <span class="p">}</span>
+    <span class="p">.</span><span class="nf">reject</span> <span class="p">{</span> <span class="no">COMMON_WORDS</span><span class="p">.</span><span class="nf">include?</span><span class="p">(</span><span class="n">_1</span><span class="p">)</span> <span class="p">}</span>
+    <span class="p">.</span><span class="nf">select</span> <span class="p">{</span> <span class="n">_1</span><span class="p">.</span><span class="nf">length</span> <span class="o">&gt;=</span> <span class="mi">2</span> <span class="p">}</span>
+    <span class="p">.</span><span class="nf">tap</span> <span class="p">{</span> <span class="nb">puts</span> <span class="s2">"before tally: </span><span class="si">#{</span><span class="n">_1</span><span class="p">.</span><span class="nf">inspect</span><span class="si">}</span><span class="s2">"</span> <span class="p">}</span> <span class="c1"># &lt;-----------------</span>
+    <span class="p">.</span><span class="nf">tally</span>
+    <span class="p">.</span><span class="nf">sort_by</span><span class="p">(</span><span class="o">&amp;</span><span class="ss">:last</span><span class="p">)</span>
+    <span class="p">.</span><span class="nf">last</span><span class="p">(</span><span class="mi">30</span><span class="p">)</span>
+    <span class="p">.</span><span class="nf">reverse</span>
+    <span class="p">.</span><span class="nf">to_h</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p>The <code>.tap { ... }</code> lines are easier to write, easier to move around,
+and easier to delete.</p>
+
+<h2>Use Case: Building And Returning An Object</h2>
+
+<p>Before <code>#tap</code> existed, ActiveSupport already had a similar method
+which they called <code>#returning</code>. This may seem like a strange name, but
+that is because it was designed for a use case that is unrelated to
+method chains: modifying and then returning an object.</p>
+
+<p class="aside">The <code>#returning</code> method was removed from ActiveSupport some time ago.</p>
+
+<p>The <code>#returning</code> method is designed for the common situation where we
+fetch or create an object, which we want to eventually
+return, but that needs to be modified or configured first.</p>
+
+<p>As a real-world example, let’s look at a method that creates a
+<code>OpenSSL::Cipher::AES</code> object for encrypting some data. A simple
+procedural approach might look like this:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">cipher</span>
+  <span class="n">aes</span> <span class="o">=</span> <span class="no">OpenSSL</span><span class="o">::</span><span class="no">Cipher</span><span class="o">::</span><span class="no">AES</span><span class="p">.</span><span class="nf">new</span><span class="p">(</span><span class="mi">128</span><span class="p">,</span> <span class="ss">:CBC</span><span class="p">)</span>
+  <span class="n">aes</span><span class="p">.</span><span class="nf">encrypt</span> <span class="c1"># put the object into encryption mode</span>
+  <span class="n">aes</span><span class="p">.</span><span class="nf">key</span> <span class="o">=</span> <span class="vi">@key</span>
+  <span class="n">aes</span><span class="p">.</span><span class="nf">iv</span> <span class="o">=</span> <span class="vi">@iv</span>
+  <span class="n">aes</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p>First the object is created, then it is mutated, and then returned
+from the method. It’s not immediately obvious that this method returns
+the <code>aes</code> object, until we read the final line.</p>
+
+<p>Using ActiveSupport’s <code>#returning</code>, it would look like this:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">cipher</span>
+  <span class="n">returning</span> <span class="no">OpenSSL</span><span class="o">::</span><span class="no">Cipher</span><span class="o">::</span><span class="no">AES</span><span class="p">.</span><span class="nf">new</span><span class="p">(</span><span class="mi">128</span><span class="p">,</span> <span class="ss">:CBC</span><span class="p">)</span> <span class="k">do</span> <span class="o">|</span><span class="n">aes</span><span class="o">|</span>
+    <span class="n">aes</span><span class="p">.</span><span class="nf">encrypt</span> <span class="c1"># put the object into encryption mode</span>
+    <span class="n">aes</span><span class="p">.</span><span class="nf">key</span> <span class="o">=</span> <span class="vi">@key</span>
+    <span class="n">aes</span><span class="p">.</span><span class="nf">iv</span> <span class="o">=</span> <span class="vi">@iv</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p>This makes the intent of the method more clear. The first line
+indicates that the return value will be this new
+<code>OpenSSL::Cipher::AES</code> object, and the lines inside the block are to
+set up or configure the object.</p>
+
+<p>The same thing can be written using <code>#tap</code>, although I don’t think it
+reads quite as nicely.</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">cipher</span>
+  <span class="no">OpenSSL</span><span class="o">::</span><span class="no">Cipher</span><span class="o">::</span><span class="no">AES</span><span class="p">.</span><span class="nf">new</span><span class="p">(</span><span class="mi">128</span><span class="p">,</span> <span class="ss">:CBC</span><span class="p">).</span><span class="nf">tap</span> <span class="k">do</span> <span class="o">|</span><span class="n">aes</span><span class="o">|</span>
+    <span class="n">aes</span><span class="p">.</span><span class="nf">encrypt</span> <span class="c1"># put the object into encryption mode</span>
+    <span class="n">aes</span><span class="p">.</span><span class="nf">key</span> <span class="o">=</span> <span class="vi">@key</span>
+    <span class="n">aes</span><span class="p">.</span><span class="nf">iv</span> <span class="o">=</span> <span class="vi">@iv</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p>So, this second use case for <code>#tap</code> is when we are writing a <em>build
+and return</em> kind of method, and we want to communicate that a little
+more clearly. Seeing <code>Something.new.tap do |something|</code> as the first
+line acts as a shortcut to understanding the purpose of the method.</p>
+
+<h2>Bonus Use Case: Placating Robotic Police Officers</h2>
+
+<p>Early in this article I mentioned the purpose of <code>#tap</code> is to cause
+<em>side effects</em>. The method chaining use case shows the side effect of
+printing output using <code>puts</code>. The other use case shows mutating an
+object, which is also a kind of side effect. Let’s look at a
+combination of the two: mutating an object within a method chain.</p>
+
+<p class="aside">If we were using Ruby 2.7 or later, <code>Enumerable#filter_map</code> would be a
+better choice here, but let’s say we’re using 2.6 and it’s not
+available.</p>
+
+<p>Let’s say we want to get a list of blog post publish dates, formatted
+as ISO8601 strings, excluding unpublished posts where <code>published_at</code>
+is <code>nil</code>. We might write something like this:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">blog_posts</span>
+  <span class="p">.</span><span class="nf">map</span><span class="p">(</span><span class="o">&amp;</span><span class="ss">:published_at</span><span class="p">)</span>
+  <span class="p">.</span><span class="nf">compact</span>
+  <span class="p">.</span><span class="nf">map</span><span class="p">(</span><span class="o">&amp;</span><span class="ss">:iso8601</span><span class="p">)</span>
+</code></pre></div></div>
+
+<p>This works, but our favourite robotic police officer might complain
+about it.</p>
+
+<pre><code>Offenses:
+
+code.rb:6:3: C: Performance/ChainArrayAllocation: Use unchained map and compact! (followed by return array if required) instead of chaining map...compact.
+  .compact
+  ^^^^^^^^
+code.rb:7:3: C: Performance/ChainArrayAllocation: Use unchained compact and map! (followed by return array if required) instead of chaining compact...map.
+  .map(&amp;:iso8601)
+  ^^^^^^^^^^^^^^^
+</code></pre>
+
+<p class="block-image"><img src="/images/posts/ruby-pigeon/thanks-for-blocking-me.jpg" alt="Thanks for blocking me from merging this catastrophic performance
+issue (sarcasm)"></p>
+
+<p>After thanking whoever set up our CI pipeline, we might use <code>#map!</code>
+and <code>#compact!</code> like we’re being told to. These methods mutate the
+existing array, instead of creating and returning a new one.</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">blog_posts</span>
+  <span class="p">.</span><span class="nf">map</span><span class="p">(</span><span class="o">&amp;</span><span class="ss">:published_at</span><span class="p">)</span>
+  <span class="p">.</span><span class="nf">compact!</span>
+  <span class="p">.</span><span class="nf">map!</span><span class="p">(</span><span class="o">&amp;</span><span class="ss">:iso8601</span><span class="p">)</span>
+</code></pre></div></div>
+
+<p>But now the tests fail.</p>
+
+<pre><code>undefined method `map!' for nil:NilClass (NoMethodError)
+</code></pre>
+
+<p>Unlike <code>#compact</code>, which always returns an <code>Enumerable</code>, the
+<code>#compact!</code> method will return <code>nil</code> sometimes. Not always, just
+sometimes, to keep us on our toes.</p>
+
+<p>To make it work reliably, we are forced to write procedural-style code
+like this:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">times</span> <span class="o">=</span> <span class="n">blog_posts</span><span class="p">.</span><span class="nf">map</span><span class="p">(</span><span class="o">&amp;</span><span class="ss">:published_at</span><span class="p">)</span>
+<span class="n">times</span><span class="p">.</span><span class="nf">compact!</span>
+<span class="n">times</span><span class="p">.</span><span class="nf">map!</span><span class="p">(</span><span class="o">&amp;</span><span class="ss">:iso8601</span><span class="p">)</span>
+</code></pre></div></div>
+
+<p>Astute readers will notice that this code looks a lot like the
+original <code>OpenSSL::Cipher::AES</code> example from earlier. We have an
+object assigned to a variable, which we make some modifications to,
+and then return it.</p>
+
+<p>So, instead of converting our functional-style method chain into
+something that a Java programmer from the 1990s would write, we can
+use <code>#tap</code>.</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">blog_posts</span>
+  <span class="p">.</span><span class="nf">map</span><span class="p">(</span><span class="o">&amp;</span><span class="ss">:published_at</span><span class="p">)</span>
+  <span class="p">.</span><span class="nf">tap</span><span class="p">(</span><span class="o">&amp;</span><span class="ss">:compact!</span><span class="p">)</span> <span class="c1"># &lt;-- this line changed</span>
+  <span class="p">.</span><span class="nf">map!</span><span class="p">(</span><span class="o">&amp;</span><span class="ss">:iso8601</span><span class="p">)</span>
+</code></pre></div></div>
+
+<p>Here, <code>#tap</code> is being used to always return the array object, ignoring
+the return value from <code>.compact!</code>.</p>
+
+<p>Is it more readable than the original implementation? No. Is it at
+least better than the procedural-style implementation? Maybe. Will the
+performance improvement be noticeable? Unlikely. But we can rest easy
+in the knowledge that it allocates slightly less memory, and the only
+trade-offs were developer time and code readability.</p>
+
+<h2>Why Is It Named So Terribly?</h2>
+
+<p>Think of a phone call. The audio data is transmitted through various
+wires, exchanges, and radio waves, between the phones. Anywhere
+between the phones can be <em>wiretapped</em> to divert the audio to another
+listening device, without affecting the call. Sound familiar?</p>
+
+<p>The word “wiretap” originates from a time when eavesdropping was done
+by placing an electrical tap on a literal piece of wire. What’s an
+electrical tap? It’s when you have an electrical circuit and you
+add new wiring to divert electricity. Sound familiar?</p>
+
+<p>Electrical taps come from plumbing. Say you have a water pipe running
+through the kitchen wall to the bathroom — and while you want the
+pipe to continue carrying water to the bathroom, it might be
+convenient to divert some of that water to the kitchen too. You could
+hire a plumber to <em>tap into</em> the pipe and install a <em>tap</em>.</p>
+
+<p>So if we have a chain of method calls and we want to divert the
+intermediate return values somewhere else, without affecting the chain,
+we might use a method called <code>tap</code>. See — the name isn’t that
+bad, after all.</p>
+
+<p>I don’t think there exists an English word that would be a really good
+fit for this functionality. The old ActiveSupport method <code>#returning</code>
+does read better for the <em>build and return</em> use case, but it would
+read worse for the method chaining use case. Other names that were
+<a href="http://blade.nagaokaut.ac.jp/cgi-bin/scat.rb/ruby/ruby-talk/224013">considered</a> include <code>with</code>, <code>k</code>, <code>then</code>, <code>and_then</code>,
+<code>apply</code>, and <code>tee</code> (after <a href="https://en.wikipedia.org/wiki/Tee_(command)">the CLI command</a>, which also gets its
+name from plumbing). But are any of these major improvements over
+<code>tap</code>? Not in my opinion.</p>
+
+</div>
+
+  <footer>
+    <p class="original-publication tw-mt-12 tw-text-sm tw-italic tw-text-gray-500">This article was originally published on Ruby Pigeon in 2021.</p>
+
+    <div class="tw-rounded-3xl tw-bg-pink-100 tw-p-8 tw-my-16 tw-text-center tw-bg-opacity-50">
+      <p class="tw-text-2xl tw-uppercase tw-text-pink-900 tw-font-black tw-mb-4">Enjoy this?</p>
+
+      <p class="tw-flex tw-flex-col sm:tw-flex-row tw-justify-center tw-item-center sm:tw-items-baseline">
+        <a href="/feed/" class="tw-flex-1 tw-bg-pink-500 tw-py-3 tw-px-4 tw-rounded-lg tw-text-pink-100 tw-ring-2 tw-ring-pink-300 tw-max-w-52 hover:tw-text-white">Subscribe via RSS</a>
+      </p>
+
+      <p class="tw-text-center tw-mt-4 tw-mb-0 tw-text-pink-900">
+        <em>Found a mistake?</em> Pull requests are welcome on
+        <a href="https://github.com/tomdalling/tomdalling.com">GitHub</a>.
+      </p>
+</div>
+
+    
+
+
+    
+
+  </footer>
+</article>
+</main>
+
+      <aside class="tw-px-4 tw-text-center lg:tw-text-left lg:tw-w-1/3 tw-flex-none">
+
+        <div class="tw-text-lg tw-font-title tw-mb-1">Subscribe</div>
+        <ul class="tw-space-y-2">
+          <li>
+            <a href="/blog/feed/">
+              <i class="fa fa-rss"></i> RSS
+            </a>
+          </li>
+        </ul>
+
+        <div class="tw-text-lg tw-font-title tw-mb-1 tw-mt-6">Recent Posts</div>
+        <ul class="recent-posts tw-space-y-2">
+          <li><a href="/blog/goblin-dot-business/">Goblin Dot Business</a></li>
+<li><a href="/blog/i-need-to-give-you-constructive-feedback/">I Need To Give You Constructive Feedback</a></li>
+<li><a href="/blog/adventures-in-slop-can-an-ai-agent-generate-traffic/">Adventures In Slop: Can An AI Agent Generate Web Traffic?</a></li>
+<li><a href="/blog/people-third-leadership/">People Third Leadership</a></li>
+<li><a href="/blog/subclinical_bullying_and_grace/">Subclinical Bullying And Grace</a></li>
+        </ul>
+
+        <div class="tw-text-lg tw-font-title tw-mb-1 tw-mt-6">Tags</div>
+        <ul class="tag-archives tw-space-y-2">
+          <li>
+            <a href="/blog/tagged/ai/" class="tag">AI</a>
+            (<span class="post-count">2</span>
+            <a class="feed" href="/blog/tagged/ai/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/bleet/" class="tag">Bleet</a>
+            (<span class="post-count">9</span>
+            <a class="feed" href="/blog/tagged/bleet/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/cocoa/" class="tag">Cocoa</a>
+            (<span class="post-count">5</span>
+            <a class="feed" href="/blog/tagged/cocoa/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/coding-styleconventions/" class="tag">Coding Style/Conventions</a>
+            (<span class="post-count">3</span>
+            <a class="feed" href="/blog/tagged/coding-styleconventions/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/coding-tips/" class="tag">Coding Tips</a>
+            (<span class="post-count">4</span>
+            <a class="feed" href="/blog/tagged/coding-tips/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/management/" class="tag">Management</a>
+            (<span class="post-count">5</span>
+            <a class="feed" href="/blog/tagged/management/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/mentoring/" class="tag">Mentoring Notes</a>
+            (<span class="post-count">6</span>
+            <a class="feed" href="/blog/tagged/mentoring/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/random-stuff/" class="tag">Miscellaneous</a>
+            (<span class="post-count">6</span>
+            <a class="feed" href="/blog/tagged/random-stuff/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/modern-opengl/" class="tag">Modern OpenGL Series</a>
+            (<span class="post-count">10</span>
+            <a class="feed" href="/blog/tagged/modern-opengl/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/ruby/" class="tag">Ruby</a>
+            (<span class="post-count">34</span>
+            <a class="feed" href="/blog/tagged/ruby/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/ruby-pigeon/" class="tag">Ruby Pigeon</a>
+            (<span class="post-count">32</span>
+            <a class="feed" href="/blog/tagged/ruby-pigeon/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/software-design/" class="tag">Software Design</a>
+            (<span class="post-count">12</span>
+            <a class="feed" href="/blog/tagged/software-design/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/software-processes/" class="tag">Software Processes</a>
+            (<span class="post-count">13</span>
+            <a class="feed" href="/blog/tagged/software-processes/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/testing/" class="tag">Testing</a>
+            (<span class="post-count">12</span>
+            <a class="feed" href="/blog/tagged/testing/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/web/" class="tag">Web</a>
+            (<span class="post-count">1</span>
+            <a class="feed" href="/blog/tagged/web/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+        </ul>
+
+        <div class="tw-text-lg tw-font-title tw-mb-1 tw-mt-6">Archives</div>
+        <ul class="archives tw-space-y-2">
+          <li>
+            <a href="/blog/2026/" class="year">2026</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2025/" class="year">2025</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2024/" class="year">2024</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2023/" class="year">2023</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2022/" class="year">2022</a>
+            (<span class="post-count">1</span>)
+          </li>
+<li>
+            <a href="/blog/2021/" class="year">2021</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2020/" class="year">2020</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2019/" class="year">2019</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2018/" class="year">2018</a>
+            (<span class="post-count">3</span>)
+          </li>
+<li>
+            <a href="/blog/2017/" class="year">2017</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2016/" class="year">2016</a>
+            (<span class="post-count">20</span>)
+          </li>
+<li>
+            <a href="/blog/2015/" class="year">2015</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2014/" class="year">2014</a>
+            (<span class="post-count">3</span>)
+          </li>
+<li>
+            <a href="/blog/2013/" class="year">2013</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2012/" class="year">2012</a>
+            (<span class="post-count">10</span>)
+          </li>
+<li>
+            <a href="/blog/2011/" class="year">2011</a>
+            (<span class="post-count">1</span>)
+          </li>
+<li>
+            <a href="/blog/2010/" class="year">2010</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2009/" class="year">2009</a>
+            (<span class="post-count">9</span>)
+          </li>
+        </ul>
+
+      </aside>
+
+    </div>
+
+    <footer class="page-footer">
+      <p>© 2009 – <span class="current-year">2026</span> Tom Dalling</p>
+
+      <p class="social">
+        <a href="https://github.com/tomdalling">
+          <i class="fa fa-lg fa-github"></i>
+        </a>
+        <a href="https://stackoverflow.com/users/108105/tom-dalling">
+          <i class="fa fa-lg fa-stack-overflow"></i>
+        </a>
+        <a href="mailto:tom%20at%20tomdalling%20com">
+          <i class="fa fa-lg fa-envelope"></i>
+        </a>
+      </p>
+    </footer>
+
+    <script src="/bundles/all.js"></script>
+    <script type="text/x-mathjax-config">
+      MathJax.Hub.Config({
+        tex2jax: {
+          inlineMath: [['$$','$$']],
+          displayMath: [['[blockmath]', '[/blockmath]']]
+        }
+      });
+    </script>
+    <script type="text/javascript" async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.7/MathJax.js?config=TeX-AMS-MML_HTMLorMML"></script>
+    <script>!function(d,s,id){var js,fjs=d.getElementsByTagName(s)[0],p=/^http:/.test(d.location)?'http':'https';if(!d.getElementById(id)){js=d.createElement(s);js.id=id;js.src=p+'://platform.twitter.com/widgets.js';fjs.parentNode.insertBefore(js,fjs);}}(document, 'script', 'twitter-wjs');</script>
+
+  </body>
+</html>

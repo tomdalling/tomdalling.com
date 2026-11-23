@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-7X96B4HGF4"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-7X96B4HGF4');
+    </script>
+
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>How To Make A DSL, Hygienically — Tom Dalling</title>
+    <link rel="stylesheet" href="/style.css">
+    <link href="//maxcdn.bootstrapcdn.com/font-awesome/4.1.0/css/font-awesome.min.css" rel="stylesheet">
+
+    <link rel="preconnect" href="https://fonts.gstatic.com">
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather+Sans:wght@700&amp;family=Merriweather:ital,wght@0,400;0,700;1,400;1,700&amp;family=Montserrat:ital,wght@0,400;0,700;1,400&amp;display=swap" rel="stylesheet">
+
+    <meta name="twitter:site" content="@tom_dalling">
+    <meta name="twitter:creator" content="@tom_dalling">
+    <link rel="alternate" type="application/rss+xml" title="Tom Dalling" href="https://www.tomdalling.com/blog/feed/">
+  <link rel="canonical" href="https://www.tomdalling.com/blog/how-to-make-a-dsl-hygienically/">
+<meta property="og:title" content="How To Make A DSL, Hygienically">
+<meta property="og:url" content="https://www.tomdalling.com/blog/how-to-make-a-dsl-hygienically/">
+<meta name="twitter:card" content="summary">
+</head>
+
+  <body>
+
+    <header class="tw-mb-6 tw-py-2 tw-bg-gray-100 tw-border-b tw-border-gray-200 tw-font-title">
+      <nav class="tw-container tw-mx-auto tw-max-w-screen-xl tw-space-x-8 tw-px-4">
+        <a href="/" class="tw-text-xl tw-text-black">Tom Dalling</a>
+        <a href="/blog/" class="tw-text-black">Blog</a>
+        <a href="/projects/" class="tw-text-black">Projects</a>
+      </nav>
+    </header>
+
+    <div class="tw-container tw-mx-auto tw-flex tw-flex-col lg:tw-flex-row">
+
+      <main class="tw-flex-1 tw-min-w-0 tw-px-4"><article class="post post-single">
+
+  <header>
+    <h1><a href="/blog/how-to-make-a-dsl-hygienically/">How To Make A DSL, Hygienically</a></h1>
+    <small class="meta">
+      <span class="post-date">30 Nov, 2016</span>
+      
+      —
+      Tags: <a class="tag" href="/blog/tagged/ruby-pigeon/">Ruby Pigeon</a>, <a class="tag" href="/blog/tagged/ruby/">Ruby</a>
+      —
+      Suggest changes <a class="post-github" href="https://github.com/tomdalling/tomdalling.com/tree/main/input/posts/2016-11-30_how-to-make-a-dsl-hygienically.md">on GitHub</a>
+    </small>
+    
+  </header>
+
+  <div class="post-content body-text">
+<p>In this article, I’m going to show you how to implement a DSL like this:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">xml</span> <span class="ss">version: </span><span class="s1">'1.0'</span><span class="p">,</span> <span class="ss">encoding: </span><span class="s1">'UTF-8'</span>
+
+<span class="n">weather</span> <span class="ss">at: </span><span class="vi">@time</span><span class="p">.</span><span class="nf">iso8601</span> <span class="k">do</span>
+  <span class="n">description</span> <span class="vi">@description</span>
+  <span class="n">temperature</span> <span class="s2">"</span><span class="si">#{</span><span class="vi">@temp</span><span class="si">}</span><span class="s2"> C"</span>
+  <span class="n">wind</span> <span class="k">do</span>
+    <span class="n">velocity</span> <span class="s2">"</span><span class="si">#{</span><span class="vi">@wind_vel</span><span class="si">}</span><span class="s2"> kts"</span>
+    <span class="n">direction</span> <span class="vi">@wind_direction</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p>That produces XML like this:</p>
+
+<div class="language-xml highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="cp">&lt;?xml version="1.0" encoding="UTF-8"?&gt;</span>
+<span class="nt">&lt;weather</span> <span class="na">at=</span><span class="s">"2016-11-29T22:54:15+11:00"</span><span class="nt">&gt;</span>
+  <span class="nt">&lt;description&gt;</span>Bright <span class="ni">&amp;amp;</span> sunny.<span class="nt">&lt;/description&gt;</span>
+  <span class="nt">&lt;temperature&gt;</span>18.3 C<span class="nt">&lt;/temperature&gt;</span>
+  <span class="nt">&lt;wind&gt;</span>
+    <span class="nt">&lt;velocity&gt;</span>14 kts<span class="nt">&lt;/velocity&gt;</span>
+    <span class="nt">&lt;direction&gt;</span>SSE<span class="nt">&lt;/direction&gt;</span>
+  <span class="nt">&lt;/wind&gt;</span>
+<span class="nt">&lt;/weather&gt;</span>
+</code></pre></div></div>
+
+<p>Using code like this:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">template</span> <span class="o">=</span> <span class="no">RXT</span><span class="o">::</span><span class="no">Template</span><span class="p">.</span><span class="nf">from_file</span><span class="p">(</span><span class="s1">'weather.rxt'</span><span class="p">)</span>
+<span class="nb">puts</span> <span class="n">template</span><span class="p">.</span><span class="nf">render</span><span class="p">(</span>
+  <span class="ss">time: </span><span class="no">Time</span><span class="p">.</span><span class="nf">now</span><span class="p">,</span>
+  <span class="ss">description: </span><span class="s1">'Bright &amp; sunny.'</span><span class="p">,</span>
+  <span class="ss">temp: </span><span class="mf">18.3</span><span class="p">,</span>
+  <span class="ss">wind_vel: </span><span class="mi">14</span><span class="p">,</span>
+  <span class="ss">wind_direction: </span><span class="s1">'SSE'</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div></div>
+
+<p>I’ve given this Ruby XML templating language a spicy, exotic name: Ruby XML Template (RXT).</p>
+
+<p>I know, XML doesn’t make for the most exciting DSL, and the usefulness of this particular DSL is questionable.
+But it will do nicely for the purpose of demonstration.
+It gives me the opportunity to showcase some of the more bendy, flexible parts of Ruby.</p>
+
+<p>All the code is available on GitHub: <a href="https://github.com/tomdalling/ruby_xml_template">tomdalling/ruby_xml_template</a></p>
+
+<!--more-->
+
+<h2>What Is A DSL?</h2>
+
+<p>Domain Specific Languages (DSLs) are custom-made computer languages, designed to be convenient for specific tasks.
+The DSL in this article is a shorthand for making XML documents, instead of something like this:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">document</span> <span class="o">=</span> <span class="no">Ox</span><span class="o">::</span><span class="no">Document</span><span class="p">.</span><span class="nf">new</span><span class="p">(</span><span class="ss">version: </span><span class="s1">'1.0'</span><span class="p">,</span> <span class="ss">encoding: </span><span class="s1">'UTF-8'</span><span class="p">)</span>
+
+<span class="n">weather</span> <span class="o">=</span> <span class="no">Ox</span><span class="o">::</span><span class="no">Element</span><span class="p">.</span><span class="nf">new</span><span class="p">(</span><span class="s1">'weather'</span><span class="p">)</span>
+<span class="n">document</span> <span class="o">&lt;&lt;</span> <span class="n">weather</span>
+
+<span class="n">description</span> <span class="o">=</span> <span class="no">Ox</span><span class="o">::</span><span class="no">Element</span><span class="p">.</span><span class="nf">new</span><span class="p">(</span><span class="s1">'description'</span><span class="p">)</span>
+<span class="n">description</span> <span class="o">&lt;&lt;</span> <span class="s1">'Bright &amp; sunny.'</span>
+<span class="n">weather</span> <span class="o">&lt;&lt;</span> <span class="n">description</span>
+
+<span class="c1"># and so on...</span>
+</code></pre></div></div>
+
+<p>In most other programming communities, DSLs are truly custom languages – with custom syntax, parsers, interpreters, compilers, and all that heavy-duty stuff.</p>
+
+<p>In Ruby, DSLs are typically just <em>Ruby code</em>.
+These are much easier to implement, because you don’t need to write a parser or anything like that – you just use the parser built in to Ruby.
+This limits the DSL to the syntax of Ruby, but this is often an acceptable trade-off given that Ruby is such a flexible language.</p>
+
+<h2>When Should You Make A DSL?</h2>
+
+<p>In my opinion, DSLs are best used for making repetitive programming tasks more convenient.
+If you’re implementing new kinds of XML documents every day, and your XML gem is a bit cumbersome to use, a DSL could be helpful.</p>
+
+<p>But beware – there are hidden costs.
+A bad DSL is worse than no DSL at all.</p>
+
+<p>DSLs add an extra layer of complexity to your code.
+The combination of X + DSL will always be more complicated than X alone.
+You need to weigh this complexity against the convenience you are gaining.</p>
+
+<p>DSLs are also notorious for being inflexible.
+They are designed to accomplish specific, not generic, tasks.
+You may adopt or create a DSL only to find that it doesn’t quite meet your requirements, and there is no simple workaround.
+This is why I recommend that DSLs should be an <em>optional layer</em> built on top of a flexible API.
+Solid design should come first, and convenience second.</p>
+
+<p>So, while DSLs are certainly cool from a programming language perspective, do keep in mind that they are not all cupcakes and rainbows.
+Use them sparingly.
+If it feels more like a hassle than a convenience, consider ditching the DSL.</p>
+
+<h2>Step One: Write The DSL You Want</h2>
+
+<p>Start by writing the DSL code you wish you had, even though it can’t run yet.
+It’s supposed to be convenient, so make sure to include all the niceties that you’re looking forward to.</p>
+
+<p>Here is the template code that I’m aiming for in this article:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">xml</span> <span class="ss">version: </span><span class="s1">'1.0'</span><span class="p">,</span> <span class="ss">encoding: </span><span class="s1">'UTF-8'</span>
+
+<span class="n">weather</span> <span class="ss">at: </span><span class="vi">@time</span><span class="p">.</span><span class="nf">iso8601</span> <span class="k">do</span>
+  <span class="n">description</span> <span class="vi">@description</span>
+  <span class="n">temperature</span> <span class="s2">"</span><span class="si">#{</span><span class="vi">@temp</span><span class="si">}</span><span class="s2"> C"</span>
+  <span class="n">wind</span> <span class="k">do</span>
+    <span class="n">velocity</span> <span class="s2">"</span><span class="si">#{</span><span class="vi">@wind_vel</span><span class="si">}</span><span class="s2"> kts"</span>
+    <span class="n">direction</span> <span class="vi">@wind_direction</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p>Remember that the code must be syntactically-correct Ruby.
+You can check the syntax with Ruby’s <code>-c</code> command line flag.
+This will parse the code and display any syntax errors, but will not run the code.</p>
+
+<div class="language-sh highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nv">$ </span>ruby <span class="nt">-c</span> weather.rxt
+Syntax OK
+</code></pre></div></div>
+
+<p>This would be a good point to write a test.
+Take your dream DSL code, pass in some dummy input, and assert that the output is correct.</p>
+
+<p><em>Note: The syntax highlighter doesn’t seem to handle heredocs properly, so the colors below are slightly wrong.
+They should also be squiggly heredocs (<code>&lt;&lt;~</code>) to avoid indentation issues.</em></p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="no">RSpec</span><span class="p">.</span><span class="nf">describe</span> <span class="no">RXT</span> <span class="k">do</span>
+  <span class="n">it</span> <span class="s1">'is a template DSL for generating XML'</span> <span class="k">do</span>
+    <span class="n">template</span> <span class="o">=</span> <span class="no">RXT</span><span class="o">::</span><span class="no">Template</span><span class="p">.</span><span class="nf">new</span><span class="p">(</span><span class="o">&lt;&lt;-</span><span class="no">'END_TEMPLATE'</span><span class="p">)</span><span class="sh">
+      xml version: '1.0', encoding: 'UTF-8'
+
+      weather at: @time.iso8601 do
+        description @description
+        temperature "</span><span class="si">#{</span><span class="vi">@temp</span><span class="si">}</span><span class="sh"> C"
+        wind do
+          velocity "</span><span class="si">#{</span><span class="vi">@wind_vel</span><span class="si">}</span><span class="sh"> kts"
+          direction @wind_direction
+        end
+      end
+</span><span class="no">    END_TEMPLATE</span>
+
+    <span class="n">input</span> <span class="o">=</span> <span class="p">{</span>
+      <span class="ss">time: </span><span class="no">Time</span><span class="p">.</span><span class="nf">new</span><span class="p">(</span><span class="mi">2016</span><span class="p">,</span> <span class="mi">11</span><span class="p">,</span> <span class="mi">30</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="s1">'+11:00'</span><span class="p">),</span>
+      <span class="ss">description: </span><span class="s1">'Bright &amp; sunny.'</span><span class="p">,</span>
+      <span class="ss">temp: </span><span class="mf">18.3</span><span class="p">,</span>
+      <span class="ss">wind_vel: </span><span class="mi">14</span><span class="p">,</span>
+      <span class="ss">wind_direction: </span><span class="s1">'SSE'</span><span class="p">,</span>
+    <span class="p">}</span>
+
+    <span class="n">expected_output</span> <span class="o">=</span> <span class="o">&lt;&lt;-</span><span class="no">END_OUTPUT</span><span class="sh">
+      &lt;?xml version="1.0" encoding="UTF-8"?&gt;
+      &lt;weather at="2016-11-30T01:02:03+11:00"&gt;
+        &lt;description&gt;Bright &amp;amp; sunny.&lt;/description&gt;
+        &lt;temperature&gt;18.3 C&lt;/temperature&gt;
+        &lt;wind&gt;
+          &lt;velocity&gt;14 kts&lt;/velocity&gt;
+          &lt;direction&gt;SSE&lt;/direction&gt;
+        &lt;/wind&gt;
+      &lt;/weather&gt;
+</span><span class="no">    END_OUTPUT</span>
+
+    <span class="n">expect</span><span class="p">(</span><span class="n">template</span><span class="p">.</span><span class="nf">render</span><span class="p">(</span><span class="n">input</span><span class="p">)).</span><span class="nf">to</span> <span class="n">eq</span><span class="p">(</span><span class="n">expected_output</span><span class="p">)</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<h2>Step Two: Make The Wrapper API</h2>
+
+<p>Running the test above fails, complaining that <code>RXT::Template</code> does not exist, so let’s start there.
+This class is a wrapper for the DSL – it <em>runs</em> the DSL code, but does not implement the DSL itself.
+Here is the whole class:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">module</span> <span class="nn">RXT</span>
+  <span class="k">class</span> <span class="nc">Template</span>
+    <span class="k">def</span> <span class="nc">self</span><span class="o">.</span><span class="nf">from_file</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+      <span class="n">new</span><span class="p">(</span><span class="no">File</span><span class="p">.</span><span class="nf">read</span><span class="p">(</span><span class="n">path</span><span class="p">),</span> <span class="n">path</span><span class="p">)</span>
+    <span class="k">end</span>
+
+    <span class="k">def</span> <span class="nf">initialize</span><span class="p">(</span><span class="n">rxt_source</span><span class="p">,</span> <span class="n">filename</span><span class="o">=</span><span class="s1">'(rxt)'</span><span class="p">,</span> <span class="n">lineno</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+      <span class="vi">@block</span> <span class="o">=</span> <span class="no">CleanBinding</span><span class="p">.</span><span class="nf">get</span><span class="p">.</span><span class="nf">eval</span><span class="p">(</span><span class="o">&lt;&lt;-</span><span class="no">END_SOURCE</span><span class="p">,</span> <span class="n">filename</span><span class="p">,</span> <span class="n">lineno</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span><span class="sh">
+        Proc.new do
+          </span><span class="si">#{</span><span class="n">rxt_source</span><span class="si">}</span><span class="sh">
+        end
+</span><span class="no">      END_SOURCE</span>
+    <span class="k">end</span>
+
+    <span class="k">def</span> <span class="nf">render</span><span class="p">(</span><span class="nb">instance_variables</span><span class="o">=</span><span class="p">{})</span>
+      <span class="n">dsl</span> <span class="o">=</span> <span class="no">DSL</span><span class="p">.</span><span class="nf">new</span>
+
+      <span class="nb">instance_variables</span><span class="p">.</span><span class="nf">each</span> <span class="k">do</span> <span class="o">|</span><span class="nb">name</span><span class="p">,</span> <span class="n">value</span><span class="o">|</span>
+        <span class="n">dsl</span><span class="p">.</span><span class="nf">instance_variable_set</span><span class="p">(</span><span class="s2">"@</span><span class="si">#{</span><span class="nb">name</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+      <span class="k">end</span>
+
+      <span class="n">dsl</span><span class="p">.</span><span class="nf">instance_eval</span><span class="p">(</span><span class="o">&amp;</span><span class="vi">@block</span><span class="p">)</span>
+
+      <span class="n">root</span> <span class="o">=</span> <span class="n">dsl</span><span class="p">.</span><span class="nf">__root</span>
+      <span class="no">Ox</span><span class="p">.</span><span class="nf">dump</span><span class="p">(</span><span class="n">root</span><span class="p">,</span> <span class="ss">with_xml: </span><span class="n">root</span><span class="p">.</span><span class="nf">attributes</span><span class="p">.</span><span class="nf">any?</span><span class="p">)</span>
+    <span class="k">end</span>
+
+    <span class="k">module</span> <span class="nn">CleanBinding</span>
+      <span class="k">def</span> <span class="nc">self</span><span class="o">.</span><span class="nf">get</span>
+        <span class="nb">binding</span>
+      <span class="k">end</span>
+    <span class="k">end</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<h3>Precompilation</h3>
+<p>The <code>initialize</code> method is where things start to get interesting.</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">initialize</span><span class="p">(</span><span class="n">rxt_source</span><span class="p">,</span> <span class="n">filename</span><span class="o">=</span><span class="s1">'(rxt)'</span><span class="p">,</span> <span class="n">lineno</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+  <span class="vi">@block</span> <span class="o">=</span> <span class="no">CleanBinding</span><span class="p">.</span><span class="nf">get</span><span class="p">.</span><span class="nf">eval</span><span class="p">(</span><span class="o">&lt;&lt;-</span><span class="no">END_SOURCE</span><span class="p">,</span> <span class="n">filename</span><span class="p">,</span> <span class="n">lineno</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span><span class="sh">
+    Proc.new do
+      </span><span class="si">#{</span><span class="n">rxt_source</span><span class="si">}</span><span class="sh">
+    end
+</span><span class="no">  END_SOURCE</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p>Here, all the template source code is being compiled into a <code>Proc</code> object using <code>eval</code>.
+The <code>eval</code> method takes a string, and parses it as Ruby code.
+This is how we use the builtin Ruby parser, instead of writing our own.
+All Ruby DSLs run code through <code>eval</code> at some point.</p>
+
+<p>In this particular case, we are <em>precompiling</em> the template.
+The template is parsed and stored as a callable function object (a <code>Proc</code>).
+We could <code>instance_eval</code> the template source code in <code>render</code>, but that would reparse the template source every time.
+Using this precompilation approach, the template is parsed just once, and can then be reused every time <code>render</code> is called.
+It’s a minor difference that gives slightly better performance.</p>
+
+<h3>File Names And Line Numbers</h3>
+<p>The <code>eval</code> method takes a <code>filename</code> and <code>lineno</code> argument.
+These are optional, but important.
+When these are provided, and an exception is raised from within a template, you will get nice errors like this:</p>
+
+<pre><code>weather.rxt:6:in `block (2 levels) in get': oops (RuntimeError)
+</code></pre>
+
+<p>This error tells you which line (6) of which template file (<code>weather.rxt</code>) the error was raised from.</p>
+
+<p>If you <em>don’t</em> provide a filename and line number, the same exception will give you an error like this:</p>
+
+<pre><code>rxt.rb:34:in `block (2 levels) in get': oops (RuntimeError)
+</code></pre>
+
+<p>Line 34 of <code>rxt.rb</code> is where <code>eval</code> was called, not where the exception was raised from.
+Good luck hunting down that bug!</p>
+
+<h3>Clean Bindings</h3>
+<p>Whenever you use <code>eval</code>, you must specify a <em>binding</em>.
+Bindings describe which local and instance variables are accessible, and what the value of <code>self</code> is.</p>
+
+<p>It doesn’t really matter what <code>self</code> is in this case, for reasons we will soon see.</p>
+
+<p>However I am concerned about local variables leaking into the templates.
+I don’t want variables that are magically accessible to every template.
+That sounds like a recipe for nasty bugs.</p>
+
+<p>Ideally, the binding for the DSL should have no local variables.
+That’s where this little module comes in:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">module</span> <span class="nn">CleanBinding</span>
+  <span class="k">def</span> <span class="nc">self</span><span class="o">.</span><span class="nf">get</span>
+    <span class="nb">binding</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p>Calling <code>CleanBinding.get</code> will return a binding object containing no local variables, where <code>self</code> is equal to <code>CleanBinding</code>, which is essentially an empty module.
+This stops variables from leaking into the templates, and limits the damage that templates could accidentally inflict via <code>self</code>.</p>
+
+<h3>Running The Template</h3>
+<p>The final step is to actually run the precompiled template code.</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">render</span><span class="p">(</span><span class="nb">instance_variables</span><span class="o">=</span><span class="p">{})</span>
+  <span class="n">dsl</span> <span class="o">=</span> <span class="no">DSL</span><span class="p">.</span><span class="nf">new</span>
+
+  <span class="nb">instance_variables</span><span class="p">.</span><span class="nf">each</span> <span class="k">do</span> <span class="o">|</span><span class="nb">name</span><span class="p">,</span> <span class="n">value</span><span class="o">|</span>
+    <span class="n">dsl</span><span class="p">.</span><span class="nf">instance_variable_set</span><span class="p">(</span><span class="s2">"@</span><span class="si">#{</span><span class="nb">name</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+  <span class="k">end</span>
+
+  <span class="n">dsl</span><span class="p">.</span><span class="nf">instance_eval</span><span class="p">(</span><span class="o">&amp;</span><span class="vi">@block</span><span class="p">)</span>
+
+  <span class="n">root</span> <span class="o">=</span> <span class="n">dsl</span><span class="p">.</span><span class="nf">__root</span>
+  <span class="no">Ox</span><span class="p">.</span><span class="nf">dump</span><span class="p">(</span><span class="n">root</span><span class="p">,</span> <span class="ss">with_xml: </span><span class="n">root</span><span class="p">.</span><span class="nf">attributes</span><span class="p">.</span><span class="nf">any?</span><span class="p">)</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p>We start by creating a clean, new DSL object.
+We will implement this class shortly.</p>
+
+<p>The template parameters are passed into <code>render</code> as a hash argument.
+Each one is assigned to an instance variable on the <code>dsl</code> object using <code>instance_variable_set</code>.</p>
+
+<p>The precompiled template code is then run against the <code>dsl</code> object using <code>instance_eval</code>.
+This runs the template code <em>as if it were a method</em> on the <code>dsl</code> object.
+The block will have access to all the methods and instance variables available on the <code>dsl</code> object.</p>
+
+<p>After the template code has been run, the results (<code>dsl.__root</code>) are pulled out of the <code>dsl</code> object and converted into an XML string.
+You might be wondering why the <code>__root</code> method has two underscores, and why the <code>dsl</code> object isn’t responsible for creating the XML string itself.
+Let’s look at both of those points as we implement the final class: <code>RXT::DSL</code>.</p>
+
+<h2>Step Three: Make A DSL Class</h2>
+
+<p>The <code>RXT::DSL</code> class provides all of the DSL features accessible from the template files.
+The template source code is run as if it were a method defined on this class.
+Here is the entire class:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">module</span> <span class="nn">RXT</span>
+  <span class="k">class</span> <span class="nc">DSL</span>
+    <span class="nb">attr_reader</span> <span class="ss">:__root</span>
+
+    <span class="k">def</span> <span class="nf">initialize</span>
+      <span class="vi">@__root</span> <span class="o">=</span> <span class="no">Ox</span><span class="o">::</span><span class="no">Document</span><span class="p">.</span><span class="nf">new</span>
+      <span class="vi">@__element_stack</span> <span class="o">=</span> <span class="p">[</span><span class="vi">@__root</span><span class="p">]</span>
+    <span class="k">end</span>
+
+    <span class="k">def</span> <span class="nf">xml</span><span class="p">(</span><span class="n">attrs</span><span class="o">=</span><span class="p">{})</span>
+      <span class="n">attrs</span><span class="p">.</span><span class="nf">each</span> <span class="k">do</span> <span class="o">|</span><span class="n">key</span><span class="p">,</span> <span class="n">value</span><span class="o">|</span>
+        <span class="vi">@__root</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">value</span>
+      <span class="k">end</span>
+    <span class="k">end</span>
+
+    <span class="k">def</span> <span class="nf">respond_to_missing?</span><span class="p">(</span><span class="n">method_name</span><span class="p">,</span> <span class="n">include_private</span><span class="o">=</span><span class="kp">false</span><span class="p">)</span>
+      <span class="kp">true</span> <span class="c1"># responds to all methods</span>
+    <span class="k">end</span>
+
+    <span class="k">def</span> <span class="nf">method_missing</span><span class="p">(</span><span class="n">method_name</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">)</span>
+      <span class="n">elem</span> <span class="o">=</span> <span class="n">__make_element</span><span class="p">(</span><span class="n">method_name</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">)</span>
+      <span class="vi">@__element_stack</span><span class="p">.</span><span class="nf">last</span> <span class="o">&lt;&lt;</span> <span class="n">elem</span>
+      <span class="vi">@__element_stack</span><span class="p">.</span><span class="nf">push</span><span class="p">(</span><span class="n">elem</span><span class="p">)</span>
+
+      <span class="k">yield</span> <span class="k">if</span> <span class="nb">block_given?</span>
+
+      <span class="vi">@__element_stack</span><span class="p">.</span><span class="nf">pop</span>
+    <span class="k">end</span>
+
+    <span class="k">def</span> <span class="nf">__make_element</span><span class="p">(</span><span class="nb">name</span><span class="p">,</span> <span class="n">attributes_or_content</span><span class="o">=</span><span class="p">{},</span> <span class="n">content</span><span class="o">=</span><span class="kp">nil</span><span class="p">)</span>
+      <span class="k">if</span> <span class="n">attributes_or_content</span><span class="p">.</span><span class="nf">is_a?</span><span class="p">(</span><span class="no">Hash</span><span class="p">)</span>
+        <span class="n">attributes</span> <span class="o">=</span> <span class="n">attributes_or_content</span>
+      <span class="k">else</span>
+        <span class="n">attributes</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="n">content</span> <span class="o">=</span> <span class="n">attributes_or_content</span>
+      <span class="k">end</span>
+
+      <span class="no">Ox</span><span class="o">::</span><span class="no">Element</span><span class="p">.</span><span class="nf">new</span><span class="p">(</span><span class="nb">name</span><span class="p">.</span><span class="nf">to_s</span><span class="p">).</span><span class="nf">tap</span> <span class="k">do</span> <span class="o">|</span><span class="n">elem</span><span class="o">|</span>
+        <span class="n">attributes</span><span class="p">.</span><span class="nf">each</span> <span class="p">{</span> <span class="o">|</span><span class="n">key</span><span class="p">,</span> <span class="n">value</span><span class="o">|</span> <span class="n">elem</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">value</span> <span class="p">}</span>
+        <span class="n">elem</span> <span class="o">&lt;&lt;</span> <span class="n">content</span><span class="p">.</span><span class="nf">to_s</span> <span class="k">unless</span> <span class="n">content</span><span class="p">.</span><span class="nf">nil?</span>
+      <span class="k">end</span>
+    <span class="k">end</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<h3>Double Underscores</h3>
+<p>Instance variables are used as template parameters in this DSL, but that poses a problem.
+The <code>RXT::DSL</code> implementation needs a couple of instance variables in order to work at all, but these instance variables should <em>not</em> be used by templates.
+The double underscores indicate that these instance variables are private.
+They are still accessible from every template, because there is no easy alternative in Ruby, but this naming convention is a widely-understood warning sign.
+It says, “do not touch!”</p>
+
+<p>The underscores also serve to avoid name collisions.
+It’s entirely plausible for a template to use a parameter called <code>@root</code>.
+If <code>@__root</code> had no underscores, it would be overwritten by the template parameter.</p>
+
+<p>The same goes for the <code>__make_element</code> and <code>__root</code> methods.
+What if the XML output is supposed to have a <code>&lt;make_element&gt;</code> or <code>&lt;root&gt;</code> element?
+Without the underscores, trying to create these elements would result in a bug.</p>
+
+<p>The general idea here is to avoid polluting the DSL namespace as much as possible.
+This is why <code>RXT::DSL</code> is a separate class to <code>RXT::Template</code>.
+It’s also why the XML string generation is in <code>RXT::Template#render</code> instead of <code>RXT::DSL</code>.
+The DSL class should have as few private methods and instance variables as possible.
+If methods can be pulled out and placed somewhere else, then do so.
+The few that are left should have a naming convention that discourages their use, and avoids collisions.</p>
+
+<h3>Defining DSL Methods</h3>
+<p>The first method called from the example template is <code>xml</code>:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">xml</span> <span class="ss">version: </span><span class="s1">'1.0'</span><span class="p">,</span> <span class="ss">encoding: </span><span class="s1">'UTF-8'</span>
+</code></pre></div></div>
+
+<p>Here is the corresponding implementation on <code>RXT::DSL</code>:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">xml</span><span class="p">(</span><span class="n">attrs</span><span class="o">=</span><span class="p">{})</span>
+  <span class="n">attrs</span><span class="p">.</span><span class="nf">each</span> <span class="k">do</span> <span class="o">|</span><span class="n">key</span><span class="p">,</span> <span class="n">value</span><span class="o">|</span>
+    <span class="vi">@__root</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">value</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p>The details aren’t important.
+They are more about how the <a href="https://github.com/ohler55/ox"><code>ox</code> gem</a> works, than how to make a DSL.</p>
+
+<p>The important thing to note is that all methods defined on this class will be callable from the template code.</p>
+
+<h3>method_missing</h3>
+<p>In this DSL, XML elements are made by calling a method of the same name.
+For example, the method call <code>name "Tom"</code> results in the XML <code>&lt;name&gt;Tom&lt;/name&gt;</code>.
+But element names are arbitrary, with infinite possibilities.
+It’s impossible to implement a method for each one.</p>
+
+<p>Normally when you call a method that doesn’t exist, Ruby raises a <code>NoMethodError</code>.
+But before it raises an exception, it gives the object an opportunity to handle the call within <code>method_missing</code>.</p>
+
+<p>The strategy for this DSL is to let the templates call methods that don’t exist, and catch them all in <code>method_missing</code>.
+Here is the implementation:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">method_missing</span><span class="p">(</span><span class="n">method_name</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">)</span>
+  <span class="n">elem</span> <span class="o">=</span> <span class="n">__make_element</span><span class="p">(</span><span class="n">method_name</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">)</span>
+  <span class="vi">@__element_stack</span><span class="p">.</span><span class="nf">last</span> <span class="o">&lt;&lt;</span> <span class="n">elem</span>
+  <span class="vi">@__element_stack</span><span class="p">.</span><span class="nf">push</span><span class="p">(</span><span class="n">elem</span><span class="p">)</span>
+
+  <span class="k">yield</span> <span class="k">if</span> <span class="nb">block_given?</span>
+
+  <span class="vi">@__element_stack</span><span class="p">.</span><span class="nf">pop</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p>Every time a non-existent method is called, we create a new element using the attempted method’s name.
+The new element is appended to its parent element.
+Then we call the block, if one was given, to create the child elements.</p>
+
+<p>Again, the XML-specific details aren’t super important.
+The important part is the use of <code>method_missing</code> to make the DSL work.</p>
+
+<h3>respond_to_missing?</h3>
+<p>Any time you implement <code>method_missing</code> you should also implement <code>respond_to_missing?</code>.
+Using <code>method_missing</code> alone breaks a few methods inherited from <code>Object</code>.</p>
+
+<p>This is how Ruby objects are supposed to behave:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">x</span> <span class="o">=</span> <span class="s2">"hello"</span>
+<span class="n">x</span><span class="p">.</span><span class="nf">length</span> <span class="c1"># works</span>
+<span class="n">x</span><span class="p">.</span><span class="nf">respond_to?</span><span class="p">(</span><span class="ss">:length</span><span class="p">)</span> <span class="c1">#=&gt; true</span>
+<span class="n">x</span><span class="p">.</span><span class="nf">method</span><span class="p">(</span><span class="ss">:length</span><span class="p">)</span> <span class="c1">#=&gt; #&lt;Method: String#length&gt;</span>
+</code></pre></div></div>
+
+<p>If you can successfully call a method on an object, then <code>respond_to?</code> should return <code>true</code>, and <code>method</code> should return a method object.</p>
+
+<p>But this is how an <code>RXT::DSL</code> object behaves without <code>respond_to_missing?</code> implemented:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">dsl</span> <span class="o">=</span> <span class="no">RXT</span><span class="o">::</span><span class="no">DSL</span><span class="p">.</span><span class="nf">new</span>
+<span class="n">dsl</span><span class="p">.</span><span class="nf">whatever</span> <span class="c1"># works</span>
+<span class="n">dsl</span><span class="p">.</span><span class="nf">respond_to?</span><span class="p">(</span><span class="ss">:whatever</span><span class="p">)</span> <span class="c1">#=&gt; false</span>
+<span class="n">dsl</span><span class="p">.</span><span class="nf">method</span><span class="p">(</span><span class="ss">:whatever</span><span class="p">)</span> <span class="c1">#=&gt; NameError: undefined method `whatever' for class `RXT::DSL'</span>
+</code></pre></div></div>
+
+<p>You can fix this discrepancy by implementing <code>respond_to_missing?</code>.
+It indicates which method names will be handled by <code>method_missing</code>.</p>
+
+<p>This specific DSL handles all method calls, regardless of their name, so <code>respond_to_missing?</code> just returns <code>true</code>.</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">respond_to_missing?</span><span class="p">(</span><span class="n">method_name</span><span class="p">,</span> <span class="n">include_private</span><span class="o">=</span><span class="kp">false</span><span class="p">)</span>
+  <span class="kp">true</span> <span class="c1"># responds to all methods</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<h2>Conclusion</h2>
+
+<p>That’s what a simple DSL implementation looks like, in under 100 lines of code.</p>
+
+<p>DSLs are just Ruby code.
+They often don’t look like normal Ruby code, because they are implemented with the most dynamic, flexible parts of the language.</p>
+
+<p>Use DSLs to make repetitive, cumbersome tasks more convenient.
+But beware, if used inappropriately, they can add unnecessary complexity to your codebase for little benefit.</p>
+
+<p>When implementing a DSL, try to keep the DSL object clean.</p>
+
+<ol>
+  <li>Keep unintended variables out of the binding.</li>
+  <li>Pull functionality out into other objects, wherever possible.</li>
+  <li>Use a naming convention to discourage the use of private methods and instance variables.</li>
+</ol>
+
+<p>All the code is available on Github: <a href="https://github.com/tomdalling/ruby_xml_template">tomdalling/ruby_xml_template</a></p>
+
+</div>
+
+  <footer>
+    <p class="original-publication tw-mt-12 tw-text-sm tw-italic tw-text-gray-500">This article was originally published on Ruby Pigeon in 2016.</p>
+
+    <div class="tw-rounded-3xl tw-bg-pink-100 tw-p-8 tw-my-16 tw-text-center tw-bg-opacity-50">
+      <p class="tw-text-2xl tw-uppercase tw-text-pink-900 tw-font-black tw-mb-4">Enjoy this?</p>
+
+      <p class="tw-flex tw-flex-col sm:tw-flex-row tw-justify-center tw-item-center sm:tw-items-baseline">
+        <a href="/feed/" class="tw-flex-1 tw-bg-pink-500 tw-py-3 tw-px-4 tw-rounded-lg tw-text-pink-100 tw-ring-2 tw-ring-pink-300 tw-max-w-52 hover:tw-text-white">Subscribe via RSS</a>
+      </p>
+
+      <p class="tw-text-center tw-mt-4 tw-mb-0 tw-text-pink-900">
+        <em>Found a mistake?</em> Pull requests are welcome on
+        <a href="https://github.com/tomdalling/tomdalling.com">GitHub</a>.
+      </p>
+</div>
+
+    
+
+
+    
+
+  </footer>
+</article>
+</main>
+
+      <aside class="tw-px-4 tw-text-center lg:tw-text-left lg:tw-w-1/3 tw-flex-none">
+
+        <div class="tw-text-lg tw-font-title tw-mb-1">Subscribe</div>
+        <ul class="tw-space-y-2">
+          <li>
+            <a href="/blog/feed/">
+              <i class="fa fa-rss"></i> RSS
+            </a>
+          </li>
+        </ul>
+
+        <div class="tw-text-lg tw-font-title tw-mb-1 tw-mt-6">Recent Posts</div>
+        <ul class="recent-posts tw-space-y-2">
+          <li><a href="/blog/goblin-dot-business/">Goblin Dot Business</a></li>
+<li><a href="/blog/i-need-to-give-you-constructive-feedback/">I Need To Give You Constructive Feedback</a></li>
+<li><a href="/blog/adventures-in-slop-can-an-ai-agent-generate-traffic/">Adventures In Slop: Can An AI Agent Generate Web Traffic?</a></li>
+<li><a href="/blog/people-third-leadership/">People Third Leadership</a></li>
+<li><a href="/blog/subclinical_bullying_and_grace/">Subclinical Bullying And Grace</a></li>
+        </ul>
+
+        <div class="tw-text-lg tw-font-title tw-mb-1 tw-mt-6">Tags</div>
+        <ul class="tag-archives tw-space-y-2">
+          <li>
+            <a href="/blog/tagged/ai/" class="tag">AI</a>
+            (<span class="post-count">2</span>
+            <a class="feed" href="/blog/tagged/ai/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/bleet/" class="tag">Bleet</a>
+            (<span class="post-count">9</span>
+            <a class="feed" href="/blog/tagged/bleet/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/cocoa/" class="tag">Cocoa</a>
+            (<span class="post-count">5</span>
+            <a class="feed" href="/blog/tagged/cocoa/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/coding-styleconventions/" class="tag">Coding Style/Conventions</a>
+            (<span class="post-count">3</span>
+            <a class="feed" href="/blog/tagged/coding-styleconventions/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/coding-tips/" class="tag">Coding Tips</a>
+            (<span class="post-count">4</span>
+            <a class="feed" href="/blog/tagged/coding-tips/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/management/" class="tag">Management</a>
+            (<span class="post-count">5</span>
+            <a class="feed" href="/blog/tagged/management/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/mentoring/" class="tag">Mentoring Notes</a>
+            (<span class="post-count">6</span>
+            <a class="feed" href="/blog/tagged/mentoring/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/random-stuff/" class="tag">Miscellaneous</a>
+            (<span class="post-count">6</span>
+            <a class="feed" href="/blog/tagged/random-stuff/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/modern-opengl/" class="tag">Modern OpenGL Series</a>
+            (<span class="post-count">10</span>
+            <a class="feed" href="/blog/tagged/modern-opengl/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/ruby/" class="tag">Ruby</a>
+            (<span class="post-count">34</span>
+            <a class="feed" href="/blog/tagged/ruby/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/ruby-pigeon/" class="tag">Ruby Pigeon</a>
+            (<span class="post-count">32</span>
+            <a class="feed" href="/blog/tagged/ruby-pigeon/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/software-design/" class="tag">Software Design</a>
+            (<span class="post-count">12</span>
+            <a class="feed" href="/blog/tagged/software-design/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/software-processes/" class="tag">Software Processes</a>
+            (<span class="post-count">13</span>
+            <a class="feed" href="/blog/tagged/software-processes/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/testing/" class="tag">Testing</a>
+            (<span class="post-count">12</span>
+            <a class="feed" href="/blog/tagged/testing/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/web/" class="tag">Web</a>
+            (<span class="post-count">1</span>
+            <a class="feed" href="/blog/tagged/web/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+        </ul>
+
+        <div class="tw-text-lg tw-font-title tw-mb-1 tw-mt-6">Archives</div>
+        <ul class="archives tw-space-y-2">
+          <li>
+            <a href="/blog/2026/" class="year">2026</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2025/" class="year">2025</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2024/" class="year">2024</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2023/" class="year">2023</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2022/" class="year">2022</a>
+            (<span class="post-count">1</span>)
+          </li>
+<li>
+            <a href="/blog/2021/" class="year">2021</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2020/" class="year">2020</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2019/" class="year">2019</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2018/" class="year">2018</a>
+            (<span class="post-count">3</span>)
+          </li>
+<li>
+            <a href="/blog/2017/" class="year">2017</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2016/" class="year">2016</a>
+            (<span class="post-count">20</span>)
+          </li>
+<li>
+            <a href="/blog/2015/" class="year">2015</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2014/" class="year">2014</a>
+            (<span class="post-count">3</span>)
+          </li>
+<li>
+            <a href="/blog/2013/" class="year">2013</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2012/" class="year">2012</a>
+            (<span class="post-count">10</span>)
+          </li>
+<li>
+            <a href="/blog/2011/" class="year">2011</a>
+            (<span class="post-count">1</span>)
+          </li>
+<li>
+            <a href="/blog/2010/" class="year">2010</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2009/" class="year">2009</a>
+            (<span class="post-count">9</span>)
+          </li>
+        </ul>
+
+      </aside>
+
+    </div>
+
+    <footer class="page-footer">
+      <p>© 2009 – <span class="current-year">2026</span> Tom Dalling</p>
+
+      <p class="social">
+        <a href="https://github.com/tomdalling">
+          <i class="fa fa-lg fa-github"></i>
+        </a>
+        <a href="https://stackoverflow.com/users/108105/tom-dalling">
+          <i class="fa fa-lg fa-stack-overflow"></i>
+        </a>
+        <a href="mailto:tom%20at%20tomdalling%20com">
+          <i class="fa fa-lg fa-envelope"></i>
+        </a>
+      </p>
+    </footer>
+
+    <script src="/bundles/all.js"></script>
+    <script type="text/x-mathjax-config">
+      MathJax.Hub.Config({
+        tex2jax: {
+          inlineMath: [['$$','$$']],
+          displayMath: [['[blockmath]', '[/blockmath]']]
+        }
+      });
+    </script>
+    <script type="text/javascript" async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.7/MathJax.js?config=TeX-AMS-MML_HTMLorMML"></script>
+    <script>!function(d,s,id){var js,fjs=d.getElementsByTagName(s)[0],p=/^http:/.test(d.location)?'http':'https';if(!d.getElementById(id)){js=d.createElement(s);js.id=id;js.src=p+'://platform.twitter.com/widgets.js';fjs.parentNode.insertBefore(js,fjs);}}(document, 'script', 'twitter-wjs');</script>
+
+  </body>
+</html>

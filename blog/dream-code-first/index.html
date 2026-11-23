@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-7X96B4HGF4"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-7X96B4HGF4');
+    </script>
+
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Dream Code First — Tom Dalling</title>
+    <link rel="stylesheet" href="/style.css">
+    <link href="//maxcdn.bootstrapcdn.com/font-awesome/4.1.0/css/font-awesome.min.css" rel="stylesheet">
+
+    <link rel="preconnect" href="https://fonts.gstatic.com">
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather+Sans:wght@700&amp;family=Merriweather:ital,wght@0,400;0,700;1,400;1,700&amp;family=Montserrat:ital,wght@0,400;0,700;1,400&amp;display=swap" rel="stylesheet">
+
+    <meta name="twitter:site" content="@tom_dalling">
+    <meta name="twitter:creator" content="@tom_dalling">
+    <link rel="alternate" type="application/rss+xml" title="Tom Dalling" href="https://www.tomdalling.com/blog/feed/">
+  <link rel="canonical" href="https://www.tomdalling.com/blog/dream-code-first/">
+<meta property="og:title" content="Dream Code First">
+<meta property="og:url" content="https://www.tomdalling.com/blog/dream-code-first/">
+<meta property="og:image" content="https://www.tomdalling.com/images/posts/ruby-pigeon/dream-notebook-laptop.jpg">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+
+  <body>
+
+    <header class="tw-mb-6 tw-py-2 tw-bg-gray-100 tw-border-b tw-border-gray-200 tw-font-title">
+      <nav class="tw-container tw-mx-auto tw-max-w-screen-xl tw-space-x-8 tw-px-4">
+        <a href="/" class="tw-text-xl tw-text-black">Tom Dalling</a>
+        <a href="/blog/" class="tw-text-black">Blog</a>
+        <a href="/projects/" class="tw-text-black">Projects</a>
+      </nav>
+    </header>
+
+    <div class="tw-container tw-mx-auto tw-flex tw-flex-col lg:tw-flex-row">
+
+      <main class="tw-flex-1 tw-min-w-0 tw-px-4"><article class="post post-single">
+
+  <header>
+    <h1><a href="/blog/dream-code-first/">Dream Code First</a></h1>
+    <small class="meta">
+      <span class="post-date">04 Feb, 2019</span>
+      
+      —
+      Tags: <a class="tag" href="/blog/tagged/ruby-pigeon/">Ruby Pigeon</a>, <a class="tag" href="/blog/tagged/ruby/">Ruby</a>
+      —
+      Suggest changes <a class="post-github" href="https://github.com/tomdalling/tomdalling.com/tree/main/input/posts/2019-02-04_dream-code-first.md">on GitHub</a>
+    </small>
+    <div class="main-image">
+      <img src="/images/posts/ruby-pigeon/dream-notebook-laptop.jpg" class="img-responsive">
+      
+    </div>
+  </header>
+
+  <div class="post-content body-text">
+<p>Let’s consider two software development workflows.
+Their outcomes differ in many ways,
+but in this article I just want to focus on code quality.</p>
+
+<!--more-->
+
+<h2>Workflow #1: Straight to the implementation</h2>
+
+<ol>
+  <li>Look around the codebase for existing places that will need to be changed.</li>
+  <li>Change and add code until the new functionality works, doing manual testing.</li>
+  <li>Think about refactoring, but decide against it, because it’s working, and you’ll have to manually test everything again if you make changes.</li>
+  <li>Write some tests to cover the new code.</li>
+  <li>Refactor some of the code, without breaking the tests you just wrote.</li>
+</ol>
+
+<p>This workflow does not involve design.
+Changes are made haphazardly until the implementation works.
+The resulting design is an afterthought — just a combination of all the changes.</p>
+
+<p>Next, the implementation is locked in place by tests.
+The tests aren’t written very well, because they were also an afterthought.
+They are written in the same way as the implementation:
+haphazardly adding and changing code until they pass.</p>
+
+<p>This might limit your ability to refactor.
+The tests are often tightly coupled to implementation details.
+The implementation is right there in front of you, so when you write the tests,
+of course they’re going to match up.
+You don’t want to touch the tests because they are supposed to remain green and unchanged during refactoring.
+And besides, why write tests if you’re immediately going to break them?
+That seems like a waste of time.</p>
+
+<p>This is a common test-last workflow.
+The implementation is the first code that worked (plus some of the code that didn’t).
+The design is accidental.
+The tests are sloppy, and inhibit refactoring.</p>
+
+<p>The repeated application of this workflow will turn a codebase into spaghetti.</p>
+
+<h2>Workflow #2: Starting with tests</h2>
+
+<ol>
+  <li>Open or create a test file</li>
+  <li>Imagine what a good quality implementation might look like</li>
+  <li>Write a test for this imaginary implementation</li>
+  <li>Iterate on the design, adapting it to best fit your requirements</li>
+  <li>Run the test, fix the error, and repeat until the test passes</li>
+  <li>Refactor the implementation until it meets your desired standard of quality</li>
+  <li>Repeat until all of the functionality is implemented</li>
+</ol>
+
+<p>Design is the first thing that happens in this workflow.
+You dream up the perfect code, and then write it down.
+Then you improve the code by experimenting, trying to find better approaches.</p>
+
+<p>The test reads nicely, because it only contains dream code.
+You’re not concerned whether it will pass, because you know that it won’t.
+You’re only concerned with the quality of the code.</p>
+
+<p>Next, the dream is methodically turned into reality.
+The test failure message tells you exactly what you need to implement next.
+It doesn’t matter how sloppy the implementation is at this point,
+because it can be cleaned up after the test passes.
+This gives you laser focus.</p>
+
+<p>Once the test passes, refactoring is easy.
+The test has locked in the dream interface, not the implementation,
+because the implementation didn’t even exist when the test was written.
+This gives you the freedom to change any of the implementation details without breaking the test.</p>
+
+<p>This is a test-first workflow.
+The tests read well, you have a quality design that fits your requirements,
+and the implementation is as clean as you want it to be.</p>
+
+<p>The repeated application of this workflow helps to maintain a high level of quality in a codebase.</p>
+
+<h2>Well, actually…</h2>
+
+<blockquote>
+  <p>I can design code properly <em>without</em> writing the tests first.
+My code isn’t spaghetti.</p>
+</blockquote>
+
+<p>This is the “grandma smoked a packet of cigarettes every day and she lived to be 102” argument.
+I’m sure it’s true,
+but did smoking cause grandma to live longer? No.
+Does it prove that smoking is safe? No.
+Grandma lived to be 102 <em>in spite</em> of smoking, not because of it.
+Imagine how much money she could have saved,
+how much better her health could have been,
+and how long she might have lived if she didn’t smoke.</p>
+
+<p>A workflow with deliberate design and ease of refactoring will produce better code than a workflow with accidental design and difficulties refactoring.
+You might be able to use your experience and self-discipline to overcome those problems,
+but if the software development industry has taught us anything,
+it’s that relying on the self-discipline of software developers is a bad idea.
+It’s just human nature.</p>
+
+<blockquote>
+  <p>I’ve seen test-first code that was terrible.</p>
+</blockquote>
+
+<p>Test-first doesn’t guarantee that the design is perfect, or even good.
+Design is an advanced skill, and newer developers will produce suboptimal designs regardless of the testing workflow.
+Making them write tests last won’t improve the code — it will make the code worse.</p>
+
+<p>With test-first, at least the developer has a chance to exercise their design skills.
+Prompting people to think about their requirements before writing the implementation is a great way to improve.</p>
+
+<blockquote>
+  <p>I write tests last and I don’t have any problems refactoring.</p>
+</blockquote>
+
+<p>Which workflow is more likely to create tests that are coupled to implementation details:</p>
+
+<ul>
+  <li>one where the implementation is written first, and then tests are written afterwards?</li>
+  <li>Or one where the implementation <em>doesn’t even exist</em> at the point when the tests are written?</li>
+</ul>
+
+<p>It seems like common sense to me.</p>
+
+<p>Again, it comes down to human nature.
+You can use experience and self-discipline to write better tests,
+or you can follow a process that produces better tests naturally.</p>
+
+<blockquote>
+  <p>Automated testing doesn’t suit every situation.</p>
+</blockquote>
+
+<p>If automated testing doesn’t work well for your situation,
+then testing first vs last is a moot point.
+But if you <em>are</em> going to write a test, you might as well write it first.</p>
+
+<blockquote>
+  <p>Sometimes you can’t write the test first because you have no idea what the code will look like.</p>
+</blockquote>
+
+<p>Often we know roughly what we want, but don’t know how to write it.
+To put it another way, we have some idea about the <em>interface</em>, but not the <em>implementation</em>.
+TDD is a process for discovering the implementation, so it works perfectly in this situation.</p>
+
+<p>If you don’t know what you want, then you can’t write a test for it.
+In this situation, you might want to do a “spike”, which is experimentation without any tests.
+Make a mess, and do whatever you have to, to learn what kind of interface you need.
+Once you have an idea about the interface, consider throwing away all the code from the spike,
+and starting from scratch with a test.</p>
+
+<h1>Conclusion</h1>
+
+<p>In terms of design quality, test quality, and implementation quality,
+I think that test-first wins in all three categories.
+It doesn’t guarantee quality code, it’s just better than test-last, on average.</p>
+
+<p>When you dream up code that doesn’t exist yet, you dream up good code.
+Imaginary code has unlimited possibilities, from which you can pick the best choices.
+Nobody chooses to write bad code on purpose, it’s just something that happens accidentally.
+One way to accidentally write bad code is to jump straight into the implementation,
+without considering the design, and then lock it in with tests.</p>
+
+<p>When you consider how the effects accumulate over months and years,
+I think most of us would prefer to accumulate the dreamy test-first code.</p>
+
+<p>Dream code first, before you start implementing it.</p>
+</div>
+
+  <footer>
+    <p class="original-publication tw-mt-12 tw-text-sm tw-italic tw-text-gray-500">This article was originally published on Ruby Pigeon in 2019.</p>
+
+    <div class="tw-rounded-3xl tw-bg-pink-100 tw-p-8 tw-my-16 tw-text-center tw-bg-opacity-50">
+      <p class="tw-text-2xl tw-uppercase tw-text-pink-900 tw-font-black tw-mb-4">Enjoy this?</p>
+
+      <p class="tw-flex tw-flex-col sm:tw-flex-row tw-justify-center tw-item-center sm:tw-items-baseline">
+        <a href="/feed/" class="tw-flex-1 tw-bg-pink-500 tw-py-3 tw-px-4 tw-rounded-lg tw-text-pink-100 tw-ring-2 tw-ring-pink-300 tw-max-w-52 hover:tw-text-white">Subscribe via RSS</a>
+      </p>
+
+      <p class="tw-text-center tw-mt-4 tw-mb-0 tw-text-pink-900">
+        <em>Found a mistake?</em> Pull requests are welcome on
+        <a href="https://github.com/tomdalling/tomdalling.com">GitHub</a>.
+      </p>
+</div>
+
+    
+
+
+    
+
+  </footer>
+</article>
+</main>
+
+      <aside class="tw-px-4 tw-text-center lg:tw-text-left lg:tw-w-1/3 tw-flex-none">
+
+        <div class="tw-text-lg tw-font-title tw-mb-1">Subscribe</div>
+        <ul class="tw-space-y-2">
+          <li>
+            <a href="/blog/feed/">
+              <i class="fa fa-rss"></i> RSS
+            </a>
+          </li>
+        </ul>
+
+        <div class="tw-text-lg tw-font-title tw-mb-1 tw-mt-6">Recent Posts</div>
+        <ul class="recent-posts tw-space-y-2">
+          <li><a href="/blog/goblin-dot-business/">Goblin Dot Business</a></li>
+<li><a href="/blog/i-need-to-give-you-constructive-feedback/">I Need To Give You Constructive Feedback</a></li>
+<li><a href="/blog/adventures-in-slop-can-an-ai-agent-generate-traffic/">Adventures In Slop: Can An AI Agent Generate Web Traffic?</a></li>
+<li><a href="/blog/people-third-leadership/">People Third Leadership</a></li>
+<li><a href="/blog/subclinical_bullying_and_grace/">Subclinical Bullying And Grace</a></li>
+        </ul>
+
+        <div class="tw-text-lg tw-font-title tw-mb-1 tw-mt-6">Tags</div>
+        <ul class="tag-archives tw-space-y-2">
+          <li>
+            <a href="/blog/tagged/ai/" class="tag">AI</a>
+            (<span class="post-count">2</span>
+            <a class="feed" href="/blog/tagged/ai/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/bleet/" class="tag">Bleet</a>
+            (<span class="post-count">9</span>
+            <a class="feed" href="/blog/tagged/bleet/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/cocoa/" class="tag">Cocoa</a>
+            (<span class="post-count">5</span>
+            <a class="feed" href="/blog/tagged/cocoa/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/coding-styleconventions/" class="tag">Coding Style/Conventions</a>
+            (<span class="post-count">3</span>
+            <a class="feed" href="/blog/tagged/coding-styleconventions/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/coding-tips/" class="tag">Coding Tips</a>
+            (<span class="post-count">4</span>
+            <a class="feed" href="/blog/tagged/coding-tips/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/management/" class="tag">Management</a>
+            (<span class="post-count">5</span>
+            <a class="feed" href="/blog/tagged/management/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/mentoring/" class="tag">Mentoring Notes</a>
+            (<span class="post-count">6</span>
+            <a class="feed" href="/blog/tagged/mentoring/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/random-stuff/" class="tag">Miscellaneous</a>
+            (<span class="post-count">6</span>
+            <a class="feed" href="/blog/tagged/random-stuff/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/modern-opengl/" class="tag">Modern OpenGL Series</a>
+            (<span class="post-count">10</span>
+            <a class="feed" href="/blog/tagged/modern-opengl/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/ruby/" class="tag">Ruby</a>
+            (<span class="post-count">34</span>
+            <a class="feed" href="/blog/tagged/ruby/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/ruby-pigeon/" class="tag">Ruby Pigeon</a>
+            (<span class="post-count">32</span>
+            <a class="feed" href="/blog/tagged/ruby-pigeon/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/software-design/" class="tag">Software Design</a>
+            (<span class="post-count">12</span>
+            <a class="feed" href="/blog/tagged/software-design/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/software-processes/" class="tag">Software Processes</a>
+            (<span class="post-count">13</span>
+            <a class="feed" href="/blog/tagged/software-processes/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/testing/" class="tag">Testing</a>
+            (<span class="post-count">12</span>
+            <a class="feed" href="/blog/tagged/testing/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/web/" class="tag">Web</a>
+            (<span class="post-count">1</span>
+            <a class="feed" href="/blog/tagged/web/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+        </ul>
+
+        <div class="tw-text-lg tw-font-title tw-mb-1 tw-mt-6">Archives</div>
+        <ul class="archives tw-space-y-2">
+          <li>
+            <a href="/blog/2026/" class="year">2026</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2025/" class="year">2025</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2024/" class="year">2024</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2023/" class="year">2023</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2022/" class="year">2022</a>
+            (<span class="post-count">1</span>)
+          </li>
+<li>
+            <a href="/blog/2021/" class="year">2021</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2020/" class="year">2020</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2019/" class="year">2019</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2018/" class="year">2018</a>
+            (<span class="post-count">3</span>)
+          </li>
+<li>
+            <a href="/blog/2017/" class="year">2017</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2016/" class="year">2016</a>
+            (<span class="post-count">20</span>)
+          </li>
+<li>
+            <a href="/blog/2015/" class="year">2015</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2014/" class="year">2014</a>
+            (<span class="post-count">3</span>)
+          </li>
+<li>
+            <a href="/blog/2013/" class="year">2013</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2012/" class="year">2012</a>
+            (<span class="post-count">10</span>)
+          </li>
+<li>
+            <a href="/blog/2011/" class="year">2011</a>
+            (<span class="post-count">1</span>)
+          </li>
+<li>
+            <a href="/blog/2010/" class="year">2010</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2009/" class="year">2009</a>
+            (<span class="post-count">9</span>)
+          </li>
+        </ul>
+
+      </aside>
+
+    </div>
+
+    <footer class="page-footer">
+      <p>© 2009 – <span class="current-year">2026</span> Tom Dalling</p>
+
+      <p class="social">
+        <a href="https://github.com/tomdalling">
+          <i class="fa fa-lg fa-github"></i>
+        </a>
+        <a href="https://stackoverflow.com/users/108105/tom-dalling">
+          <i class="fa fa-lg fa-stack-overflow"></i>
+        </a>
+        <a href="mailto:tom%20at%20tomdalling%20com">
+          <i class="fa fa-lg fa-envelope"></i>
+        </a>
+      </p>
+    </footer>
+
+    <script src="/bundles/all.js"></script>
+    <script type="text/x-mathjax-config">
+      MathJax.Hub.Config({
+        tex2jax: {
+          inlineMath: [['$$','$$']],
+          displayMath: [['[blockmath]', '[/blockmath]']]
+        }
+      });
+    </script>
+    <script type="text/javascript" async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.7/MathJax.js?config=TeX-AMS-MML_HTMLorMML"></script>
+    <script>!function(d,s,id){var js,fjs=d.getElementsByTagName(s)[0],p=/^http:/.test(d.location)?'http':'https';if(!d.getElementById(id)){js=d.createElement(s);js.id=id;js.src=p+'://platform.twitter.com/widgets.js';fjs.parentNode.insertBefore(js,fjs);}}(document, 'script', 'twitter-wjs');</script>
+
+  </body>
+</html>

@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-7X96B4HGF4"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-7X96B4HGF4');
+    </script>
+
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Avoid Mutation – Functional Style In Ruby — Tom Dalling</title>
+    <link rel="stylesheet" href="/style.css">
+    <link href="//maxcdn.bootstrapcdn.com/font-awesome/4.1.0/css/font-awesome.min.css" rel="stylesheet">
+
+    <link rel="preconnect" href="https://fonts.gstatic.com">
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather+Sans:wght@700&amp;family=Merriweather:ital,wght@0,400;0,700;1,400;1,700&amp;family=Montserrat:ital,wght@0,400;0,700;1,400&amp;display=swap" rel="stylesheet">
+
+    <meta name="twitter:site" content="@tom_dalling">
+    <meta name="twitter:creator" content="@tom_dalling">
+    <link rel="alternate" type="application/rss+xml" title="Tom Dalling" href="https://www.tomdalling.com/blog/feed/">
+  <link rel="canonical" href="https://www.tomdalling.com/blog/avoid-mutation-functional-style-in-ruby/">
+<meta property="og:title" content="Avoid Mutation – Functional Style In Ruby">
+<meta property="og:url" content="https://www.tomdalling.com/blog/avoid-mutation-functional-style-in-ruby/">
+<meta name="twitter:card" content="summary">
+</head>
+
+  <body>
+
+    <header class="tw-mb-6 tw-py-2 tw-bg-gray-100 tw-border-b tw-border-gray-200 tw-font-title">
+      <nav class="tw-container tw-mx-auto tw-max-w-screen-xl tw-space-x-8 tw-px-4">
+        <a href="/" class="tw-text-xl tw-text-black">Tom Dalling</a>
+        <a href="/blog/" class="tw-text-black">Blog</a>
+        <a href="/projects/" class="tw-text-black">Projects</a>
+      </nav>
+    </header>
+
+    <div class="tw-container tw-mx-auto tw-flex tw-flex-col lg:tw-flex-row">
+
+      <main class="tw-flex-1 tw-min-w-0 tw-px-4"><article class="post post-single">
+
+  <header>
+    <h1><a href="/blog/avoid-mutation-functional-style-in-ruby/">Avoid Mutation – Functional Style In Ruby</a></h1>
+    <small class="meta">
+      <span class="post-date">03 Jul, 2016</span>
+      
+      —
+      Tags: <a class="tag" href="/blog/tagged/ruby-pigeon/">Ruby Pigeon</a>, <a class="tag" href="/blog/tagged/ruby/">Ruby</a>
+      —
+      Suggest changes <a class="post-github" href="https://github.com/tomdalling/tomdalling.com/tree/main/input/posts/2016-07-03_avoid-mutation-functional-style-in-ruby.md">on GitHub</a>
+    </small>
+    
+  </header>
+
+  <div class="post-content body-text">
+<p>This article is about incorporating functional programming concepts into Ruby code, in a pragmatic way – something I call “functional style.”</p>
+
+<p>And when I say pragmatic, what I mean is that the code should still mostly look and feel like idiomatic Ruby.
+Ruby is not Haskell, and nor should it be.
+The idea is to work <em>with</em> the grain of the language, not against it.
+The code should be easy for any Rubyist to understand – hopefully even easier than what you’re accustomed to.</p>
+
+<p>So let’s look at avoiding mutation: the benefits, how to do it, the drawbacks, and where it might not be appropriate.</p>
+
+<!--more-->
+
+<h2>Why You Should Avoid Mutation</h2>
+
+<p>Mutation is a source of bugs.
+Therefore avoiding mutation will reduce the number of bugs that you introduce.
+Whenever you change a variable, there is always the possibility that you have broken some other piece of code that relied upon it.
+Avoiding mutation makes certain types of bugs impossible to introduce.</p>
+
+<p>Mutation requires you to spend extra mental energy when reading and writing code.
+When you write code that changes a variable, you have to analyse all the ways that change could affect other pieces of code.
+Whenever you read code containing mutations, you have to analyse all the different states that the variable might have, and when those states can change.
+You can bypass this analysis and reduce the mental effort required by simply avoiding mutation.</p>
+
+<p>There is also potential for performance benefits, which we will get to later in this article.</p>
+
+<p>In summary, avoiding mutation makes your code easier to read, easier to write, and less buggy.
+It gives you confidence, and reduces the need for frustrating debugging.</p>
+
+<p>I propose that you should avoid mutation wherever possible.
+It should be the default way to write code, and each deviation should require a good reason.</p>
+
+<h2>Pretend All Values Are Immutable</h2>
+
+<p>Pretend that everything is immutable.
+I say “pretend” because practically everything in Ruby is mutable by default, so trying to enforce immutability everywhere is painful.
+It’s more pragmatic to accept that Ruby is a highly mutable language, and just use discipline.</p>
+
+<p>Despite all the mutability, the Ruby standard library actually makes this fairly easy.
+Most destructive* methods have non-destructive alternatives.
+Here are a few examples:</p>
+
+<p class="aside"><span class="ref">*</span>
+The term “destructive” used here has a specific meaning in <abbr title="Functional Programming">FP</abbr>.
+Mutation is referred to as a destructive update because it overwrites the previous value.
+A non-destructive update creates a new value, leaving the old value intact.</p>
+
+<ul>
+  <li>
+<code>String#upcase!</code> vs <code>String#upcase</code>
+</li>
+  <li>
+<code>Hash#[]=</code> vs <code>Hash#merge</code>
+</li>
+  <li>
+<code>Array#concat</code> vs <code>Array#+</code>
+</li>
+  <li>
+<code>Array#shift</code> vs <code>Enumerable#drop(1)</code>
+</li>
+</ul>
+
+<p>The <a href="http://ruby-doc.org/core-2.3.1/Enumerable.html"><code>Enumerable</code></a> mixin is your best friend here, because all of its methods are non-destructive by design.
+Make sure you know how to use every method in <code>Enumerable</code>, and pay specific attention to the <abbr title="Functional Programming">FP</abbr> Triforce:
+<a href="http://ruby-doc.org/core-2.3.1/Enumerable.html#method-i-map"><code>Enumerable#map</code></a>,
+<a href="http://ruby-doc.org/core-2.3.1/Enumerable.html#method-i-select"><code>Enumerable#select</code></a>,
+and <a href="http://ruby-doc.org/core-2.3.1/Enumerable.html#method-i-reduce"><code>Enumerable#reduce</code></a>.</p>
+
+<p>Example:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1">#</span>
+<span class="c1"># FUNCTIONAL STYLE</span>
+<span class="c1">#</span>
+<span class="k">def</span> <span class="nf">symbolize_keys</span><span class="p">(</span><span class="nb">hash</span><span class="p">)</span>
+  <span class="nb">hash</span>
+    <span class="p">.</span><span class="nf">map</span> <span class="p">{</span> <span class="o">|</span><span class="n">key</span><span class="p">,</span> <span class="n">value</span><span class="o">|</span> <span class="p">[</span><span class="n">key</span><span class="p">.</span><span class="nf">to_sym</span><span class="p">,</span> <span class="n">value</span><span class="p">]</span> <span class="p">}</span>
+    <span class="p">.</span><span class="nf">to_h</span>
+<span class="k">end</span>
+
+<span class="c1">#</span>
+<span class="c1"># NON-FUNCTIONAL STYLE</span>
+<span class="c1">#</span>
+<span class="k">def</span> <span class="nf">symbolize_keys</span><span class="p">(</span><span class="nb">hash</span><span class="p">)</span>
+  <span class="n">result</span> <span class="o">=</span> <span class="p">{}</span>
+  <span class="nb">hash</span><span class="p">.</span><span class="nf">each</span> <span class="k">do</span> <span class="o">|</span><span class="n">key</span><span class="p">,</span> <span class="n">value</span><span class="o">|</span>
+    <span class="c1"># mutating the `result` hash</span>
+    <span class="n">result</span><span class="p">[</span><span class="n">key</span><span class="p">.</span><span class="nf">to_sym</span><span class="p">]</span> <span class="o">=</span> <span class="n">value</span>
+  <span class="k">end</span>
+  <span class="n">result</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<h2>Don’t Reassign Variables</h2>
+
+<p>After you’ve created a variable by assigning its initial value, leave it alone.
+If you said that <code>x = 5</code>, don’t come along later and say that <code>x += 2</code>.
+Decide on what value <code>x</code> should have, and stick to it.</p>
+
+<p>If you need to create a new value based on an existing one, create a new variable for it.
+Instead of <code>x += 2</code>, you could write <code>new_x = x + 2</code>.</p>
+
+<p>Example:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1">#</span>
+<span class="c1"># FUNCTIONAL STYLE</span>
+<span class="c1">#</span>
+<span class="k">def</span> <span class="nf">travelling_expenses_total</span><span class="p">(</span><span class="n">expenses</span><span class="p">)</span>
+  <span class="n">expenses</span>
+    <span class="p">.</span><span class="nf">select</span><span class="p">{</span> <span class="o">|</span><span class="n">e</span><span class="o">|</span> <span class="n">e</span><span class="p">.</span><span class="nf">type</span> <span class="o">==</span> <span class="ss">:travelling</span> <span class="p">}</span>
+    <span class="p">.</span><span class="nf">map</span><span class="p">(</span><span class="o">&amp;</span><span class="ss">:amount</span><span class="p">)</span>
+    <span class="p">.</span><span class="nf">reduce</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="p">:</span><span class="o">+</span><span class="p">)</span>
+<span class="k">end</span>
+
+<span class="c1">#</span>
+<span class="c1"># NON-FUNCTIONAL STYLE</span>
+<span class="c1">#</span>
+<span class="k">def</span> <span class="nf">travelling_expenses_total</span><span class="p">(</span><span class="n">expenses</span><span class="p">)</span>
+  <span class="n">total</span> <span class="o">=</span> <span class="mi">0</span>
+  <span class="n">expenses</span><span class="p">.</span><span class="nf">each</span> <span class="k">do</span> <span class="o">|</span><span class="n">e</span><span class="o">|</span>
+    <span class="c1"># reassigning `total`</span>
+    <span class="n">total</span> <span class="o">+=</span> <span class="n">e</span><span class="p">.</span><span class="nf">amount</span> <span class="k">if</span> <span class="n">e</span><span class="p">.</span><span class="nf">type</span> <span class="o">==</span> <span class="ss">:travelling</span>
+  <span class="k">end</span>
+  <span class="n">total</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<h2>Design Classes To Be Immutable</h2>
+
+<p>Whenever you need to write a new class, try to make it immutable.</p>
+
+<p>Immutable classes all follow a simple pattern: never reassign or mutate instance variables.
+This usually means that you assign all the instance variables within <code>initialize</code>, and then do not provide any methods that could change them.</p>
+
+<p>Example:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1">#</span>
+<span class="c1"># FUNCTIONAL STYLE</span>
+<span class="c1">#</span>
+<span class="k">class</span> <span class="nc">MicroBlogPost</span>
+  <span class="nb">attr_reader</span> <span class="ss">:title</span><span class="p">,</span> <span class="ss">:body</span>
+
+  <span class="k">def</span> <span class="nf">initialize</span><span class="p">(</span><span class="n">title</span><span class="p">,</span> <span class="n">body</span><span class="p">)</span>
+    <span class="vi">@title</span> <span class="o">=</span> <span class="n">title</span>
+    <span class="vi">@body</span> <span class="o">=</span> <span class="n">body</span>
+  <span class="k">end</span>
+
+  <span class="k">def</span> <span class="nf">rename</span><span class="p">(</span><span class="n">new_title</span><span class="p">)</span>
+    <span class="no">MicroBlogPost</span><span class="p">.</span><span class="nf">new</span><span class="p">(</span><span class="n">new_title</span><span class="p">,</span> <span class="vi">@body</span><span class="p">)</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+
+<span class="c1"># example of creation:</span>
+<span class="n">post</span> <span class="o">=</span> <span class="no">MicroBlogPost</span><span class="p">.</span><span class="nf">new</span><span class="p">(</span><span class="s1">'Hi'</span><span class="p">,</span> <span class="s1">'This is my first post'</span><span class="p">)</span>
+
+<span class="c1"># example of update:</span>
+<span class="n">renamed_post</span> <span class="o">=</span> <span class="n">post</span><span class="p">.</span><span class="nf">rename</span><span class="p">(</span><span class="s1">'First Post'</span><span class="p">)</span>
+
+
+<span class="c1">#</span>
+<span class="c1"># NON-FUNCTIONAL STYLE</span>
+<span class="c1">#</span>
+<span class="k">class</span> <span class="nc">MicroBlogPost</span>
+  <span class="c1"># this defines methods for reassigning instance variables</span>
+  <span class="nb">attr_accessor</span> <span class="ss">:title</span><span class="p">,</span> <span class="ss">:body</span>
+<span class="k">end</span>
+
+<span class="c1"># example of creation:</span>
+<span class="n">post</span> <span class="o">=</span> <span class="no">MicroBlogPost</span><span class="p">.</span><span class="nf">new</span>
+<span class="n">post</span><span class="p">.</span><span class="nf">title</span> <span class="o">=</span> <span class="s1">'Hi'</span>
+<span class="n">post</span><span class="p">.</span><span class="nf">body</span> <span class="o">=</span> <span class="s1">'This is my first post'</span>
+
+<span class="c1"># example of update:</span>
+<span class="n">post</span><span class="p">.</span><span class="nf">title</span> <span class="o">=</span> <span class="s1">'First Post'</span>
+</code></pre></div></div>
+
+<p>The functional-style <code>MicroBlogPost</code> class above requires more boilerplate than the other one, but there are gems that help to get rid of that.
+For an overview of these gems, check out the previous article: <a href="/blog/a-review-of-immutability-in-ruby/">A Review Of Immutability In Ruby</a>.</p>
+
+<h2>Performance Problems</h2>
+
+<p>Probably the most commonly cited problem of immutability is performance.
+Non-destructive updates often require a lot of duplication.
+Duplication takes time to run, consumes extra memory, and makes more objects for the garbage collector to clean up.
+In theory, this means your app will have worse performance than its mutable counterpart.</p>
+
+<p>In practise, however, performance is rarely an issue.
+Typically you’re only working with small data sets, like an array of 100 immutable objects.
+On this scale, the performance differences are practically imperceptible.
+If your app has very strict performance requirements, it’s probably not going to be written in Ruby in the first place.</p>
+
+<p>Performance problems can become noticeable with large data sets.
+Repeatedly duplicating an array with millions of elements will be slow, and create memory pressure.
+In these situations, you have a few options:</p>
+
+<ul>
+  <li>
+    <p>Use <a href="http://patshaughnessy.net/2013/4/3/ruby-2-0-works-hard-so-you-can-be-lazy">lazy enumerators</a> to avoid some of the duplication.
+Usually, if you chained three calls to <code>map</code> on an array, it would create three new arrays.
+With <code>Enumerator::Lazy</code>, only the final result array would be created.</p>
+  </li>
+  <li>
+    <p>Use a streaming API design.
+Here is a recipe for terrible performance: read a huge file into memory, non-destructively update each line, and write the results out to a new file.
+Instead, consider a streaming API that reads, updates, and writes each line, one at a time.
+This will alleviate the performance problems caused by memory pressure, and the update step inbetween reading and writing can still be written in a functional style.</p>
+  </li>
+  <li>
+    <p>Use <a href="https://www.youtube.com/watch?v=T0yzrZL1py0">persistent data structures</a>.
+Persistent data structures are immutable collections, like arrays and hash maps, that are specifically designed to have good performance for non-destructive updates.
+They reduce duplication by sharing state, under the hood.
+In Ruby, you can get these from the <a href="https://github.com/hamstergem/hamster">hamster gem</a>.</p>
+  </li>
+  <li>
+    <p>Just use mutable data.
+Performance can be a perfectly valid reason to use mutable data.
+This is fairly rare though, so fight the urge to optimise prematurely.</p>
+  </li>
+</ul>
+
+<h2>Performance Benefits</h2>
+
+<p>Perhaps counterintuitively, immutability can actually lead to <em>better</em> performance.</p>
+
+<p>Mutability has its own source of duplication: <a href="http://programmers.stackexchange.com/questions/314295/coding-patterns-defensive-copying">defensive copying</a>.
+Defensive copying has all the performance problems of non-destructive updates, except it’s harder to predict when it will happen.
+Defensive copying is not necessary for immutable objects.</p>
+
+<p>Concurrent access to mutable data usually requires some sort of coordination, such as a mutex or a semaphore.
+This can cause performance problems relating to locking, which immutable data does not suffer from.
+This isn’t much of a consideration for <abbr title="Matz Ruby Interpreter, a.k.a CRuby">MRI</abbr> because it lacks proper concurrency, but it may be a consideration for JRuby.</p>
+
+<p>Last but not least, I believe that writing code with immutability in mind results in simpler code.
+Simpler code usually means less code, and less code usually means faster code.
+This a personal opinion of mine, and I know that a lot of people will disagree with me, but I’m also not the only person to think this way.
+For a real-world example of this, have a look at the consistently good performance of <a href="http://rom-rb.org/">ROM</a> and the <a href="http://dry-rb.org/">dry-rb</a> gems.</p>
+
+<h2>Where Immutability Is Inappropriate</h2>
+
+<p>Avoiding mutability is a good default, but it’s not appropriate in all situations.</p>
+
+<p>We’ve already covered performance.
+There are some situations where immutability would cause an unacceptable loss of performance.</p>
+
+<p>Sometimes an implementation can be made simpler by using a little bit of mutable state.
+I’ve found that writing parsers is a good example of this.
+It’s entirely possible to write parsers that avoid mutability, but in my experience it’s quite a lot simpler to write parsers that consume their input as they run.
+Consuming input usually means reading from an IO stream or popping tokens off of an array, both of which are mutations.</p>
+
+<p>Another situation I’ve found is writing DSLs in Ruby.
+DSLs are typically a set of statements, where each statement causes some kind of mutation.
+In the Rails routing DSL, for example, every time you use <code>get</code>, <code>post</code> or <code>resources</code>, new route objects are being created and added to the set of all routes.
+In situations like these, where a data structure is being built one step at a time, it might be simpler to implement this with mutation.
+After the data structure has been built, however, you can start treating it as immutable again.
+Rails routes basically work like this – you build up your routes at boot time, and they remain constant after that.
+Think of it like a complicated constructor function.</p>
+
+<p>One decent way to compare implementations is by the amount of code.
+If the functionality is equivalent, the implementation with less code is usually better.
+If you can get a substantial code reduction by using mutable data, then that is a valid reason to do so.
+Evaluating implementations is way more complicated than just looking at the amount of code in each, but it is a good rule of thumb.</p>
+
+<h2>Conclusion: It’s All About Discipline</h2>
+
+<p>Ruby is an extremely flexible language, and that is a double-edged sword.
+You can use it to write a dream codebase or a maintainability nightmare.
+<a href="https://m.signalvnoise.com/provide-sharp-knives-cc0a22bf7934">Ruby is a sharp tool</a>, and it is up to you, the developer, to use it responsibly.</p>
+
+<p>The resulting codebase that you get largely depends upon discipline: the rules that you choose to consistently apply to your code.
+I like to say that Ruby’s motto is “you can, but don’t.”</p>
+
+<p>Avoiding mutability by default is, in my opinion, a rule worth applying.</p>
+
+<p class="block-image"><img src="/images/posts/ruby-pigeon/ruby-you-can-but-dont.png" alt="Ruby: you can, but don't">
+The Ruby Logo is copyright <a href="https://www.ruby-lang.org/en/about/logo/">Yukihiro Matsumoto</a>.
+Licensed under <a href="https://creativecommons.org/licenses/by-sa/2.5/">CC BY-SA 2.5</a></p>
+
+</div>
+
+  <footer>
+    <p class="original-publication tw-mt-12 tw-text-sm tw-italic tw-text-gray-500">This article was originally published on Ruby Pigeon in 2016.</p>
+
+    <div class="tw-rounded-3xl tw-bg-pink-100 tw-p-8 tw-my-16 tw-text-center tw-bg-opacity-50">
+      <p class="tw-text-2xl tw-uppercase tw-text-pink-900 tw-font-black tw-mb-4">Enjoy this?</p>
+
+      <p class="tw-flex tw-flex-col sm:tw-flex-row tw-justify-center tw-item-center sm:tw-items-baseline">
+        <a href="/feed/" class="tw-flex-1 tw-bg-pink-500 tw-py-3 tw-px-4 tw-rounded-lg tw-text-pink-100 tw-ring-2 tw-ring-pink-300 tw-max-w-52 hover:tw-text-white">Subscribe via RSS</a>
+      </p>
+
+      <p class="tw-text-center tw-mt-4 tw-mb-0 tw-text-pink-900">
+        <em>Found a mistake?</em> Pull requests are welcome on
+        <a href="https://github.com/tomdalling/tomdalling.com">GitHub</a>.
+      </p>
+</div>
+
+    
+
+
+    
+
+  </footer>
+</article>
+</main>
+
+      <aside class="tw-px-4 tw-text-center lg:tw-text-left lg:tw-w-1/3 tw-flex-none">
+
+        <div class="tw-text-lg tw-font-title tw-mb-1">Subscribe</div>
+        <ul class="tw-space-y-2">
+          <li>
+            <a href="/blog/feed/">
+              <i class="fa fa-rss"></i> RSS
+            </a>
+          </li>
+        </ul>
+
+        <div class="tw-text-lg tw-font-title tw-mb-1 tw-mt-6">Recent Posts</div>
+        <ul class="recent-posts tw-space-y-2">
+          <li><a href="/blog/goblin-dot-business/">Goblin Dot Business</a></li>
+<li><a href="/blog/i-need-to-give-you-constructive-feedback/">I Need To Give You Constructive Feedback</a></li>
+<li><a href="/blog/adventures-in-slop-can-an-ai-agent-generate-traffic/">Adventures In Slop: Can An AI Agent Generate Web Traffic?</a></li>
+<li><a href="/blog/people-third-leadership/">People Third Leadership</a></li>
+<li><a href="/blog/subclinical_bullying_and_grace/">Subclinical Bullying And Grace</a></li>
+        </ul>
+
+        <div class="tw-text-lg tw-font-title tw-mb-1 tw-mt-6">Tags</div>
+        <ul class="tag-archives tw-space-y-2">
+          <li>
+            <a href="/blog/tagged/ai/" class="tag">AI</a>
+            (<span class="post-count">2</span>
+            <a class="feed" href="/blog/tagged/ai/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/bleet/" class="tag">Bleet</a>
+            (<span class="post-count">9</span>
+            <a class="feed" href="/blog/tagged/bleet/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/cocoa/" class="tag">Cocoa</a>
+            (<span class="post-count">5</span>
+            <a class="feed" href="/blog/tagged/cocoa/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/coding-styleconventions/" class="tag">Coding Style/Conventions</a>
+            (<span class="post-count">3</span>
+            <a class="feed" href="/blog/tagged/coding-styleconventions/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/coding-tips/" class="tag">Coding Tips</a>
+            (<span class="post-count">4</span>
+            <a class="feed" href="/blog/tagged/coding-tips/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/management/" class="tag">Management</a>
+            (<span class="post-count">5</span>
+            <a class="feed" href="/blog/tagged/management/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/mentoring/" class="tag">Mentoring Notes</a>
+            (<span class="post-count">6</span>
+            <a class="feed" href="/blog/tagged/mentoring/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/random-stuff/" class="tag">Miscellaneous</a>
+            (<span class="post-count">6</span>
+            <a class="feed" href="/blog/tagged/random-stuff/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/modern-opengl/" class="tag">Modern OpenGL Series</a>
+            (<span class="post-count">10</span>
+            <a class="feed" href="/blog/tagged/modern-opengl/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/ruby/" class="tag">Ruby</a>
+            (<span class="post-count">34</span>
+            <a class="feed" href="/blog/tagged/ruby/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/ruby-pigeon/" class="tag">Ruby Pigeon</a>
+            (<span class="post-count">32</span>
+            <a class="feed" href="/blog/tagged/ruby-pigeon/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/software-design/" class="tag">Software Design</a>
+            (<span class="post-count">12</span>
+            <a class="feed" href="/blog/tagged/software-design/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/software-processes/" class="tag">Software Processes</a>
+            (<span class="post-count">13</span>
+            <a class="feed" href="/blog/tagged/software-processes/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/testing/" class="tag">Testing</a>
+            (<span class="post-count">12</span>
+            <a class="feed" href="/blog/tagged/testing/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/web/" class="tag">Web</a>
+            (<span class="post-count">1</span>
+            <a class="feed" href="/blog/tagged/web/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+        </ul>
+
+        <div class="tw-text-lg tw-font-title tw-mb-1 tw-mt-6">Archives</div>
+        <ul class="archives tw-space-y-2">
+          <li>
+            <a href="/blog/2026/" class="year">2026</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2025/" class="year">2025</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2024/" class="year">2024</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2023/" class="year">2023</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2022/" class="year">2022</a>
+            (<span class="post-count">1</span>)
+          </li>
+<li>
+            <a href="/blog/2021/" class="year">2021</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2020/" class="year">2020</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2019/" class="year">2019</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2018/" class="year">2018</a>
+            (<span class="post-count">3</span>)
+          </li>
+<li>
+            <a href="/blog/2017/" class="year">2017</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2016/" class="year">2016</a>
+            (<span class="post-count">20</span>)
+          </li>
+<li>
+            <a href="/blog/2015/" class="year">2015</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2014/" class="year">2014</a>
+            (<span class="post-count">3</span>)
+          </li>
+<li>
+            <a href="/blog/2013/" class="year">2013</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2012/" class="year">2012</a>
+            (<span class="post-count">10</span>)
+          </li>
+<li>
+            <a href="/blog/2011/" class="year">2011</a>
+            (<span class="post-count">1</span>)
+          </li>
+<li>
+            <a href="/blog/2010/" class="year">2010</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2009/" class="year">2009</a>
+            (<span class="post-count">9</span>)
+          </li>
+        </ul>
+
+      </aside>
+
+    </div>
+
+    <footer class="page-footer">
+      <p>© 2009 – <span class="current-year">2026</span> Tom Dalling</p>
+
+      <p class="social">
+        <a href="https://github.com/tomdalling">
+          <i class="fa fa-lg fa-github"></i>
+        </a>
+        <a href="https://stackoverflow.com/users/108105/tom-dalling">
+          <i class="fa fa-lg fa-stack-overflow"></i>
+        </a>
+        <a href="mailto:tom%20at%20tomdalling%20com">
+          <i class="fa fa-lg fa-envelope"></i>
+        </a>
+      </p>
+    </footer>
+
+    <script src="/bundles/all.js"></script>
+    <script type="text/x-mathjax-config">
+      MathJax.Hub.Config({
+        tex2jax: {
+          inlineMath: [['$$','$$']],
+          displayMath: [['[blockmath]', '[/blockmath]']]
+        }
+      });
+    </script>
+    <script type="text/javascript" async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.7/MathJax.js?config=TeX-AMS-MML_HTMLorMML"></script>
+    <script>!function(d,s,id){var js,fjs=d.getElementsByTagName(s)[0],p=/^http:/.test(d.location)?'http':'https';if(!d.getElementById(id)){js=d.createElement(s);js.id=id;js.src=p+'://platform.twitter.com/widgets.js';fjs.parentNode.insertBefore(js,fjs);}}(document, 'script', 'twitter-wjs');</script>
+
+  </body>
+</html>

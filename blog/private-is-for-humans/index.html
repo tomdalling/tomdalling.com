@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-7X96B4HGF4"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-7X96B4HGF4');
+    </script>
+
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Private Is For Humans — Tom Dalling</title>
+    <link rel="stylesheet" href="/style.css">
+    <link href="//maxcdn.bootstrapcdn.com/font-awesome/4.1.0/css/font-awesome.min.css" rel="stylesheet">
+
+    <link rel="preconnect" href="https://fonts.gstatic.com">
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather+Sans:wght@700&amp;family=Merriweather:ital,wght@0,400;0,700;1,400;1,700&amp;family=Montserrat:ital,wght@0,400;0,700;1,400&amp;display=swap" rel="stylesheet">
+
+    <meta name="twitter:site" content="@tom_dalling">
+    <meta name="twitter:creator" content="@tom_dalling">
+    <link rel="alternate" type="application/rss+xml" title="Tom Dalling" href="https://www.tomdalling.com/blog/feed/">
+  <link rel="canonical" href="https://www.tomdalling.com/blog/private-is-for-humans/">
+<meta property="og:title" content="Private Is For Humans">
+<meta property="og:url" content="https://www.tomdalling.com/blog/private-is-for-humans/">
+<meta property="og:image" content="https://www.tomdalling.com/images/posts/ruby-pigeon/private-property.jpg">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+
+  <body>
+
+    <header class="tw-mb-6 tw-py-2 tw-bg-gray-100 tw-border-b tw-border-gray-200 tw-font-title">
+      <nav class="tw-container tw-mx-auto tw-max-w-screen-xl tw-space-x-8 tw-px-4">
+        <a href="/" class="tw-text-xl tw-text-black">Tom Dalling</a>
+        <a href="/blog/" class="tw-text-black">Blog</a>
+        <a href="/projects/" class="tw-text-black">Projects</a>
+      </nav>
+    </header>
+
+    <div class="tw-container tw-mx-auto tw-flex tw-flex-col lg:tw-flex-row">
+
+      <main class="tw-flex-1 tw-min-w-0 tw-px-4"><article class="post post-single">
+
+  <header>
+    <h1><a href="/blog/private-is-for-humans/">Private Is For Humans</a></h1>
+    <small class="meta">
+      <span class="post-date">28 Dec, 2020</span>
+      
+      —
+      Tags: <a class="tag" href="/blog/tagged/ruby-pigeon/">Ruby Pigeon</a>, <a class="tag" href="/blog/tagged/ruby/">Ruby</a>
+      —
+      Suggest changes <a class="post-github" href="https://github.com/tomdalling/tomdalling.com/tree/main/input/posts/2020-12-28_private-is-for-humans.md">on GitHub</a>
+    </small>
+    <div class="main-image">
+      <img src="/images/posts/ruby-pigeon/private-property.jpg" class="img-responsive">
+      
+    </div>
+  </header>
+
+  <div class="post-content body-text">
+<p>A friend told me a tale about a technical job interview from years
+ago. The feedback he received from the interviewer was that he had
+used <code>private</code> incorrectly. The code was something like this:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">class</span> <span class="nc">FizzBuzz</span>
+  <span class="k">def</span> <span class="nf">generate</span>
+    <span class="c1"># ...</span>
+  <span class="k">end</span>
+
+  <span class="kp">private</span>
+
+    <span class="no">FIZZ</span> <span class="o">=</span> <span class="mi">3</span>
+    <span class="no">BUZZ</span> <span class="o">=</span> <span class="mi">5</span>
+
+    <span class="c1"># ...</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p class="aside">Constants can be made private using <code>private_constant</code>.</p>
+
+<p>The interviewer had correctly identified that the <code>FIZZ</code> and <code>BUZZ</code>
+constants were still publicly accessible. In Ruby, <code>private</code> does not
+affect constants.</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1"># constants are accessible from outside the class</span>
+<span class="no">FizzBuzz</span><span class="o">::</span><span class="no">FIZZ</span> <span class="c1">#=&gt; 3</span>
+</code></pre></div></div>
+
+<p class="aside">Class methods are also not affected by <code>private</code>, but can be made
+private using <code>private_class_method</code> or <code>class &lt;&lt; self</code> syntax.</p>
+
+<p>Even so, this usage of <code>private</code> is not “incorrect”. What the
+interviewer failed to identify is that <em><code>private</code> is for humans</em>.
+Let’s look at why, on today’s episode of <em>This Ain’t It, Chief</em>.</p>
+
+<!--more-->
+
+<h2>The Purpose Of <code>private</code>
+</h2>
+
+<p>Let’s start by looking at <a href="https://www.tomdalling.com/blog/software-design/what-is-the-purpose-of-private/">the purpose of <code>private</code></a>.</p>
+
+<p>In a nutshell, the purpose of <code>private</code> is to communicate stability
+and safety. It discourages developers from using certain bits of code
+that are likely to have breaking changes in the future — or perhaps
+that have nasty, non-obvious side effects. This helps to prevent bugs
+and facilitates refactoring.</p>
+
+<p class="aside">Private methods can be accessed with <code>#send</code> and <code>#instance_exec</code>.
+Private constants can be accessed with <code>#const_get</code>.</p>
+
+<p>I say it “discourages” instead of “prevents”, because Ruby can not
+guarantee that private things are not accessed from outside of the
+class. On the contrary, Ruby provides built-in metaprogramming
+functionality that makes it <em>trivial</em> to access private things. In
+Ruby, <code>private</code> is more about communication than enforcement<sup id="fnref:1"><a href="#fn:1" class="footnote" rel="footnote" role="doc-noteref">1</a></sup>.</p>
+
+<h2>How <code>private</code> Achieves Its Purpose</h2>
+
+<p>While writing code, <code>private</code> communicates information to the
+developer in two ways.</p>
+
+<p class="aside"><code>private</code> communicates information programmatically too, via Ruby’s
+metaprogramming functionality, but this is a comparatively rare use
+case.</p>
+
+<p>Firstly, it acts as a label. Developers can see whether something is
+private while reading code or documentation. It is a written warning.</p>
+
+<p>Secondly, it causes errors to be raised when private methods/constants
+are accessed from outside the class. Developers can use these errors
+as feedback instead of reading code or documentation, while in a REPL
+(like IRB, Pry, or Byebug), or while writing tests in a TDD-like
+workflow.</p>
+
+<h2>Is It Wrong To Put Constants Under <code>private</code>?</h2>
+
+<p>With all that in mind, is it wrong to put constants under <code>private</code>,
+despite the fact that they will not raise errors when accessed?</p>
+
+<p>I think that this use of <code>private</code> has achieved its intended purpose.
+It communicates to developers that the constant should not be relied
+upon, regardless of whether it raises an error when accessed.</p>
+
+<p>To say that it is wrong implies that the only benefit of <code>private</code> is
+<em>enforcement</em> not <em>communication</em> — that it’s pointless unless it
+raises an error. That’s not the case. And since the errors are trivial
+to bypass, if enforcement is high on your list of priorities then
+you’re probably using the wrong programming language.</p>
+
+<p>It <em>is</em> possible for a developer to use one of these pseudo-private
+constants accidentally. If they guess the constant name without
+reading the file it comes from, and everything works during testing,
+then they might be unaware that the constant was intended to
+be private. But looking at it pragmatically, this scenario is
+more or less imaginary. Developers don’t write code that way. If I
+asked a bunch of Rubyists whether they are concerned about the quality
+of their codebase being negatively affected by the accidental use of
+constants which were intended to be private, I’m guessing the most
+common answer would be “… what?”.</p>
+
+<p>So no, it is not incorrect to place constants underneath <code>private</code>.
+It’s <em>good enough</em> for most purposes. And because the theoretical
+negative consequences don’t happen in practice, to insist otherwise is
+pedantry. Private is for humans, not for computers.</p>
+
+<hr>
+
+<h4>Footnotes</h4>
+
+<div class="footnotes" role="doc-endnotes">
+  <ol>
+    <li id="fn:1">
+
+      <p>Some people are even of the opinion that public methods should be
+considered to be private in certain circumstances.</p>
+
+      <p>In <em>Practical Object-Oriented Design in Ruby</em>, Sandi Metz says:</p>
+
+      <blockquote>
+        <p>If the illusion of control is a comfort, feel free to use the
+keywords. However, many perfectly competent Ruby programmers
+omit them and instead use comments or a special method naming
+convention (Ruby on Rails, for example, adds a leading ‘_’ to
+private methods) to indicate the public and private parts of
+interfaces. These strategies are perfectly acceptable and
+sometimes even preferable. They supply information about method
+stability without imposing visibility restrictions.</p>
+      </blockquote>
+
+      <p><a href="https://tom.preston-werner.com/2010/05/11/tomdoc-reasonable-ruby-documentation.html">TomDoc</a>
+is another example of this:</p>
+
+      <blockquote>
+        <p>Instead of assuming that all classes and methods are intended
+for public consumption, TomDoc makes the Public API opt-in. To
+denote that something is public, all you have to do is preface
+the main description with “Public:”. By forcing you to
+explicitly state that a class or method is intended for public
+consumption, a deliberate and thoughtful Public API is
+automatically constructed that can inform disciplined version
+changes according to the tenets of Semantic Versioning.</p>
+      </blockquote>
+      <p><a href="#fnref:1" class="reversefootnote" role="doc-backlink">↩</a></p>
+    </li>
+  </ol>
+</div>
+</div>
+
+  <footer>
+    <p class="original-publication tw-mt-12 tw-text-sm tw-italic tw-text-gray-500">This article was originally published on Ruby Pigeon in 2020.</p>
+
+    <div class="tw-rounded-3xl tw-bg-pink-100 tw-p-8 tw-my-16 tw-text-center tw-bg-opacity-50">
+      <p class="tw-text-2xl tw-uppercase tw-text-pink-900 tw-font-black tw-mb-4">Enjoy this?</p>
+
+      <p class="tw-flex tw-flex-col sm:tw-flex-row tw-justify-center tw-item-center sm:tw-items-baseline">
+        <a href="/feed/" class="tw-flex-1 tw-bg-pink-500 tw-py-3 tw-px-4 tw-rounded-lg tw-text-pink-100 tw-ring-2 tw-ring-pink-300 tw-max-w-52 hover:tw-text-white">Subscribe via RSS</a>
+      </p>
+
+      <p class="tw-text-center tw-mt-4 tw-mb-0 tw-text-pink-900">
+        <em>Found a mistake?</em> Pull requests are welcome on
+        <a href="https://github.com/tomdalling/tomdalling.com">GitHub</a>.
+      </p>
+</div>
+
+    
+
+
+    
+
+  </footer>
+</article>
+</main>
+
+      <aside class="tw-px-4 tw-text-center lg:tw-text-left lg:tw-w-1/3 tw-flex-none">
+
+        <div class="tw-text-lg tw-font-title tw-mb-1">Subscribe</div>
+        <ul class="tw-space-y-2">
+          <li>
+            <a href="/blog/feed/">
+              <i class="fa fa-rss"></i> RSS
+            </a>
+          </li>
+        </ul>
+
+        <div class="tw-text-lg tw-font-title tw-mb-1 tw-mt-6">Recent Posts</div>
+        <ul class="recent-posts tw-space-y-2">
+          <li><a href="/blog/goblin-dot-business/">Goblin Dot Business</a></li>
+<li><a href="/blog/i-need-to-give-you-constructive-feedback/">I Need To Give You Constructive Feedback</a></li>
+<li><a href="/blog/adventures-in-slop-can-an-ai-agent-generate-traffic/">Adventures In Slop: Can An AI Agent Generate Web Traffic?</a></li>
+<li><a href="/blog/people-third-leadership/">People Third Leadership</a></li>
+<li><a href="/blog/subclinical_bullying_and_grace/">Subclinical Bullying And Grace</a></li>
+        </ul>
+
+        <div class="tw-text-lg tw-font-title tw-mb-1 tw-mt-6">Tags</div>
+        <ul class="tag-archives tw-space-y-2">
+          <li>
+            <a href="/blog/tagged/ai/" class="tag">AI</a>
+            (<span class="post-count">2</span>
+            <a class="feed" href="/blog/tagged/ai/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/bleet/" class="tag">Bleet</a>
+            (<span class="post-count">9</span>
+            <a class="feed" href="/blog/tagged/bleet/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/cocoa/" class="tag">Cocoa</a>
+            (<span class="post-count">5</span>
+            <a class="feed" href="/blog/tagged/cocoa/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/coding-styleconventions/" class="tag">Coding Style/Conventions</a>
+            (<span class="post-count">3</span>
+            <a class="feed" href="/blog/tagged/coding-styleconventions/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/coding-tips/" class="tag">Coding Tips</a>
+            (<span class="post-count">4</span>
+            <a class="feed" href="/blog/tagged/coding-tips/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/management/" class="tag">Management</a>
+            (<span class="post-count">5</span>
+            <a class="feed" href="/blog/tagged/management/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/mentoring/" class="tag">Mentoring Notes</a>
+            (<span class="post-count">6</span>
+            <a class="feed" href="/blog/tagged/mentoring/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/random-stuff/" class="tag">Miscellaneous</a>
+            (<span class="post-count">6</span>
+            <a class="feed" href="/blog/tagged/random-stuff/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/modern-opengl/" class="tag">Modern OpenGL Series</a>
+            (<span class="post-count">10</span>
+            <a class="feed" href="/blog/tagged/modern-opengl/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/ruby/" class="tag">Ruby</a>
+            (<span class="post-count">34</span>
+            <a class="feed" href="/blog/tagged/ruby/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/ruby-pigeon/" class="tag">Ruby Pigeon</a>
+            (<span class="post-count">32</span>
+            <a class="feed" href="/blog/tagged/ruby-pigeon/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/software-design/" class="tag">Software Design</a>
+            (<span class="post-count">12</span>
+            <a class="feed" href="/blog/tagged/software-design/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/software-processes/" class="tag">Software Processes</a>
+            (<span class="post-count">13</span>
+            <a class="feed" href="/blog/tagged/software-processes/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/testing/" class="tag">Testing</a>
+            (<span class="post-count">12</span>
+            <a class="feed" href="/blog/tagged/testing/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/web/" class="tag">Web</a>
+            (<span class="post-count">1</span>
+            <a class="feed" href="/blog/tagged/web/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+        </ul>
+
+        <div class="tw-text-lg tw-font-title tw-mb-1 tw-mt-6">Archives</div>
+        <ul class="archives tw-space-y-2">
+          <li>
+            <a href="/blog/2026/" class="year">2026</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2025/" class="year">2025</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2024/" class="year">2024</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2023/" class="year">2023</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2022/" class="year">2022</a>
+            (<span class="post-count">1</span>)
+          </li>
+<li>
+            <a href="/blog/2021/" class="year">2021</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2020/" class="year">2020</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2019/" class="year">2019</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2018/" class="year">2018</a>
+            (<span class="post-count">3</span>)
+          </li>
+<li>
+            <a href="/blog/2017/" class="year">2017</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2016/" class="year">2016</a>
+            (<span class="post-count">20</span>)
+          </li>
+<li>
+            <a href="/blog/2015/" class="year">2015</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2014/" class="year">2014</a>
+            (<span class="post-count">3</span>)
+          </li>
+<li>
+            <a href="/blog/2013/" class="year">2013</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2012/" class="year">2012</a>
+            (<span class="post-count">10</span>)
+          </li>
+<li>
+            <a href="/blog/2011/" class="year">2011</a>
+            (<span class="post-count">1</span>)
+          </li>
+<li>
+            <a href="/blog/2010/" class="year">2010</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2009/" class="year">2009</a>
+            (<span class="post-count">9</span>)
+          </li>
+        </ul>
+
+      </aside>
+
+    </div>
+
+    <footer class="page-footer">
+      <p>© 2009 – <span class="current-year">2026</span> Tom Dalling</p>
+
+      <p class="social">
+        <a href="https://github.com/tomdalling">
+          <i class="fa fa-lg fa-github"></i>
+        </a>
+        <a href="https://stackoverflow.com/users/108105/tom-dalling">
+          <i class="fa fa-lg fa-stack-overflow"></i>
+        </a>
+        <a href="mailto:tom%20at%20tomdalling%20com">
+          <i class="fa fa-lg fa-envelope"></i>
+        </a>
+      </p>
+    </footer>
+
+    <script src="/bundles/all.js"></script>
+    <script type="text/x-mathjax-config">
+      MathJax.Hub.Config({
+        tex2jax: {
+          inlineMath: [['$$','$$']],
+          displayMath: [['[blockmath]', '[/blockmath]']]
+        }
+      });
+    </script>
+    <script type="text/javascript" async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.7/MathJax.js?config=TeX-AMS-MML_HTMLorMML"></script>
+    <script>!function(d,s,id){var js,fjs=d.getElementsByTagName(s)[0],p=/^http:/.test(d.location)?'http':'https';if(!d.getElementById(id)){js=d.createElement(s);js.id=id;js.src=p+'://platform.twitter.com/widgets.js';fjs.parentNode.insertBefore(js,fjs);}}(document, 'script', 'twitter-wjs');</script>
+
+  </body>
+</html>

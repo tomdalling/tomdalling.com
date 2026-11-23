@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-7X96B4HGF4"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-7X96B4HGF4');
+    </script>
+
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Dependency Injection Containers vs Hard-coded Constants — Tom Dalling</title>
+    <link rel="stylesheet" href="/style.css">
+    <link href="//maxcdn.bootstrapcdn.com/font-awesome/4.1.0/css/font-awesome.min.css" rel="stylesheet">
+
+    <link rel="preconnect" href="https://fonts.gstatic.com">
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather+Sans:wght@700&amp;family=Merriweather:ital,wght@0,400;0,700;1,400;1,700&amp;family=Montserrat:ital,wght@0,400;0,700;1,400&amp;display=swap" rel="stylesheet">
+
+    <meta name="twitter:site" content="@tom_dalling">
+    <meta name="twitter:creator" content="@tom_dalling">
+    <link rel="alternate" type="application/rss+xml" title="Tom Dalling" href="https://www.tomdalling.com/blog/feed/">
+  <link rel="canonical" href="https://www.tomdalling.com/blog/dependency_injection_containers_vs_hardcoded_constants/">
+<meta property="og:title" content="Dependency Injection Containers vs Hard-coded Constants">
+<meta property="og:url" content="https://www.tomdalling.com/blog/dependency_injection_containers_vs_hardcoded_constants/">
+<meta name="twitter:card" content="summary">
+</head>
+
+  <body>
+
+    <header class="tw-mb-6 tw-py-2 tw-bg-gray-100 tw-border-b tw-border-gray-200 tw-font-title">
+      <nav class="tw-container tw-mx-auto tw-max-w-screen-xl tw-space-x-8 tw-px-4">
+        <a href="/" class="tw-text-xl tw-text-black">Tom Dalling</a>
+        <a href="/blog/" class="tw-text-black">Blog</a>
+        <a href="/projects/" class="tw-text-black">Projects</a>
+      </nav>
+    </header>
+
+    <div class="tw-container tw-mx-auto tw-flex tw-flex-col lg:tw-flex-row">
+
+      <main class="tw-flex-1 tw-min-w-0 tw-px-4"><article class="post post-single">
+
+  <header>
+    <h1><a href="/blog/dependency_injection_containers_vs_hardcoded_constants/">Dependency Injection Containers vs Hard-coded Constants</a></h1>
+    <small class="meta">
+      <span class="post-date">09 Aug, 2018</span>
+      
+      —
+      Tags: <a class="tag" href="/blog/tagged/ruby-pigeon/">Ruby Pigeon</a>, <a class="tag" href="/blog/tagged/ruby/">Ruby</a>
+      —
+      Suggest changes <a class="post-github" href="https://github.com/tomdalling/tomdalling.com/tree/main/input/posts/2018-08-09_dependency_injection_containers_vs_hardcoded_constants.md">on GitHub</a>
+    </small>
+    
+  </header>
+
+  <div class="post-content body-text">
+<p>Dependency injection (DI) is a somewhat contentious topic in the Ruby community.
+Some argue that DI containers are unnecessary complexity cargo-culted from Java.
+Some argue that DI is the path to cleaner, simpler, more-testable code.</p>
+
+<p>In this article, I want to compare and contrast two approaches:
+hard-coded constants versus using a DI container.
+The difference might not be as big as you think!</p>
+
+<p>Let’s start with a quick explanation of DI, and DI containers.</p>
+
+<!--more-->
+
+<h2>What Is A Dependency?</h2>
+
+<p>A dependency is some external object that is relied upon.
+Take this module, for example:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">module</span> <span class="nn">RegisterUser</span>
+  <span class="k">def</span> <span class="nc">self</span><span class="o">.</span><span class="nf">call</span><span class="p">(</span><span class="n">params</span><span class="p">)</span>
+    <span class="k">if</span> <span class="no">UserValidator</span><span class="p">.</span><span class="nf">validate</span><span class="p">(</span><span class="n">params</span><span class="p">)</span>
+      <span class="no">UserRepository</span><span class="p">.</span><span class="nf">save</span><span class="p">(</span><span class="n">params</span><span class="p">)</span>
+    <span class="k">else</span>
+      <span class="kp">nil</span>
+    <span class="k">end</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p><code>UserValidator</code> and <code>UserRepository</code> are both dependencies of <code>RegisterUser</code>.</p>
+
+<h2>What Is Dependency Injection?</h2>
+
+<p>There are a few issues with the module above.</p>
+
+<ul>
+  <li>
+    <p>The dependencies are not replaceable.
+What if we want to reuse this code with a different validator or repository?</p>
+  </li>
+  <li>
+    <p>The code does not work by itself.
+What if we want to test it independently?
+What if we want to extract it into a separate gem, without its dependencies?</p>
+  </li>
+  <li>
+    <p>The dependencies aren’t explicitly declared.
+To identify the dependencies, the code must be read in its entirety.</p>
+  </li>
+</ul>
+
+<p>Here is the same code, rewritten as a class with DI:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">class</span> <span class="nc">RegisterUser</span>
+  <span class="nb">attr_reader</span> <span class="ss">:validator</span><span class="p">,</span> <span class="ss">:repo</span>
+
+  <span class="k">def</span> <span class="nf">initialize</span><span class="p">(</span><span class="n">validator</span><span class="p">:,</span> <span class="n">repo</span><span class="p">:)</span>
+    <span class="vi">@validator</span> <span class="o">=</span> <span class="n">validator</span>
+    <span class="vi">@repo</span> <span class="o">=</span> <span class="n">repo</span>
+  <span class="k">end</span>
+
+  <span class="k">def</span> <span class="nf">call</span><span class="p">(</span><span class="n">params</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">validator</span><span class="p">.</span><span class="nf">validate</span><span class="p">(</span><span class="n">params</span><span class="p">)</span>
+      <span class="n">repo</span><span class="p">.</span><span class="nf">save</span><span class="p">(</span><span class="n">params</span><span class="p">)</span>
+    <span class="k">else</span>
+      <span class="kp">nil</span>
+    <span class="k">end</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p class="aside">This is an example of <em>constructor injection</em>.
+There are other ways of injecting dependencies.</p>
+
+<p>The class is no longer directly coupled to its dependencies.
+The dependencies are passed in (injected) as arguments to <code>initialize</code>,
+and they are stored in instance variables.</p>
+
+<ul>
+  <li>
+    <p>Different dependencies can be passed in.</p>
+  </li>
+  <li>
+    <p>The class is independent.
+It can be tested in isolation, or extracted into a separate gem.</p>
+  </li>
+  <li>
+    <p>All dependencies are explicitly listed as arguments to <code>initialize</code>.</p>
+  </li>
+</ul>
+
+<h2>What Is A DI Container?</h2>
+
+<p>Now that <code>RegisterUser</code> is decoupled from its dependencies, how do we use it?</p>
+
+<p>One option is to instantiate an object manually, passing in all the required dependencies:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="no">RegisterUser</span><span class="p">.</span><span class="nf">new</span><span class="p">(</span>
+  <span class="ss">validator: </span><span class="no">UserValidator</span><span class="p">.</span><span class="nf">new</span><span class="p">,</span>
+  <span class="ss">repo: </span><span class="no">UserRepository</span><span class="p">.</span><span class="nf">new</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div></div>
+
+<p>Dependencies often have their own dependencies, however,
+and the dependencies of the dependences can have their own dependencies too.
+This can quickly become a chore to write.</p>
+
+<p>What would be nice is a kind of factory that creates an instance for us.
+We’d like to say to this factory:</p>
+
+<blockquote>
+  <p>Give me a RegisterUser object.
+You handle creating and injecting all of the dependencies.
+I don’t care about any of the details, just give me a working object I can use.</p>
+</blockquote>
+
+<p class="aside">In DI terminology, fetching an object from a container is called “resolving”.</p>
+
+<p>This is essentially what a DI container does.
+It encapsulates all of work involved in creating objects, and injecting their dependencies.
+We don’t have to think about <em>how</em> to create an object,
+we just ask for an object, and the container provides one.</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">register_user</span> <span class="o">=</span> <span class="n">container</span><span class="p">.</span><span class="nf">resolve</span><span class="p">(</span><span class="ss">:register_user</span><span class="p">)</span>
+</code></pre></div></div>
+
+<p>In order for the DI container to do its job, it needs to be configured.
+In Ruby, this usually involves “registering” blocks with the container.
+These blocks will be run to create the necessary objects, when they are requested from the container.</p>
+
+<p>To demonstrate what this could look like in code, let’s start by creating a container:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">container</span> <span class="o">=</span> <span class="no">Container</span><span class="p">.</span><span class="nf">new</span>
+</code></pre></div></div>
+
+<p>We can register the dependencies first, with blocks that create those objects:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">container</span><span class="p">.</span><span class="nf">register</span><span class="p">(</span><span class="ss">:user_validator</span><span class="p">)</span> <span class="k">do</span>
+  <span class="no">UserValidator</span><span class="p">.</span><span class="nf">new</span>
+<span class="k">end</span>
+
+<span class="n">container</span><span class="p">.</span><span class="nf">register</span><span class="p">(</span><span class="ss">:user_repository</span><span class="p">)</span> <span class="k">do</span>
+  <span class="no">UserRepository</span><span class="p">.</span><span class="nf">new</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p>Then we can register the <code>RegisterUser</code> object,
+taking its dependencies from the container instead of hard-coding them:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">container</span><span class="p">.</span><span class="nf">register</span><span class="p">(</span><span class="ss">:register_user</span><span class="p">)</span> <span class="k">do</span>
+  <span class="no">RegisterUser</span><span class="p">.</span><span class="nf">new</span><span class="p">(</span>
+    <span class="ss">validator: </span><span class="n">container</span><span class="p">.</span><span class="nf">resolve</span><span class="p">(</span><span class="ss">:user_validator</span><span class="p">),</span>
+    <span class="ss">repo: </span><span class="n">container</span><span class="p">.</span><span class="nf">resolve</span><span class="p">(</span><span class="ss">:user_repository</span><span class="p">),</span>
+  <span class="p">)</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p>This is just an example implementation of a DI container,
+but real implementations are used in much the same way.</p>
+
+<h2>Testing With Dependency Injection</h2>
+
+<p>If we want to test a dependency injected class in isolation, we can pass in mock dependencies:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">it</span> <span class="s2">"saves if validation passes"</span> <span class="k">do</span>
+  <span class="n">validator</span> <span class="o">=</span> <span class="n">double</span><span class="p">(</span><span class="ss">validate: </span><span class="kp">true</span><span class="p">)</span>
+  <span class="n">repo</span> <span class="o">=</span> <span class="n">spy</span>
+  <span class="n">register_user</span> <span class="o">=</span> <span class="no">RegisterUser</span><span class="p">.</span><span class="nf">new</span><span class="p">(</span><span class="ss">validator: </span><span class="n">validator</span><span class="p">,</span> <span class="ss">repo: </span><span class="n">repo</span><span class="p">)</span>
+
+  <span class="n">register_user</span><span class="p">.</span><span class="nf">call</span><span class="p">(</span><span class="ss">name: </span><span class="s1">'Tom'</span><span class="p">)</span>
+
+  <span class="n">expect</span><span class="p">(</span><span class="n">repo</span><span class="p">).</span><span class="nf">to</span> <span class="n">have_received</span><span class="p">(</span><span class="ss">:save</span><span class="p">).</span><span class="nf">with</span><span class="p">(</span><span class="ss">name: </span><span class="s1">'Tom'</span><span class="p">)</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p>If we want to integration test the class, some of the dependencies can be stubbed in the container.
+For example, if we want to use the real validator,
+but we don’t want to actually save to the database,
+then we could replace only the user repository.</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">it</span> <span class="s2">"saves if validation passes"</span> <span class="k">do</span>
+  <span class="n">repo</span> <span class="o">=</span> <span class="n">spy</span>
+  <span class="n">params</span> <span class="o">=</span> <span class="p">{</span> <span class="ss">email: </span><span class="s1">'legit.email@example.com'</span> <span class="p">}</span>
+
+  <span class="n">container</span><span class="p">.</span><span class="nf">while_stubbing</span><span class="p">(</span><span class="ss">user_repository: </span><span class="n">repo</span><span class="p">)</span> <span class="k">do</span>
+    <span class="n">register_user</span> <span class="o">=</span> <span class="n">container</span><span class="p">.</span><span class="nf">resolve</span><span class="p">(</span><span class="ss">:register_user</span><span class="p">)</span>
+    <span class="n">register_user</span><span class="p">.</span><span class="nf">call</span><span class="p">(</span><span class="n">params</span><span class="p">)</span>
+  <span class="k">end</span>
+
+  <span class="n">expect</span><span class="p">(</span><span class="n">repo</span><span class="p">).</span><span class="nf">to</span> <span class="n">have_received</span><span class="p">(</span><span class="ss">:save</span><span class="p">).</span><span class="nf">with</span><span class="p">(</span><span class="n">params</span><span class="p">)</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<h2>Hard-coded Constants</h2>
+
+<p>And now for something completely different,
+let’s look at hard-coded constants within Ruby’s global namespace,
+and how that compares to a DI container.</p>
+
+<p>We saw that things need to be registered with the DI container.
+That is, the DI container needs to be configured.
+That is somewhat similar to defining modules, creating constants within the global namespace.</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">module</span> <span class="nn">RegisterUser</span>
+  <span class="c1"># (implementation goes here)</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p>We saw that we can request/resolve an object from a DI container.
+That is somewhat similar to a constant lookup within the global namespace.
+This lookup happens just by using the name of the module.</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="no">RegisterUser</span>
+</code></pre></div></div>
+
+<p>We saw that DI containers can inject dependencies recursively —
+creating the dependencies, and the dependencies of the dependencies.
+All code has access to the global namespace,
+so hard-coded dependencies are able to hard-code their own dependencies,
+in a recursive fashion.</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">module</span> <span class="nn">RegisterUser</span>
+  <span class="k">def</span> <span class="nc">self</span><span class="o">.</span><span class="nf">call</span><span class="p">(</span><span class="n">params</span><span class="p">)</span>
+    <span class="k">if</span> <span class="no">UserValidator</span><span class="p">.</span><span class="nf">validate</span><span class="p">(</span><span class="n">params</span><span class="p">)</span>
+      <span class="no">UserRepository</span><span class="p">.</span><span class="nf">save</span><span class="p">(</span><span class="n">params</span><span class="p">)</span>
+    <span class="k">else</span>
+      <span class="kp">nil</span>
+    <span class="k">end</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p>We have arrived back at the original implementation, from the beginning of this article.</p>
+
+<h2>Testing With Hard-coded Constants</h2>
+
+<p>Replacing dependencies is easy with DI, but how can hard-coded dependencies be replaced?
+If we were writing C++ or Go, this would be basically impossible.
+Once the code is compiled an running, classes and modules can not be swapped out for different ones.</p>
+
+<p>But we are writing Ruby — a lovely, dynamic language.
+We can replace any constant within the global namespace using the stubbing functionality of RSpec Mocks.</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">it</span> <span class="s2">"saves if validation passes"</span> <span class="k">do</span>
+  <span class="n">repo</span> <span class="o">=</span> <span class="n">spy</span>
+  <span class="n">stub_const</span><span class="p">(</span><span class="s1">'UserValidator'</span><span class="p">,</span> <span class="n">double</span><span class="p">(</span><span class="ss">validate: </span><span class="kp">true</span><span class="p">))</span>
+  <span class="n">stub_const</span><span class="p">(</span><span class="s1">'UserRepository'</span><span class="p">,</span> <span class="n">repo</span><span class="p">)</span>
+
+  <span class="no">RegisterUser</span><span class="p">.</span><span class="nf">call</span><span class="p">(</span><span class="ss">name: </span><span class="s1">'Tom'</span><span class="p">)</span>
+
+  <span class="n">expect</span><span class="p">(</span><span class="n">repo</span><span class="p">).</span><span class="nf">to</span> <span class="n">have_received</span><span class="p">(</span><span class="ss">:save</span><span class="p">).</span><span class="nf">with</span><span class="p">(</span><span class="ss">name: </span><span class="s1">'Tom'</span><span class="p">)</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p>Even mocking out hard-coded dependencies looks somewhat similar to the DI equivalent.</p>
+
+<h2>Differences Between The Two</h2>
+
+<p>Having shown the similarities between DI containers and hard-coded constants,
+let’s look at the differences between the two approaches.</p>
+
+<ol>
+  <li>
+    <p>DI objects are more flexible and reusable.
+Hard-coded dependencies can be stubbed out during testing, but <em>only</em> during testing.
+It is not possible to change behaviour or reuse code by providing different dependencies, if they are hard-coded.</p>
+  </li>
+  <li>
+    <p>DI introduces additional code, concepts and complexity.
+DI prompts us to think about dependencies, constructor injection,
+resolving objects from a container, configuring the container by registering objects, and so on.
+These concepts are not native to Ruby, and need to be learnt by the developer.
+These extra concepts also lead to extra boilerplate code.</p>
+
+    <p>Hard-coded constants are a basic feature of the Ruby language.
+They hardly need any explanation, even to less-experienced developers.</p>
+  </li>
+  <li>
+    <p>During testing, mocking out dependencies in DI objects doesn’t require anything other than normal Ruby code.
+In contrast, stubbing out constants is dark magic.
+RSpec Mocks does a fanstastic job of hiding this magic, to make constant stubbing feel easy,
+but there is a lot going on under the hood.</p>
+  </li>
+  <li>
+    <p>DI objects have <em>explicit</em> dependencies, whereas hard-coded constants have <em>implicit</em> dependencies.
+To test an object in isolation, we need to replace all of its dependencies.
+This is easy with DI, because usually all of the dependencies are declared as arguments to <code>initialize</code>.
+To identify hard-coded dependencies we need to read <em>all</em> of the code,
+and metaprogramming can make this task quite difficult.</p>
+  </li>
+  <li>
+    <p>DI is about abstraction and indirection.
+It’s not obvious what the specific dependencies of a DI object will be.
+That is the point of DI: dependencies are treated as mere interfaces, abstractions,
+which could theoretically be implemented by any object.</p>
+
+    <p>Hard-coded constants are the opposite — they are concrete, and direct.
+We always know exactly what the dependency is.</p>
+  </li>
+  <li>
+    <p>DI leads to different designs, with less coupling.
+DI prompts us to think in terms of abstract dependencies while we’re writing code.
+It makes the coupling to those dependencies more obvious.
+This way of thinking about code leads to designs with less coupling —
+more classes, with fewer dependencies per class.</p>
+
+    <p>In contrast, hard-coded dependencies are easy to ignore.
+This often leads to classes growing larger over time, instead of being decomposed.
+When we have easy access to <em>everything</em> in the global namespace,
+we tend to introduce dependencies without much thought.
+This is a recipe for tightly-coupled spaghetti code, if the developer is not careful.</p>
+  </li>
+</ol>
+
+<h2>The Hybrid Approach</h2>
+
+<p>There is an approach that attempts to combine the benefits of DI and hard-coding, without the need for a container:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">class</span> <span class="nc">RegisterUser</span>
+  <span class="nb">attr_reader</span> <span class="ss">:validator</span><span class="p">,</span> <span class="ss">:repo</span>
+
+  <span class="k">def</span> <span class="nc">self</span><span class="o">.</span><span class="nf">build</span>
+    <span class="n">new</span><span class="p">(</span>
+      <span class="ss">validator: </span><span class="no">UserValidator</span><span class="p">.</span><span class="nf">new</span><span class="p">,</span>
+      <span class="ss">repo: </span><span class="no">UserRepository</span><span class="p">.</span><span class="nf">new</span><span class="p">,</span>
+    <span class="p">)</span>
+  <span class="k">end</span>
+
+  <span class="k">def</span> <span class="nf">initialize</span><span class="p">(</span><span class="n">validator</span><span class="p">:,</span> <span class="n">repo</span><span class="p">:)</span>
+    <span class="vi">@validator</span> <span class="o">=</span> <span class="n">validator</span>
+    <span class="vi">@repo</span> <span class="o">=</span> <span class="n">repo</span>
+  <span class="k">end</span>
+
+  <span class="k">def</span> <span class="nf">call</span><span class="p">(</span><span class="n">params</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">validator</span><span class="p">.</span><span class="nf">validate</span><span class="p">(</span><span class="n">params</span><span class="p">)</span>
+      <span class="n">repo</span><span class="p">.</span><span class="nf">save</span><span class="p">(</span><span class="n">params</span><span class="p">)</span>
+    <span class="k">else</span>
+      <span class="kp">nil</span>
+    <span class="k">end</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p>This class is exactly the same as the DI version, but it has one additional class method called <code>build</code>.
+Dependencies are still injected, and we can still call <code>RegisterUser.new</code> with any dependencies that we wish.
+However, if we want to create an object without thinking about its dependencies, in much the same way that we would use a container, then we can call <code>RegisterUser.build</code>.</p>
+
+<p>This approach retains most of the benefits of DI.</p>
+
+<ul>
+  <li>The class can still be tested in isolation.</li>
+  <li>The dependencies are still explicit — even <em>more</em> explicit than a pure DI approach.</li>
+  <li>The class is still <em>mostly</em> decoupled from its dependencies, although a little bit of coupling was introduced.</li>
+</ul>
+
+<p>The extra little bit of coupling can actually be helpful,
+because we can see what the concrete dependencies will (probably) be, by reading the <code>build</code> method.
+In a pure DI approach, this information does not exist in the class — we would have to read the container configuration.</p>
+
+<p>There is still some extra boilerplate, but no container is required.
+Each class is capable of providing default dependencies for itself.</p>
+
+<h2>Summary</h2>
+
+<p>Objects depend upon other objects.
+These dependencies can be hard-coded, or injected.
+DI containers can encapsulate the creation of objects,
+injecting the correct dependencies,
+and recursively create those dependencies if needed.
+Objects that have their dependencies injected are generally easier to test,
+because dependencies can be replaced easily with test doubles.</p>
+
+<p>Ruby’s global namespace functions somewhat similarly to a DI container.
+Hard-coded dependencies can be replaced during testing, using RSpec Mocks.</p>
+
+<p>There are, however, definite differences between the two approaches.
+DI objects are more flexible, testable, and reusable than objects with hard-coded dependencies.
+This comes at the cost of extra complexity, indirection, and boilerplate.
+DI also prompts the developer to think in terms of dependencies while writing code,
+leading to designs with less coupling —
+more classes with fewer dependencies per class.</p>
+
+<p>There is a hybrid approach that attempts to combine the benefits of DI with hard-coding.
+It starts with the DI design, and adds a <code>build</code> class method, which contains hard-coded dependencies.
+This approach does not require a container, because each class can provide its own dependencies.</p>
+
+<h2>Takeaways</h2>
+
+<p>For people who dislike DI containers,
+the use of DI containers is not <em>that</em> different from “normal” Ruby.
+It could be said that you’re already using Ruby’s global namespace as a kind of container, consciously or not.</p>
+
+<p>For proponents of DI containers,
+“normal” Ruby can function similarly to DI container code.
+Where dependencies only ever change for the purpose of testing —
+a common situation —
+constant stubbing might be a legitimate choice.</p>
+
+<p>Where the two approaches really differ is in the design of the code they produce.</p>
+
+<p>DI gravitates toward abstract designs.
+Is it desirable for all code to be maximally abstract?
+No.
+At some point, there <em>must</em> be a concrete implementation.
+Abusing abstraction leads to unnecessary complexity —
+simple, cohesive code is broken apart and spread across multiple classes with layers of indirection between them.</p>
+
+<p>Hard-coding gravitates toward concrete designs.
+Is it desirable for all code to be maximally concrete?
+Again, no.
+There are good reasons why almost nobody writes assembly code anymore.
+Abusing concretion leads to duplication, tight coupling, testing difficulties, and prevents encapsulation.</p>
+
+<p>The trick is learning to recognise when a technique is appropriate,
+and, just as importantly, when it isn’t.</p>
+
+<h2>Related Resources</h2>
+
+<p>As of 2018, the most popular DI-related gems are probably the ones from <a href="http://dry-rb.org/">dry-rb</a>,
+like <a href="http://dry-rb.org/gems/dry-container/">dry-container</a> and <a href="http://dry-rb.org/gems/dry-system/">dry-system</a>.</p>
+
+<p>Tim Riley, a core team member of dry-rb, has a few blog posts about using DI in
+Ruby web apps:</p>
+
+<ul>
+  <li><a href="https://www.icelab.com.au/notes/functional-command-objects-in-ruby">Functional command objects in Ruby</a></li>
+  <li><a href="https://www.icelab.com.au/notes/effective-ruby-dependency-injection-at-scale">Effective Ruby dependency injection at scale</a></li>
+  <li><a href="https://www.icelab.com.au/notes/better-code-with-an-inversion-of-control-container">Better code with an inversion of control container</a></li>
+</ul>
+
+<p>For more information on the constant stubbing functionality of RSpec Mocks,
+see the <a href="https://relishapp.com/rspec/rspec-mocks/v/3-7/docs/mutating-constants">official documentation</a>, the <a href="http://rspec.info/blog/2012/06/constant-stubbing-in-rspec-2-11/">blog post</a>,
+and the <a href="https://github.com/rspec/rspec-mocks/issues/144">GitHub issue</a>.</p>
+
+<p>Justin Searls, one of the world’s foremost authorities on test doubles,
+recently gave a talk titled <a href="http://blog.testdouble.com/posts/2018-03-06-please-dont-mock-me">Please Don’t Mock Me</a>,
+detailing the uses and abuses of mocking, distilled from many years of experience.
+It’s worth a watch.</p>
+
+<p>DHH, the original creator of Rails, <a href="https://youtu.be/hkmrfjex7jI?t=84">loves huge classes</a>.
+He is also <a href="http://david.heinemeierhansson.com/2012/dependency-injection-is-not-a-virtue.html">dislikes DI</a> and <a href="http://david.heinemeierhansson.com/2014/test-induced-design-damage.html">designing classes for isolated testing</a>.
+This should come as no surprise to anyone familiar with Rails.</p>
+
+<hr>
+
+<p>Special thanks to <a href="https://twitter.com/realntl">Nathan Ladd</a> and <a href="https://twitter.com/jamesmclaren555">James McLaren</a> for reviewing an earlier version of this article.</p>
+
+</div>
+
+  <footer>
+    <p class="original-publication tw-mt-12 tw-text-sm tw-italic tw-text-gray-500">This article was originally published on Ruby Pigeon in 2018.</p>
+
+    <div class="tw-rounded-3xl tw-bg-pink-100 tw-p-8 tw-my-16 tw-text-center tw-bg-opacity-50">
+      <p class="tw-text-2xl tw-uppercase tw-text-pink-900 tw-font-black tw-mb-4">Enjoy this?</p>
+
+      <p class="tw-flex tw-flex-col sm:tw-flex-row tw-justify-center tw-item-center sm:tw-items-baseline">
+        <a href="/feed/" class="tw-flex-1 tw-bg-pink-500 tw-py-3 tw-px-4 tw-rounded-lg tw-text-pink-100 tw-ring-2 tw-ring-pink-300 tw-max-w-52 hover:tw-text-white">Subscribe via RSS</a>
+      </p>
+
+      <p class="tw-text-center tw-mt-4 tw-mb-0 tw-text-pink-900">
+        <em>Found a mistake?</em> Pull requests are welcome on
+        <a href="https://github.com/tomdalling/tomdalling.com">GitHub</a>.
+      </p>
+</div>
+
+    
+
+
+    
+
+  </footer>
+</article>
+</main>
+
+      <aside class="tw-px-4 tw-text-center lg:tw-text-left lg:tw-w-1/3 tw-flex-none">
+
+        <div class="tw-text-lg tw-font-title tw-mb-1">Subscribe</div>
+        <ul class="tw-space-y-2">
+          <li>
+            <a href="/blog/feed/">
+              <i class="fa fa-rss"></i> RSS
+            </a>
+          </li>
+        </ul>
+
+        <div class="tw-text-lg tw-font-title tw-mb-1 tw-mt-6">Recent Posts</div>
+        <ul class="recent-posts tw-space-y-2">
+          <li><a href="/blog/goblin-dot-business/">Goblin Dot Business</a></li>
+<li><a href="/blog/i-need-to-give-you-constructive-feedback/">I Need To Give You Constructive Feedback</a></li>
+<li><a href="/blog/adventures-in-slop-can-an-ai-agent-generate-traffic/">Adventures In Slop: Can An AI Agent Generate Web Traffic?</a></li>
+<li><a href="/blog/people-third-leadership/">People Third Leadership</a></li>
+<li><a href="/blog/subclinical_bullying_and_grace/">Subclinical Bullying And Grace</a></li>
+        </ul>
+
+        <div class="tw-text-lg tw-font-title tw-mb-1 tw-mt-6">Tags</div>
+        <ul class="tag-archives tw-space-y-2">
+          <li>
+            <a href="/blog/tagged/ai/" class="tag">AI</a>
+            (<span class="post-count">2</span>
+            <a class="feed" href="/blog/tagged/ai/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/bleet/" class="tag">Bleet</a>
+            (<span class="post-count">9</span>
+            <a class="feed" href="/blog/tagged/bleet/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/cocoa/" class="tag">Cocoa</a>
+            (<span class="post-count">5</span>
+            <a class="feed" href="/blog/tagged/cocoa/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/coding-styleconventions/" class="tag">Coding Style/Conventions</a>
+            (<span class="post-count">3</span>
+            <a class="feed" href="/blog/tagged/coding-styleconventions/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/coding-tips/" class="tag">Coding Tips</a>
+            (<span class="post-count">4</span>
+            <a class="feed" href="/blog/tagged/coding-tips/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/management/" class="tag">Management</a>
+            (<span class="post-count">5</span>
+            <a class="feed" href="/blog/tagged/management/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/mentoring/" class="tag">Mentoring Notes</a>
+            (<span class="post-count">6</span>
+            <a class="feed" href="/blog/tagged/mentoring/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/random-stuff/" class="tag">Miscellaneous</a>
+            (<span class="post-count">6</span>
+            <a class="feed" href="/blog/tagged/random-stuff/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/modern-opengl/" class="tag">Modern OpenGL Series</a>
+            (<span class="post-count">10</span>
+            <a class="feed" href="/blog/tagged/modern-opengl/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/ruby/" class="tag">Ruby</a>
+            (<span class="post-count">34</span>
+            <a class="feed" href="/blog/tagged/ruby/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/ruby-pigeon/" class="tag">Ruby Pigeon</a>
+            (<span class="post-count">32</span>
+            <a class="feed" href="/blog/tagged/ruby-pigeon/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/software-design/" class="tag">Software Design</a>
+            (<span class="post-count">12</span>
+            <a class="feed" href="/blog/tagged/software-design/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/software-processes/" class="tag">Software Processes</a>
+            (<span class="post-count">13</span>
+            <a class="feed" href="/blog/tagged/software-processes/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/testing/" class="tag">Testing</a>
+            (<span class="post-count">12</span>
+            <a class="feed" href="/blog/tagged/testing/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/web/" class="tag">Web</a>
+            (<span class="post-count">1</span>
+            <a class="feed" href="/blog/tagged/web/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+        </ul>
+
+        <div class="tw-text-lg tw-font-title tw-mb-1 tw-mt-6">Archives</div>
+        <ul class="archives tw-space-y-2">
+          <li>
+            <a href="/blog/2026/" class="year">2026</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2025/" class="year">2025</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2024/" class="year">2024</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2023/" class="year">2023</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2022/" class="year">2022</a>
+            (<span class="post-count">1</span>)
+          </li>
+<li>
+            <a href="/blog/2021/" class="year">2021</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2020/" class="year">2020</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2019/" class="year">2019</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2018/" class="year">2018</a>
+            (<span class="post-count">3</span>)
+          </li>
+<li>
+            <a href="/blog/2017/" class="year">2017</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2016/" class="year">2016</a>
+            (<span class="post-count">20</span>)
+          </li>
+<li>
+            <a href="/blog/2015/" class="year">2015</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2014/" class="year">2014</a>
+            (<span class="post-count">3</span>)
+          </li>
+<li>
+            <a href="/blog/2013/" class="year">2013</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2012/" class="year">2012</a>
+            (<span class="post-count">10</span>)
+          </li>
+<li>
+            <a href="/blog/2011/" class="year">2011</a>
+            (<span class="post-count">1</span>)
+          </li>
+<li>
+            <a href="/blog/2010/" class="year">2010</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2009/" class="year">2009</a>
+            (<span class="post-count">9</span>)
+          </li>
+        </ul>
+
+      </aside>
+
+    </div>
+
+    <footer class="page-footer">
+      <p>© 2009 – <span class="current-year">2026</span> Tom Dalling</p>
+
+      <p class="social">
+        <a href="https://github.com/tomdalling">
+          <i class="fa fa-lg fa-github"></i>
+        </a>
+        <a href="https://stackoverflow.com/users/108105/tom-dalling">
+          <i class="fa fa-lg fa-stack-overflow"></i>
+        </a>
+        <a href="mailto:tom%20at%20tomdalling%20com">
+          <i class="fa fa-lg fa-envelope"></i>
+        </a>
+      </p>
+    </footer>
+
+    <script src="/bundles/all.js"></script>
+    <script type="text/x-mathjax-config">
+      MathJax.Hub.Config({
+        tex2jax: {
+          inlineMath: [['$$','$$']],
+          displayMath: [['[blockmath]', '[/blockmath]']]
+        }
+      });
+    </script>
+    <script type="text/javascript" async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.7/MathJax.js?config=TeX-AMS-MML_HTMLorMML"></script>
+    <script>!function(d,s,id){var js,fjs=d.getElementsByTagName(s)[0],p=/^http:/.test(d.location)?'http':'https';if(!d.getElementById(id)){js=d.createElement(s);js.id=id;js.src=p+'://platform.twitter.com/widgets.js';fjs.parentNode.insertBefore(js,fjs);}}(document, 'script', 'twitter-wjs');</script>
+
+  </body>
+</html>

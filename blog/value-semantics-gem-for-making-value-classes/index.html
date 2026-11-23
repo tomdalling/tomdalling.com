@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-7X96B4HGF4"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-7X96B4HGF4');
+    </script>
+
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ValueSemantics—A Gem for Making Value Classes — Tom Dalling</title>
+    <link rel="stylesheet" href="/style.css">
+    <link href="//maxcdn.bootstrapcdn.com/font-awesome/4.1.0/css/font-awesome.min.css" rel="stylesheet">
+
+    <link rel="preconnect" href="https://fonts.gstatic.com">
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather+Sans:wght@700&amp;family=Merriweather:ital,wght@0,400;0,700;1,400;1,700&amp;family=Montserrat:ital,wght@0,400;0,700;1,400&amp;display=swap" rel="stylesheet">
+
+    <meta name="twitter:site" content="@tom_dalling">
+    <meta name="twitter:creator" content="@tom_dalling">
+    <link rel="alternate" type="application/rss+xml" title="Tom Dalling" href="https://www.tomdalling.com/blog/feed/">
+  <link rel="canonical" href="https://www.tomdalling.com/blog/value-semantics-gem-for-making-value-classes/">
+<meta property="og:title" content="ValueSemantics—A Gem for Making Value Classes">
+<meta property="og:url" content="https://www.tomdalling.com/blog/value-semantics-gem-for-making-value-classes/">
+<meta property="og:image" content="https://www.tomdalling.com/images/posts/ruby-pigeon/coloured-pencils.jpg">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+
+  <body>
+
+    <header class="tw-mb-6 tw-py-2 tw-bg-gray-100 tw-border-b tw-border-gray-200 tw-font-title">
+      <nav class="tw-container tw-mx-auto tw-max-w-screen-xl tw-space-x-8 tw-px-4">
+        <a href="/" class="tw-text-xl tw-text-black">Tom Dalling</a>
+        <a href="/blog/" class="tw-text-black">Blog</a>
+        <a href="/projects/" class="tw-text-black">Projects</a>
+      </nav>
+    </header>
+
+    <div class="tw-container tw-mx-auto tw-flex tw-flex-col lg:tw-flex-row">
+
+      <main class="tw-flex-1 tw-min-w-0 tw-px-4"><article class="post post-single">
+
+  <header>
+    <h1><a href="/blog/value-semantics-gem-for-making-value-classes/">ValueSemantics—A Gem for Making Value Classes</a></h1>
+    <small class="meta">
+      <span class="post-date">29 Jan, 2019</span>
+      
+      —
+      Tags: <a class="tag" href="/blog/tagged/ruby-pigeon/">Ruby Pigeon</a>, <a class="tag" href="/blog/tagged/ruby/">Ruby</a>
+      —
+      Suggest changes <a class="post-github" href="https://github.com/tomdalling/tomdalling.com/tree/main/input/posts/2019-01-29_value-semantics-gem-for-making-value-classes.md">on GitHub</a>
+    </small>
+    <div class="main-image">
+      <img src="/images/posts/ruby-pigeon/coloured-pencils.jpg" class="img-responsive">
+      
+    </div>
+  </header>
+
+  <div class="post-content body-text">
+<p>Today I am announcing <a href="https://rubygems.org/gems/value_semantics">ValueSemantics — a gem for making value classes</a>.
+This is something that I’ve been using in my personal projects for a while,
+and I think it’s now ready for public use as of v3.0.</p>
+
+<p>In this article, I will give an overview of the gem,
+but I mainly want to talk about the thought process behind designing a library.
+We’ll look at:</p>
+
+<ul>
+  <li>features</li>
+  <li>design goals</li>
+  <li>comparisons to similar gems</li>
+  <li>the module builder pattern</li>
+  <li>case equality</li>
+  <li>callable objects</li>
+  <li>opinions about freezing</li>
+  <li>Integration Continuity™</li>
+  <li>designing DSLs</li>
+  <li>stability in cross-cutting concerns</li>
+</ul>
+
+<!--more-->
+
+<h2>What’s the Point?</h2>
+
+<p>Before getting into the details of this gem, you might be wondering:
+what are value objects, and why would I want to use them?</p>
+
+<p>In my opinion, the best answer comes from <a href="https://www.infoq.com/presentations/Value-Values">The Value of Values</a>,
+a talk by Rich Hickey, the creator of the Clojure programming language.
+The talk is about how software systems are designed,
+from the perspective of someone who has created a functional programming language.
+It has a functional programming slant, but the concepts apply to all languages.</p>
+
+<p>I can’t recommend Rich’s talk enough,
+so if you’re not already familiar with value objects,
+I recommend watching it before reading the rest of this article.</p>
+
+<h2>ValueSemantics Overview</h2>
+
+<p>ValueSemantics provides a way to make value classes,
+with a few additional features.
+These value classes are like immutable <code>Struct</code>s,
+but they can be strict and explicit about what attributes they allow,
+and they come with a little bit of additional functionality.</p>
+
+<p>Basic usage looks like this:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">class</span> <span class="nc">Person</span>
+  <span class="kp">include</span> <span class="no">ValueSemantics</span><span class="p">.</span><span class="nf">for_attributes</span> <span class="p">{</span>
+    <span class="nb">name</span>
+    <span class="n">birthday</span>
+  <span class="p">}</span>
+<span class="k">end</span>
+
+<span class="nb">p</span> <span class="o">=</span> <span class="no">Person</span><span class="p">.</span><span class="nf">new</span><span class="p">(</span><span class="ss">name: </span><span class="s1">'Tom'</span><span class="p">,</span> <span class="ss">birthday: </span><span class="no">Date</span><span class="p">.</span><span class="nf">new</span><span class="p">(</span><span class="mi">2020</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">2</span><span class="p">))</span>
+<span class="nb">p</span><span class="p">.</span><span class="nf">name</span> <span class="c1">#=&gt; "Tom"</span>
+<span class="nb">p</span><span class="p">.</span><span class="nf">birthday</span> <span class="c1">#=&gt; #&lt;Date: 2020-04-02 ((2458942j,0s,0n),+0s,2299161j)&gt;</span>
+
+<span class="n">p2</span> <span class="o">=</span> <span class="no">Person</span><span class="p">.</span><span class="nf">new</span><span class="p">(</span><span class="ss">name: </span><span class="s1">'Tom'</span><span class="p">,</span> <span class="ss">birthday: </span><span class="no">Date</span><span class="p">.</span><span class="nf">new</span><span class="p">(</span><span class="mi">2020</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">2</span><span class="p">))</span>
+<span class="nb">p</span> <span class="o">==</span> <span class="n">p2</span> <span class="c1">#=&gt; true</span>
+</code></pre></div></div>
+
+<p>The functionality above looks like a <code>Struct</code> with extra steps.
+This is by design.</p>
+
+<p>More advanced usage might look like this:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">class</span> <span class="nc">Person</span>
+  <span class="kp">include</span> <span class="no">ValueSemantics</span><span class="p">.</span><span class="nf">for_attributes</span> <span class="p">{</span>
+    <span class="nb">name</span> <span class="no">String</span><span class="p">,</span> <span class="ss">default: </span><span class="s1">'Anonymous'</span>
+    <span class="n">birthday</span> <span class="no">Either</span><span class="p">(</span><span class="no">Date</span><span class="p">,</span> <span class="kp">nil</span><span class="p">),</span> <span class="ss">coerce: </span><span class="kp">true</span>
+  <span class="p">}</span>
+
+  <span class="k">def</span> <span class="nc">self</span><span class="o">.</span><span class="nf">coerce_birthday</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">value</span><span class="p">.</span><span class="nf">is_a?</span><span class="p">(</span><span class="no">String</span><span class="p">)</span>
+      <span class="no">Date</span><span class="p">.</span><span class="nf">parse</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+    <span class="k">else</span>
+      <span class="n">value</span>
+    <span class="k">end</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+
+<span class="c1"># attribute defaults and coercion</span>
+<span class="nb">p</span> <span class="o">=</span> <span class="no">Person</span><span class="p">.</span><span class="nf">new</span><span class="p">(</span><span class="ss">birthday: </span><span class="s1">'2020-04-02'</span><span class="p">)</span>
+<span class="nb">p</span><span class="p">.</span><span class="nf">name</span> <span class="c1">#=&gt; 'Anonymous'</span>
+<span class="nb">p</span><span class="p">.</span><span class="nf">birthday</span> <span class="c1">#=&gt; #&lt;Date: 2020-04-02 ((2458942j,0s,0n),+0s,2299161j)&gt;</span>
+
+<span class="c1"># non-destructive updates (creates a new object)</span>
+<span class="nb">p</span><span class="p">.</span><span class="nf">with</span><span class="p">(</span><span class="ss">name: </span><span class="s2">"Dane"</span><span class="p">)</span>
+<span class="c1">#=&gt; #&lt;Person name="Dane" birthday=#&lt;Date: 2020-04-02 ((2458942j,0s,0n),+0s,2299161j)&gt;&gt;</span>
+
+<span class="c1"># attribute validation</span>
+<span class="nb">p</span><span class="p">.</span><span class="nf">with</span><span class="p">(</span><span class="ss">name: </span><span class="kp">nil</span><span class="p">)</span>
+<span class="c1">#=&gt; ArgumentError: Value for attribute 'name' is not valid: nil</span>
+</code></pre></div></div>
+
+<p>This example shows the main features of the gem:</p>
+
+<ol>
+  <li>
+    <p>The objects are intended to be immutable.
+The <code>#with</code> method creates new objects based on existing objects,
+without changing the existing ones.</p>
+  </li>
+  <li>
+    <p>Attributes can have defaults.</p>
+  </li>
+  <li>
+    <p>Attributes can be coerced.
+<em>Nearly</em>-correct attribute values can be automatically converted into <em>actually</em>-correct values.
+In the example above, <code>String</code>s are coerced into <code>Date</code>s.</p>
+  </li>
+  <li>
+    <p>Attributes can be validated.
+Validators ensure that attribute values are correct,
+and raise exceptions if they are not.</p>
+  </li>
+</ol>
+
+<p>Check out <a href="https://github.com/tomdalling/value_semantics">the documentation</a> for all of the details.</p>
+
+<p>The main design goals for this gem, in order of importance, are:</p>
+
+<ol>
+  <li>
+    <p><a href="/blog/raise-on-developer-mistake/">Raise on developer mistake</a></p>
+
+    <p>If any attributes are missing, that’s an exception.
+If there is a typo in the attribute name, that’s an exception.
+If you said the attribute should be a <code>String</code> but it wasn’t, that’s an exception.
+ValueSemantics can be used to make reliable guarantees about attributes.</p>
+  </li>
+  <li>
+    <p>Be extensible</p>
+
+    <p>ValueSemantics is primarily concerned with data types,
+and those vary from project to project.
+You should be able to define your own custom validators and coercers easily,
+and they should be as powerful as the built-in ones.</p>
+  </li>
+  <li>
+    <p>Be unobtrusive</p>
+
+    <p>While ValueSemantics does have affordances that encourage you to use it as intended,
+it shouldn’t restrict your choices, or conflict with other code.
+Most features are optional.</p>
+  </li>
+  <li>
+    <p>Follow conventions</p>
+
+    <p>As much as possible, ValueSemantics should conform to existing Ruby standards.</p>
+  </li>
+  <li>
+    <p>Be standalone</p>
+
+    <p>The gem should be light-weight, with minimal (currently zero) dependencies.</p>
+  </li>
+</ol>
+
+<h2>Similar Gems</h2>
+
+<p>There are already gems for making value classes, or something similar.</p>
+
+<ol>
+  <li>
+    <p><a href="https://ruby-doc.org/core-2.5.0/Struct.html">Struct</a></p>
+
+    <p><code>Struct</code> is built into the Ruby standard library.
+ Struct objects are mutable,
+ which means that they aren’t really value types,
+ but they are similar.
+ It doesn’t have any validation or coercion.
+ Any attributes that aren’t supplied at instantiation will default to <code>nil</code>.</p>
+
+    <p><code>Struct</code> is specially designed to have good performance in terms of memory and speed.
+ ValueSemantics doesn’t have particularly bad performance, but it’s not super optimised either.</p>
+  </li>
+  <li>
+    <p><a href="https://rubygems.org/gems/values">Values</a></p>
+
+    <p>The <code>values</code> gem works like <code>Struct</code> except that it is immutable,
+and provides non-destructive updates.
+It is a little bit more strict that <code>Struct</code>,
+in that it will raise an exception if any attributes are missing.</p>
+
+    <p>It doesn’t provide defaults, validation, or coercion.</p>
+  </li>
+  <li>
+    <p><a href="https://rubygems.org/gems/anima">Anima</a></p>
+
+    <p>The <code>anima</code> gem is very similar to the <code>values</code> gem,
+except that <code>values</code> builds a class,
+and Anima builds a module that you mix into your own class.</p>
+
+    <p>It doesn’t provide defaults, validation, or coercion.</p>
+  </li>
+  <li>
+    <p><a href="https://rubygems.org/gems/adamantium">Adamantium</a></p>
+
+    <p>The <code>adamantium</code> gem provides a way to automatically freeze objects after they are initialized.
+It also has some functionality around memoization and non-destructive updates.
+You can make value classes using Adamantium, but that is not its primary purpose.
+It’s primary purpose is to freeze everything.</p>
+
+    <p>Adamantium doesn’t implement equality, <code>attr_reader</code>s, or <code>#initialize</code>,
+so implementing a value class requires you to write some boilerplate manually.
+Adamantium doesn’t provide validation or coercion.</p>
+  </li>
+  <li>
+    <p><a href="https://rubygems.org/gems/evt-schema">Eventide Schema</a></p>
+
+    <p>Eventide Schema is a gem for making mutable, <code>Struct</code>-like classes.
+It is included as a mixin, and then attributes are defined with class methods.
+Attributes can have type-checking and default values,
+but there is no coercion functionality.</p>
+  </li>
+  <li>
+    <p><a href="https://rubygems.org/gems/virtus">Virtus</a></p>
+
+    <p>Virtus is “attributes on steroids for plain old ruby objects”.
+It provides a lot of functionality, including validation and coercion.
+Virtus objects are mutable by default,
+but <code>Virtus.value_object</code> creates immutable objects.
+Virtus is a predecessor of the <code>dry-struct</code> and <code>dry-types</code> gems.</p>
+
+    <p>Virtus is larger and more complicated than ValueSemantics.</p>
+  </li>
+  <li>
+    <p><a href="https://dry-rb.org/gems/dry-struct/">dry-struct</a></p>
+
+    <p>The <code>dry-struct</code> gem is probably the most popular out of all of these options,
+and the most similar to ValueSemantics in terms of features.
+It has full-featured validation and coercion provided by <a href="https://dry-rb.org/gems/dry-types/">dry-types</a>,
+and <code>dry-struct</code> classes can be used in <code>dry-types</code> schemas.
+It has optional functionality for freezing objects.</p>
+
+    <p>ValueSemantics is a simpler and has less features than <code>dry-struct</code>.
+<code>dry-struct</code> is integrated with the dry-rb ecosystem,
+whereas ValueSemantics is standalone with no dependencies.</p>
+  </li>
+</ol>
+
+<p>See <a href="/blog/a-review-of-immutability-in-ruby/"><em>A Review Of Immutability In Ruby</em></a> for more information about these gems.</p>
+
+<h2>It’s a Module Builder</h2>
+
+<p>ValueSemantics is an implementation of the <a href="https://dejimata.com/2017/5/20/the-ruby-module-builder-pattern">module builder pattern</a>,
+as opposed to a class builder or a base class with class methods.</p>
+
+<p>Mixin modules are more flexible than forcing users to inherit from something.
+Maybe you are already forced to inherit from something else,
+and Ruby doesn’t have multiple inheritance.
+Using a mixin avoids this situation.</p>
+
+<p>The module builder pattern allows any of the methods to be overridden.
+This is not always true of the other approaches,
+because they often define methods directly on the class,
+not on a superclass,
+which means that you would need hacks like <code>prepend</code> to override them.</p>
+
+<p>Using a mixin also changes the feeling of ownership, in a subtle way.
+I want ValueSemantics to feel like something that could enhance <em>my own</em> classes.
+Classes that are generated by <code>Struct</code> or a gem don’t feel like my own classes —
+they feel like someone else’s classes that I’m choosing to use.
+I’m also not a fan of reopening classes,
+like the way that <code>Struct</code> requires if you want to add a method.</p>
+
+<h2>Validation is Case Equality</h2>
+
+<p>You could be excused for thinking that attribute validators like <code>String</code>, <code>Integer</code>, <code>nil</code>, etc., are special in ValueSemantics.
+Nope!
+There is no special logic for handling these basic Ruby types.
+Attribute validation works via standard <em>case equality</em>.</p>
+
+<p>The validators in ValueSemantics can be any object that implements the <code>#===</code> method.
+Plenty of things in Ruby already implement this method —
+<code>Module</code>, <code>Regexp</code>, <code>Range</code>, and <code>Proc</code>, just to name a few.
+Anything that works in a <code>case</code> expression will work as a validator.</p>
+
+<p>With no special handling for built-in types, your own custom validators are first-class citizens.
+The small number of built-in validators are built <em>on top</em> of ValueSemantics,
+not <em>integrated</em> with it.</p>
+
+<p>Gems like <a href="https://github.com/baweaver/qo"><code>qo</code></a> are already compatible with ValueSemantics,
+because they conform to the same case equality standard.</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">require</span> <span class="s1">'qo'</span>
+
+<span class="k">class</span> <span class="nc">Person</span>
+  <span class="kp">include</span> <span class="no">ValueSemantics</span><span class="p">.</span><span class="nf">for_attributes</span> <span class="p">{</span>
+    <span class="c1"># using Qo matcher as a validator</span>
+    <span class="n">age</span> <span class="no">Qo</span><span class="p">[</span><span class="no">Integer</span><span class="p">,</span> <span class="mi">1</span><span class="o">..</span><span class="mi">120</span><span class="p">]</span>
+  <span class="p">}</span>
+<span class="k">end</span>
+
+<span class="no">Person</span><span class="p">.</span><span class="nf">new</span><span class="p">(</span><span class="ss">age: </span><span class="mi">150</span><span class="p">)</span>
+<span class="c1">#=&gt; ArgumentError: Value for attribute 'age' is not valid: 150</span>
+</code></pre></div></div>
+
+<h2>Callable Objects</h2>
+
+<p>Coercers are just <a href="https://www.rubytapas.com/2012/12/12/episode-035-callable/"><em>callable objects</em></a> (a.k.a function objects).
+This is another Ruby standard,
+already implemented by <code>Proc</code>, <code>Method</code>, and many functional-style gems.</p>
+
+<p>This gives us various ways to use existing Ruby functionality,
+without necessarily needing to write a custom coercer class.</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">class</span> <span class="nc">Whatever</span>
+  <span class="kp">include</span> <span class="no">ValueSemantics</span><span class="p">.</span><span class="nf">for_attributes</span> <span class="p">{</span>
+    <span class="c1"># use existing class methods</span>
+    <span class="n">updated_at</span> <span class="ss">coerce: </span><span class="no">Date</span><span class="p">.</span><span class="nf">method</span><span class="p">(</span><span class="ss">:parse</span><span class="p">)</span>
+
+    <span class="c1"># use a lambda</span>
+    <span class="n">some_json</span> <span class="ss">coerce: </span><span class="o">-&gt;</span><span class="p">(</span><span class="n">x</span><span class="p">){</span> <span class="no">JSON</span><span class="p">.</span><span class="nf">parse</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="p">}</span>
+
+    <span class="c1"># use Symbol#to_proc</span>
+    <span class="n">some_string</span> <span class="ss">coerce: :to_s</span><span class="p">.</span><span class="nf">to_proc</span>
+
+    <span class="c1"># use Hash#to_proc</span>
+    <span class="n">dunno</span> <span class="ss">coerce: </span><span class="p">{</span> <span class="ss">a: </span><span class="mi">1</span><span class="p">,</span> <span class="ss">b: </span><span class="mi">2</span> <span class="p">}.</span><span class="nf">to_proc</span>
+  <span class="p">}</span>
+<span class="k">end</span>
+
+<span class="no">Whatever</span><span class="p">.</span><span class="nf">new</span><span class="p">(</span>
+  <span class="ss">updated_at: </span><span class="s1">'2018-12-25'</span><span class="p">,</span>
+  <span class="ss">some_json: </span><span class="s1">'{ "hello": "world" }'</span><span class="p">,</span>
+  <span class="ss">some_string: </span><span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">],</span>
+  <span class="ss">dunno: :b</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="c1">#=&gt; #&lt;Whatever</span>
+<span class="c1">#     updated_at=#&lt;Date: 2018-12-25 ((2458942j,0s,0n),+0s,2299161j)&gt;</span>
+<span class="c1">#     some_json={"hello"=&gt;"world"}</span>
+<span class="c1">#     some_string="[1, 2, 3]"</span>
+<span class="c1">#     dunno=2</span>
+<span class="c1">#     &gt;</span>
+</code></pre></div></div>
+
+<p>Default generators are also callable objects, allowing you to do similar things:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">class</span> <span class="nc">Person</span>
+  <span class="kp">include</span> <span class="no">ValueSemantics</span><span class="p">.</span><span class="nf">for_attributes</span> <span class="p">{</span>
+    <span class="n">created_at</span> <span class="ss">default_generator: </span><span class="no">Time</span><span class="p">.</span><span class="nf">method</span><span class="p">(</span><span class="ss">:now</span><span class="p">)</span>
+  <span class="p">}</span>
+<span class="k">end</span>
+
+<span class="no">Person</span><span class="p">.</span><span class="nf">new</span>
+<span class="c1">#=&gt; #&lt;Person created_at=2018-12-24 12:21:55 +1000&gt;</span>
+</code></pre></div></div>
+
+<p>And again, since there is no special handling for built-ins,
+your custom coercers and default generators are first-class citizens.</p>
+
+<h2>To Freeze or not to Freeze</h2>
+
+<p>There is ongoing debate about the best way to do immutability in Ruby.
+A lot of this debate revolves around what things should be frozen,
+and how they should be frozen.</p>
+
+<p>ValueSemantics takes an approach to immutability that I call “no setters”.
+The “no setters” approach does not freeze anything.
+Instead of enforcing immutability by freezing,
+you just don’t provide any methods that mutate the object.
+The objects <em>could</em> be frozen, but it’s completely optional.</p>
+
+<p>ValueSemantics is designed with affordances that make immutability feel natural.
+If you use the object the way that it is intended to be used,
+through its public methods,
+then it is effectively immutable.
+However, the gem doesn’t restrict you from writing mutable methods if you are determined to do so.
+One of the design goals is to be unobtrusive,
+and freezing other people’s objects is obtrusive behaviour.</p>
+
+<p>This is a “sharp knife” approach to immutability.
+The gem tries to help you make good choices,
+but it doesn’t restrict you from making bad choices.
+There might be legitimate reasons why you need to mutate the object,
+so I want to leave that avenue open to you.</p>
+
+<p>My current opinion on this topic is that it’s fine to freeze your own internal objects,
+especially if they are small or private,
+but freezing external objects is a no no.
+If you’re not 100% sure about where an object came from, then don’t freeze it.
+Mutations on external objects should be picked up in code review,
+not enforced by the language or this gem.
+Some of the internals of ValueSemantics are frozen,
+but it should never freeze one of your objects.</p>
+
+<p>The guilds feature of Ruby 3 will likely come with new functionality for deep freezing objects.
+When that happens, I may revisit this decision.
+I’m also open to adding freezing to ValueSemantics as an optional feature.</p>
+
+<h2>Integration Continuity</h2>
+
+<p>Sometimes you want to do some coercion that is a little bit complicated,
+but it’s specific to just one class,
+so you don’t want to write a separate, reusable coercer just yet.
+You could do this by overriding <code>initialize</code>,
+but I think this is a fairly common scenario,
+so I wanted to provide a nicer way to do it.
+This provides a step in between no coercion and reusable coercion objects.</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">class</span> <span class="nc">Person</span>
+  <span class="kp">include</span> <span class="no">ValueSemantics</span><span class="p">.</span><span class="nf">for_attributes</span> <span class="p">{</span>
+    <span class="n">birthday</span> <span class="ss">coerce: </span><span class="kp">true</span>
+  <span class="p">}</span>
+
+  <span class="k">def</span> <span class="nc">self</span><span class="o">.</span><span class="nf">coerce_birthday</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">value</span><span class="p">.</span><span class="nf">is_a?</span><span class="p">(</span><span class="no">String</span><span class="p">)</span>
+      <span class="no">DateTime</span><span class="p">.</span><span class="nf">strptime</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="s2">"%a, %d %b %Y %H:%M:%S %z"</span><span class="p">)</span>
+    <span class="k">else</span>
+      <span class="n">value</span>
+    <span class="k">end</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p class="aside">I stole this idea of “integration continuity” from Casey Muratori’s talk
+<a href="https://youtu.be/ZQ5_u8Lgvyk?t=388"><em>Designing and Evaluating Reusable Components</em></a>.
+See the section from 6:28 to 11:45.</p>
+
+<p>This is a small example of what I call <em>integration continuity</em>.
+When we use a framework or a library,
+we usually start with a simple integration.
+As our software grows over time, we tend to integrate more and more features of the library.
+Sometimes we look at integrating new functionality,
+and discover that it’s unnecessarily difficult,
+and the resulting implementation is overkill compared to our requirements.
+This gem is too small for integration discontinuities to be a much of a problem,
+but nevertheless I wanted a smooth experience when adopting each feature.</p>
+
+<p>This is why everything is optional in ValueSemantics.
+You can start using it with no defaults, no validators, and no coercers,
+as if it was a simple immutable <code>Struct</code>-like object.
+Then you can start using the other features as you need to.
+Every time you choose to use an additional feature, the transition should be easy.</p>
+
+<h2>DSL is Icing</h2>
+
+<p>In my opinion, a DSL should always be the icing on the cake.
+It should be a rich, but thin, layer on top of a stable, well-designed base.
+You don’t want pockets of icing in random locations throughout the cake.</p>
+
+<p class="aside">Random pockets of icing in a cake actually sound delicious.</p>
+
+<p>In that spirit, the DSL in ValueSemantics is completely optional.
+These two classes are exactly the same:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">class</span> <span class="nc">Person1</span>
+  <span class="kp">include</span> <span class="no">ValueSemantics</span><span class="p">.</span><span class="nf">for_attributes</span> <span class="p">{</span>
+    <span class="nb">name</span> <span class="no">String</span>
+    <span class="n">age</span> <span class="no">Integer</span>
+  <span class="p">}</span>
+<span class="k">end</span>
+
+<span class="k">class</span> <span class="nc">Person2</span>
+  <span class="kp">include</span> <span class="no">ValueSemantics</span><span class="p">.</span><span class="nf">bake_module</span><span class="p">(</span>
+    <span class="no">ValueSemantics</span><span class="o">::</span><span class="no">Recipe</span><span class="p">.</span><span class="nf">new</span><span class="p">(</span><span class="ss">attributes: </span><span class="p">[</span>
+      <span class="no">ValueSemantics</span><span class="o">::</span><span class="no">Attribute</span><span class="p">.</span><span class="nf">new</span><span class="p">(</span><span class="ss">name: :name</span><span class="p">,</span> <span class="ss">validator: </span><span class="no">String</span><span class="p">),</span>
+      <span class="no">ValueSemantics</span><span class="o">::</span><span class="no">Attribute</span><span class="p">.</span><span class="nf">new</span><span class="p">(</span><span class="ss">name: :age</span><span class="p">,</span> <span class="ss">validator: </span><span class="no">Integer</span><span class="p">),</span>
+    <span class="p">])</span>
+  <span class="p">)</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p>In fact, <code>ValueSemantics.for_attributes</code> is just a shorthand way to write this:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">recipe</span> <span class="o">=</span> <span class="no">ValueSemantics</span><span class="o">::</span><span class="no">DSL</span><span class="p">.</span><span class="nf">run</span> <span class="p">{</span>
+  <span class="nb">name</span> <span class="no">String</span>
+  <span class="n">age</span> <span class="no">Integer</span>
+<span class="p">}</span>
+
+<span class="no">ValueSemantics</span><span class="p">.</span><span class="nf">bake_module</span><span class="p">(</span><span class="n">recipe</span><span class="p">)</span>
+</code></pre></div></div>
+
+<p>The DSL is not required, and is completely segregated from the rest of the gem.
+It is just there to make the attributes read more nicely,
+by removing unnecessary implementation details like <code>ValueSemantics::Attribute</code>.</p>
+
+<p>This also gels well with the concept of integration continuity.
+It enables super advanced integrations with the gem,
+like automatically generating value classes based on database column information at run time.
+I don’t expect people to implement anything that complicated,
+but it is possible to do, as a side effect of good design.</p>
+
+<h2>Stability</h2>
+
+<p>Value classes are a something of a cross-cutting concern.
+There is no dedicated part of your app where they all live.
+You shouldn’t be making an <code>/app/values</code> directory in your Rails apps, for example.
+They can be used anywhere.</p>
+
+<p class="aside">The term <em>shotgun surgery</em> means to implement something by making small changes in many different places.
+It is a code smell,
+indicating that code might have been copy-pasted many times,
+or that there might be design problems.</p>
+
+<p>This is an important design consideration, as a gem author.
+If a bug is introduced,
+that bug could affect anywhere and everywhere in the app.
+If backwards-incompatible changes are introduced,
+then updating the gem requires shotgun surgery.</p>
+
+<p>These considerations relate to the <em>stable dependencies principle</em>,
+which states that code should only depend upon things that are more stable than itself.
+If the <code>Struct</code> class had backwards-incompatible changes in every release of Ruby,
+it would be a nightmare to use.
+But in reality, if you wrote some code using <code>Struct</code> in Ruby 1.8,
+it would still work today in Ruby 2.6, more than 15 years later.
+That is the level of stability that I’m aiming for.</p>
+
+<p>I’m addressing these considerations in the following ways:</p>
+
+<ol>
+  <li>
+    <p>The gem is finished.
+You could copy and paste ValueSemantics into your project and never update it, if that’s what you want.
+I do expect to add a few small things, but if you don’t need them, there is no need to update.</p>
+  </li>
+  <li>
+    <p>It has zero dependencies.
+Updating the gem is easier, and you don’t have to worry about conflicts as much.</p>
+  </li>
+  <li>
+    <p>All future versions should be backwards compatible.
+Because the gem is “finished,” I don’t see any reason to introduce breaking changes.
+You don’t need to do shotgun surgery if the public API never changes.</p>
+  </li>
+  <li>
+    <p>It is tested more thoroughly than the typical Ruby gem or application.
+ValueSemantics has 100% mutation coverage, and is tested across multiple Ruby versions.
+Mutation coverage is like line coverage on steriods.</p>
+  </li>
+</ol>
+
+<h2>Conclusion</h2>
+
+<p>ValueSemantics is a gem for making value classes,
+with attribute defaults, validation, and coercion.
+It builds modules that you include into your own classes, using an optional DSL.
+Most of the features are extensible,
+because they take any object that conforms to Ruby standards,
+like <code>#===</code> and <code>#call</code>.</p>
+
+<p>The design was informed by various ideas, such as using exceptions to catch
+developer mistakes, extensibility, being unobtrusive, integration continuity,
+stability, thin DSLs, and “no setters” immutability.</p>
+
+<p>Give it a try, and let me know what you think.</p>
+
+<h2>Further Resources</h2>
+
+<ul>
+  <li>
+<a href="https://www.infoq.com/presentations/Value-Values">The Value of Values</a>
+(mandatory watching)</li>
+  <li><a href="https://github.com/zverok/good-value-object">Good Value Object Conventions for Ruby</a></li>
+  <li><a href="/blog/raise-on-developer-mistake/">Raise On Developer Mistake</a></li>
+  <li><a href="https://www.youtube.com/watch?v=uB7m9T7ymn8">RailsConf 2017: How to Write Better Code Using Mutation Testing by John Backus</a></li>
+  <li><a href="https://dejimata.com/2017/5/20/the-ruby-module-builder-pattern">The Ruby Module Builder Pattern</a></li>
+  <li><a href="/blog/a-review-of-immutability-in-ruby/">A Review Of Immutability In Ruby</a></li>
+  <li><a href="https://www.rubytapas.com/2012/12/12/episode-035-callable/">Ruby Tapas Episode #035: Callable</a></li>
+  <li><a href="https://blog.eq8.eu/article/ruby-call-method.html">Ruby #call method</a></li>
+  <li><a href="https://blog.arkency.com/the-equals-equals-equals-case-equality-operator-in-ruby/">The === (case equality) operator in Ruby</a></li>
+</ul>
+</div>
+
+  <footer>
+    <p class="original-publication tw-mt-12 tw-text-sm tw-italic tw-text-gray-500">This article was originally published on Ruby Pigeon in 2019.</p>
+
+    <div class="tw-rounded-3xl tw-bg-pink-100 tw-p-8 tw-my-16 tw-text-center tw-bg-opacity-50">
+      <p class="tw-text-2xl tw-uppercase tw-text-pink-900 tw-font-black tw-mb-4">Enjoy this?</p>
+
+      <p class="tw-flex tw-flex-col sm:tw-flex-row tw-justify-center tw-item-center sm:tw-items-baseline">
+        <a href="/feed/" class="tw-flex-1 tw-bg-pink-500 tw-py-3 tw-px-4 tw-rounded-lg tw-text-pink-100 tw-ring-2 tw-ring-pink-300 tw-max-w-52 hover:tw-text-white">Subscribe via RSS</a>
+      </p>
+
+      <p class="tw-text-center tw-mt-4 tw-mb-0 tw-text-pink-900">
+        <em>Found a mistake?</em> Pull requests are welcome on
+        <a href="https://github.com/tomdalling/tomdalling.com">GitHub</a>.
+      </p>
+</div>
+
+    
+
+
+    
+
+  </footer>
+</article>
+</main>
+
+      <aside class="tw-px-4 tw-text-center lg:tw-text-left lg:tw-w-1/3 tw-flex-none">
+
+        <div class="tw-text-lg tw-font-title tw-mb-1">Subscribe</div>
+        <ul class="tw-space-y-2">
+          <li>
+            <a href="/blog/feed/">
+              <i class="fa fa-rss"></i> RSS
+            </a>
+          </li>
+        </ul>
+
+        <div class="tw-text-lg tw-font-title tw-mb-1 tw-mt-6">Recent Posts</div>
+        <ul class="recent-posts tw-space-y-2">
+          <li><a href="/blog/goblin-dot-business/">Goblin Dot Business</a></li>
+<li><a href="/blog/i-need-to-give-you-constructive-feedback/">I Need To Give You Constructive Feedback</a></li>
+<li><a href="/blog/adventures-in-slop-can-an-ai-agent-generate-traffic/">Adventures In Slop: Can An AI Agent Generate Web Traffic?</a></li>
+<li><a href="/blog/people-third-leadership/">People Third Leadership</a></li>
+<li><a href="/blog/subclinical_bullying_and_grace/">Subclinical Bullying And Grace</a></li>
+        </ul>
+
+        <div class="tw-text-lg tw-font-title tw-mb-1 tw-mt-6">Tags</div>
+        <ul class="tag-archives tw-space-y-2">
+          <li>
+            <a href="/blog/tagged/ai/" class="tag">AI</a>
+            (<span class="post-count">2</span>
+            <a class="feed" href="/blog/tagged/ai/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/bleet/" class="tag">Bleet</a>
+            (<span class="post-count">9</span>
+            <a class="feed" href="/blog/tagged/bleet/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/cocoa/" class="tag">Cocoa</a>
+            (<span class="post-count">5</span>
+            <a class="feed" href="/blog/tagged/cocoa/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/coding-styleconventions/" class="tag">Coding Style/Conventions</a>
+            (<span class="post-count">3</span>
+            <a class="feed" href="/blog/tagged/coding-styleconventions/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/coding-tips/" class="tag">Coding Tips</a>
+            (<span class="post-count">4</span>
+            <a class="feed" href="/blog/tagged/coding-tips/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/management/" class="tag">Management</a>
+            (<span class="post-count">5</span>
+            <a class="feed" href="/blog/tagged/management/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/mentoring/" class="tag">Mentoring Notes</a>
+            (<span class="post-count">6</span>
+            <a class="feed" href="/blog/tagged/mentoring/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/random-stuff/" class="tag">Miscellaneous</a>
+            (<span class="post-count">6</span>
+            <a class="feed" href="/blog/tagged/random-stuff/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/modern-opengl/" class="tag">Modern OpenGL Series</a>
+            (<span class="post-count">10</span>
+            <a class="feed" href="/blog/tagged/modern-opengl/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/ruby/" class="tag">Ruby</a>
+            (<span class="post-count">34</span>
+            <a class="feed" href="/blog/tagged/ruby/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/ruby-pigeon/" class="tag">Ruby Pigeon</a>
+            (<span class="post-count">32</span>
+            <a class="feed" href="/blog/tagged/ruby-pigeon/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/software-design/" class="tag">Software Design</a>
+            (<span class="post-count">12</span>
+            <a class="feed" href="/blog/tagged/software-design/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/software-processes/" class="tag">Software Processes</a>
+            (<span class="post-count">13</span>
+            <a class="feed" href="/blog/tagged/software-processes/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/testing/" class="tag">Testing</a>
+            (<span class="post-count">12</span>
+            <a class="feed" href="/blog/tagged/testing/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/web/" class="tag">Web</a>
+            (<span class="post-count">1</span>
+            <a class="feed" href="/blog/tagged/web/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+        </ul>
+
+        <div class="tw-text-lg tw-font-title tw-mb-1 tw-mt-6">Archives</div>
+        <ul class="archives tw-space-y-2">
+          <li>
+            <a href="/blog/2026/" class="year">2026</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2025/" class="year">2025</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2024/" class="year">2024</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2023/" class="year">2023</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2022/" class="year">2022</a>
+            (<span class="post-count">1</span>)
+          </li>
+<li>
+            <a href="/blog/2021/" class="year">2021</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2020/" class="year">2020</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2019/" class="year">2019</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2018/" class="year">2018</a>
+            (<span class="post-count">3</span>)
+          </li>
+<li>
+            <a href="/blog/2017/" class="year">2017</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2016/" class="year">2016</a>
+            (<span class="post-count">20</span>)
+          </li>
+<li>
+            <a href="/blog/2015/" class="year">2015</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2014/" class="year">2014</a>
+            (<span class="post-count">3</span>)
+          </li>
+<li>
+            <a href="/blog/2013/" class="year">2013</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2012/" class="year">2012</a>
+            (<span class="post-count">10</span>)
+          </li>
+<li>
+            <a href="/blog/2011/" class="year">2011</a>
+            (<span class="post-count">1</span>)
+          </li>
+<li>
+            <a href="/blog/2010/" class="year">2010</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2009/" class="year">2009</a>
+            (<span class="post-count">9</span>)
+          </li>
+        </ul>
+
+      </aside>
+
+    </div>
+
+    <footer class="page-footer">
+      <p>© 2009 – <span class="current-year">2026</span> Tom Dalling</p>
+
+      <p class="social">
+        <a href="https://github.com/tomdalling">
+          <i class="fa fa-lg fa-github"></i>
+        </a>
+        <a href="https://stackoverflow.com/users/108105/tom-dalling">
+          <i class="fa fa-lg fa-stack-overflow"></i>
+        </a>
+        <a href="mailto:tom%20at%20tomdalling%20com">
+          <i class="fa fa-lg fa-envelope"></i>
+        </a>
+      </p>
+    </footer>
+
+    <script src="/bundles/all.js"></script>
+    <script type="text/x-mathjax-config">
+      MathJax.Hub.Config({
+        tex2jax: {
+          inlineMath: [['$$','$$']],
+          displayMath: [['[blockmath]', '[/blockmath]']]
+        }
+      });
+    </script>
+    <script type="text/javascript" async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.7/MathJax.js?config=TeX-AMS-MML_HTMLorMML"></script>
+    <script>!function(d,s,id){var js,fjs=d.getElementsByTagName(s)[0],p=/^http:/.test(d.location)?'http':'https';if(!d.getElementById(id)){js=d.createElement(s);js.id=id;js.src=p+'://platform.twitter.com/widgets.js';fjs.parentNode.insertBefore(js,fjs);}}(document, 'script', 'twitter-wjs');</script>
+
+  </body>
+</html>

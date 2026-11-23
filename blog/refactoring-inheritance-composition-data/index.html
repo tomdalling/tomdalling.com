@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-7X96B4HGF4"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-7X96B4HGF4');
+    </script>
+
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Refactoring From Inheritance To Composition To Data — Tom Dalling</title>
+    <link rel="stylesheet" href="/style.css">
+    <link href="//maxcdn.bootstrapcdn.com/font-awesome/4.1.0/css/font-awesome.min.css" rel="stylesheet">
+
+    <link rel="preconnect" href="https://fonts.gstatic.com">
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather+Sans:wght@700&amp;family=Merriweather:ital,wght@0,400;0,700;1,400;1,700&amp;family=Montserrat:ital,wght@0,400;0,700;1,400&amp;display=swap" rel="stylesheet">
+
+    <meta name="twitter:site" content="@tom_dalling">
+    <meta name="twitter:creator" content="@tom_dalling">
+    <link rel="alternate" type="application/rss+xml" title="Tom Dalling" href="https://www.tomdalling.com/blog/feed/">
+  <link rel="canonical" href="https://www.tomdalling.com/blog/refactoring-inheritance-composition-data/">
+<meta property="og:title" content="Refactoring From Inheritance To Composition To Data">
+<meta property="og:url" content="https://www.tomdalling.com/blog/refactoring-inheritance-composition-data/">
+<meta name="twitter:card" content="summary">
+</head>
+
+  <body>
+
+    <header class="tw-mb-6 tw-py-2 tw-bg-gray-100 tw-border-b tw-border-gray-200 tw-font-title">
+      <nav class="tw-container tw-mx-auto tw-max-w-screen-xl tw-space-x-8 tw-px-4">
+        <a href="/" class="tw-text-xl tw-text-black">Tom Dalling</a>
+        <a href="/blog/" class="tw-text-black">Blog</a>
+        <a href="/projects/" class="tw-text-black">Projects</a>
+      </nav>
+    </header>
+
+    <div class="tw-container tw-mx-auto tw-flex tw-flex-col lg:tw-flex-row">
+
+      <main class="tw-flex-1 tw-min-w-0 tw-px-4"><article class="post post-single">
+
+  <header>
+    <h1><a href="/blog/refactoring-inheritance-composition-data/">Refactoring From Inheritance To Composition To Data</a></h1>
+    <small class="meta">
+      <span class="post-date">27 Jun, 2017</span>
+      
+      —
+      Tags: <a class="tag" href="/blog/tagged/ruby-pigeon/">Ruby Pigeon</a>, <a class="tag" href="/blog/tagged/ruby/">Ruby</a>
+      —
+      Suggest changes <a class="post-github" href="https://github.com/tomdalling/tomdalling.com/tree/main/input/posts/2017-06-27_refactoring-inheritance-composition-data.md">on GitHub</a>
+    </small>
+    
+  </header>
+
+  <div class="post-content body-text">
+<p><a href="http://www.artima.com/lejava/articles/designprinciples4.html">“Prefer composition over inheritance”</a> is a popular saying amongst programmers.
+In this article, I want to demonstrate what that looks like.</p>
+
+<p>We’re going to refactor some Rails classes from inheritance to composition.
+Then we’ll refactor again from composition to something even better: data.</p>
+
+<!--more-->
+
+<h2>Inheritance (The Original Code)</h2>
+
+<p>In an attempt to show “real” code, I’ve taken this example from the Rails codebase.
+These classes originally came from <a href="https://github.com/rails/rails/tree/61cc630ac7e7f8554dc049a3e5a2509c00303ef8/actionview/lib/action_view/helpers/tags"><code>action_view/helpers/tags</code></a>.
+However, I have simplified the code by removing some of the unrelated parts.</p>
+
+<p>This implementation starts with <code>DatetimeField</code>:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">class</span> <span class="nc">DatetimeField</span>
+  <span class="k">def</span> <span class="nf">render</span><span class="p">(</span><span class="n">date</span><span class="p">)</span>
+    <span class="n">value</span> <span class="o">=</span> <span class="n">format_date</span><span class="p">(</span><span class="n">date</span><span class="p">)</span>
+    <span class="n">type</span> <span class="o">=</span> <span class="nb">self</span><span class="p">.</span><span class="nf">class</span><span class="p">.</span><span class="nf">field_type</span>
+    <span class="s2">"&lt;input type='</span><span class="si">#{</span><span class="n">type</span><span class="si">}</span><span class="s2">' value='</span><span class="si">#{</span><span class="n">value</span><span class="si">}</span><span class="s2">' /&gt;"</span>
+  <span class="k">end</span>
+
+  <span class="k">def</span> <span class="nf">format_date</span><span class="p">(</span><span class="n">date</span><span class="p">)</span>
+    <span class="k">raise</span> <span class="no">NotImplementedError</span>
+  <span class="k">end</span>
+
+  <span class="k">def</span> <span class="nc">self</span><span class="o">.</span><span class="nf">field_type</span>
+    <span class="s1">'datetime'</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p>This class is used to render HTML <code>input</code> tags that contain dates/times, for example:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="no">DatetimeField</span><span class="p">.</span><span class="nf">new</span><span class="p">.</span><span class="nf">render</span><span class="p">(</span><span class="no">Time</span><span class="p">.</span><span class="nf">now</span><span class="p">)</span>
+<span class="c1">#=&gt; "&lt;input type='datetime' value='2017-06-26T20:28:20' /&gt;"</span>
+</code></pre></div></div>
+
+<p>The above code will not work, however, because <code>DatetimeField</code> is an <a href="http://wiki.c2.com/?AbstractClass">abstract base class</a>.
+Notice the <code>NotImplementedError</code> raised in <code>format_date</code>.
+This class is designed to be inherited from, and the subclasses must override <code>format_date</code>.</p>
+
+<p>There are four subclasses that inherit from <code>DatetimeField</code>:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">class</span> <span class="nc">DatetimeLocalField</span> <span class="o">&lt;</span> <span class="no">DatetimeField</span>
+  <span class="k">def</span> <span class="nc">self</span><span class="o">.</span><span class="nf">field_type</span>
+    <span class="s2">"datetime-local"</span>
+  <span class="k">end</span>
+
+  <span class="k">def</span> <span class="nf">format_date</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+    <span class="n">value</span><span class="p">.</span><span class="nf">try</span><span class="p">(</span><span class="ss">:strftime</span><span class="p">,</span> <span class="s2">"%Y-%m-%dT%T"</span><span class="p">)</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+
+<span class="k">class</span> <span class="nc">DateField</span> <span class="o">&lt;</span> <span class="no">DatetimeField</span>
+  <span class="k">def</span> <span class="nf">format_date</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+    <span class="n">value</span><span class="p">.</span><span class="nf">try</span><span class="p">(</span><span class="ss">:strftime</span><span class="p">,</span> <span class="s2">"%Y-%m-%d"</span><span class="p">)</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+
+<span class="k">class</span> <span class="nc">MonthField</span> <span class="o">&lt;</span> <span class="no">DatetimeField</span>
+  <span class="k">def</span> <span class="nf">format_date</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+    <span class="n">value</span><span class="p">.</span><span class="nf">try</span><span class="p">(</span><span class="ss">:strftime</span><span class="p">,</span> <span class="s2">"%Y-%m"</span><span class="p">)</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+
+<span class="k">class</span> <span class="nc">WeekField</span> <span class="o">&lt;</span> <span class="no">DatetimeField</span>
+  <span class="k">def</span> <span class="nf">format_date</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+    <span class="n">value</span><span class="p">.</span><span class="nf">try</span><span class="p">(</span><span class="ss">:strftime</span><span class="p">,</span> <span class="s2">"%Y-W%V"</span><span class="p">)</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p>So the output of <code>render</code> depends on which subclass is being used.
+This is essentially the <a href="https://sourcemaking.com/design_patterns/template_method">template method</a> design pattern.</p>
+
+<h2>Refactoring To Composition</h2>
+
+<p>This refactoring involves separating the base class from all the subclasses.
+Each subclass will be turned into a <em>collaborator</em> –
+a separate object that the base class uses.
+Where there used to be a single object, there will now be two different objects.</p>
+
+<p>The first question to ask is: how does the base class use the subclasses?</p>
+
+<ol>
+  <li>The base class calls <code>format_date</code> to turn a date into a string.</li>
+  <li>The base class allows subclasses to override the default <code>field_type</code> using a class method.</li>
+</ol>
+
+<p>This will be the interface between the two objects.</p>
+
+<p>Secondly, we need a name for these collaborator objects.
+It appears to me that the subclasses are date <em>formatters</em>, not date <em>fields</em>,
+so let’s call these collaborators “formatters”.</p>
+
+<p>If we were using a statically-typed language, this is the point where we would define the interface.
+For example, this is what the interface would look like in Swift:</p>
+
+<div class="language-swift highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kd">protocol</span> <span class="kt">DatetimeFieldFormatter</span> <span class="p">{</span>
+  <span class="kd">func</span> <span class="nf">format</span><span class="p">(</span><span class="nv">date</span><span class="p">:</span> <span class="kt">DateTime</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kt">String</span>
+  <span class="k">var</span> <span class="nv">fieldType</span><span class="p">:</span> <span class="kt">String</span> <span class="p">{</span> <span class="k">get</span> <span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div></div>
+
+<p>But this is Ruby, and we don’t have interfaces, we have <em>duck types</em> instead.
+A duck type is a kind of <em>implicit</em> interface.
+We still have to conform to the interface by implementing all the expected methods,
+but the expected methods haven’t been declared with code.</p>
+
+<p>Knowing the interface, we can refactor the base class to use a collaborator called <code>formatter</code>:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">class</span> <span class="nc">DatetimeField</span>
+  <span class="nb">attr_reader</span> <span class="ss">:formatter</span>
+
+  <span class="k">def</span> <span class="nf">initialize</span><span class="p">(</span><span class="n">formatter</span><span class="p">)</span>
+    <span class="vi">@formatter</span> <span class="o">=</span> <span class="n">formatter</span>
+  <span class="k">end</span>
+
+  <span class="k">def</span> <span class="nf">render</span><span class="p">(</span><span class="n">date</span><span class="p">)</span>
+    <span class="n">value</span> <span class="o">=</span> <span class="n">formatter</span><span class="p">.</span><span class="nf">format_date</span><span class="p">(</span><span class="n">date</span><span class="p">)</span>
+    <span class="n">type</span> <span class="o">=</span> <span class="n">formatter</span><span class="p">.</span><span class="nf">field_type</span> <span class="o">||</span> <span class="s1">'datetime'</span>
+    <span class="s2">"&lt;input type='</span><span class="si">#{</span><span class="n">type</span><span class="si">}</span><span class="s2">' value='</span><span class="si">#{</span><span class="n">value</span><span class="si">}</span><span class="s2">' /&gt;"</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p>The collaborator is provided as an argument to <code>initialize</code>, and stored in an instance variable.
+Later on, it is used to format dates, and possibly override the tag type.
+This is an example of <a href="https://www.sandimetz.com/blog/2009/03/21/solid-design-principles">dependency injection</a>.</p>
+
+<p>Now lets refactor all the subclasses into classes that implement the formatter interface:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">class</span> <span class="nc">DatetimeLocalFormatter</span>
+  <span class="k">def</span> <span class="nf">format_date</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+    <span class="n">value</span><span class="p">.</span><span class="nf">try</span><span class="p">(</span><span class="ss">:strftime</span><span class="p">,</span> <span class="s2">"%Y-%m-%dT%T"</span><span class="p">)</span>
+  <span class="k">end</span>
+
+  <span class="k">def</span> <span class="nf">field_type</span>
+    <span class="s2">"datetime-local"</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+
+<span class="k">class</span> <span class="nc">DateFormatter</span>
+  <span class="k">def</span> <span class="nf">format_date</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+    <span class="n">value</span><span class="p">.</span><span class="nf">try</span><span class="p">(</span><span class="ss">:strftime</span><span class="p">,</span> <span class="s2">"%Y-%m-%d"</span><span class="p">)</span>
+  <span class="k">end</span>
+
+  <span class="k">def</span> <span class="nf">field_type</span>
+    <span class="kp">nil</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+
+<span class="k">class</span> <span class="nc">MonthFormatter</span>
+  <span class="k">def</span> <span class="nf">format_date</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+    <span class="n">value</span><span class="p">.</span><span class="nf">try</span><span class="p">(</span><span class="ss">:strftime</span><span class="p">,</span> <span class="s2">"%Y-%m"</span><span class="p">)</span>
+  <span class="k">end</span>
+
+  <span class="k">def</span> <span class="nf">field_type</span>
+    <span class="kp">nil</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+
+<span class="k">class</span> <span class="nc">WeekFormatter</span>
+  <span class="k">def</span> <span class="nf">format_date</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+    <span class="n">value</span><span class="p">.</span><span class="nf">try</span><span class="p">(</span><span class="ss">:strftime</span><span class="p">,</span> <span class="s2">"%Y-W%V"</span><span class="p">)</span>
+  <span class="k">end</span>
+
+  <span class="k">def</span> <span class="nf">field_type</span>
+    <span class="kp">nil</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p>Notice how all the classes have been renamed to <code>Formatter</code>, and they don’t inherit from anything.</p>
+
+<p>Now rendering the output is done like this:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="no">DatetimeField</span><span class="p">.</span><span class="nf">new</span><span class="p">(</span><span class="no">WeekFormatter</span><span class="p">.</span><span class="nf">new</span><span class="p">).</span><span class="nf">render</span><span class="p">(</span><span class="no">Time</span><span class="p">.</span><span class="nf">now</span><span class="p">)</span>
+<span class="c1">#=&gt; "&lt;input type='datetime' value='2017-06' /&gt;"</span>
+</code></pre></div></div>
+
+<h2>Bonus Refactor: Singletons</h2>
+
+<p>Let’s take a short detour into functional programming town.</p>
+
+<p>The formatter classes don’t have any instance variables.
+To put it another way, they contain only <em>pure functions</em> and <em>no state</em>.
+All instances of the same class will be identical, so we only ever need to have one.
+This is why they don’t need to be classes.</p>
+
+<p>In this situation, I prefer to use singleton modules:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">module</span> <span class="nn">WeekFormatter</span>
+  <span class="kp">extend</span> <span class="nb">self</span>
+
+  <span class="k">def</span> <span class="nf">format_date</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+    <span class="n">value</span><span class="p">.</span><span class="nf">try</span><span class="p">(</span><span class="ss">:strftime</span><span class="p">,</span> <span class="s2">"%Y-W%V"</span><span class="p">)</span>
+  <span class="k">end</span>
+
+  <span class="k">def</span> <span class="nf">field_type</span>
+    <span class="kp">nil</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p>Now <code>WeekFormatter</code> is an object that contains all the methods, and you don’t ever need to use <code>new</code>.
+It is essentially a namespace of functions.</p>
+
+<p>End of detour.</p>
+
+<h2>Refactoring To Data</h2>
+
+<p>Savvy readers may have noticed that the refactored formatter objects don’t contain much code.
+There is duplication too, because every formatter contains <code>value.try(:strftime, ...)</code>.
+In fact, only two strings are differ between each formatter class: the date format string and the <code>field_type</code> string.</p>
+
+<p>When a class contains <em>data</em>, but doesn’t contain any <em>behaviour</em>, it doesn’t need to be a class.
+It could just be a <code>Hash</code> instead.</p>
+
+<p>If we turn all the formatter classes into plain old <code>Hash</code>s,
+and pull all the behaviour up into the <code>DatetimeField</code> class,
+it would look like this:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">class</span> <span class="nc">DatetimeField</span>
+  <span class="no">FORMATS</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="ss">local: </span><span class="p">{</span> <span class="ss">strftime_format: </span><span class="s2">"%Y-%m-%dT%T"</span><span class="p">,</span> <span class="ss">field_type: </span><span class="s2">"datetime-local"</span> <span class="p">},</span>
+    <span class="ss">date:  </span><span class="p">{</span> <span class="ss">strftime_format: </span><span class="s2">"%Y-%m-%d"</span> <span class="p">},</span>
+    <span class="ss">month: </span><span class="p">{</span> <span class="ss">strftime_format: </span><span class="s2">"%Y-%m"</span> <span class="p">},</span>
+    <span class="ss">week:  </span><span class="p">{</span> <span class="ss">strftime_format: </span><span class="s2">"%Y-W%V"</span> <span class="p">},</span>
+  <span class="p">}</span>
+
+  <span class="nb">attr_reader</span> <span class="ss">:format</span>
+
+  <span class="k">def</span> <span class="nf">initialize</span><span class="p">(</span><span class="n">format_key</span><span class="p">)</span>
+    <span class="vi">@format</span> <span class="o">=</span> <span class="no">FORMATS</span><span class="p">.</span><span class="nf">fetch</span><span class="p">(</span><span class="n">format_key</span><span class="p">)</span>
+  <span class="k">end</span>
+
+  <span class="k">def</span> <span class="nf">render</span><span class="p">(</span><span class="n">date</span><span class="p">)</span>
+    <span class="n">value</span> <span class="o">=</span> <span class="n">date</span><span class="p">.</span><span class="nf">try</span><span class="p">(</span><span class="ss">:strftime</span><span class="p">,</span> <span class="nb">format</span><span class="p">.</span><span class="nf">fetch</span><span class="p">(</span><span class="ss">:strftime_format</span><span class="p">))</span>
+    <span class="n">type</span> <span class="o">=</span> <span class="nb">format</span><span class="p">.</span><span class="nf">fetch</span><span class="p">(</span><span class="ss">:field_type</span><span class="p">,</span> <span class="s1">'datetime'</span><span class="p">)</span>
+    <span class="s2">"&lt;input type='</span><span class="si">#{</span><span class="n">type</span><span class="si">}</span><span class="s2">' value='</span><span class="si">#{</span><span class="n">value</span><span class="si">}</span><span class="s2">' /&gt;"</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p>Rendering the output is done like this:</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="no">DatetimeField</span><span class="p">.</span><span class="nf">new</span><span class="p">(</span><span class="ss">:week</span><span class="p">).</span><span class="nf">render</span><span class="p">(</span><span class="no">Time</span><span class="p">.</span><span class="nf">now</span><span class="p">)</span>
+<span class="c1">#=&gt; "&lt;input type='datetime' value='2017-06' /&gt;"</span>
+</code></pre></div></div>
+
+<p>This is the best implementation, in my opinion.
+Five classes were reduced to a single class.
+It requires less code.
+Everything is closer together, instead of being spread across multiple files.</p>
+
+<p class="aside">Not to be confused with <a href="https://www.amazon.com/Domain-Driven-Design-Tackling-Complexity-Software/dp/0321125215">domain-driven design (DDD)</a>.</p>
+
+<p>This is an example of what I call “data-driven design” or just “thinking in data”.
+All the specific details are described in data: numbers, strings, arrays, hashes, structs, etc.
+All the behaviour (i.e. the implementation) is generic, and controlled by the data.</p>
+
+<p>I really like this approach.
+You can use it any situation where the details can be represented as pure data, with no behaviour.
+But when different cases require significantly different behaviour, collaborator objects are the better choice.</p>
+
+</div>
+
+  <footer>
+    <p class="original-publication tw-mt-12 tw-text-sm tw-italic tw-text-gray-500">This article was originally published on Ruby Pigeon in 2017.</p>
+
+    <div class="tw-rounded-3xl tw-bg-pink-100 tw-p-8 tw-my-16 tw-text-center tw-bg-opacity-50">
+      <p class="tw-text-2xl tw-uppercase tw-text-pink-900 tw-font-black tw-mb-4">Enjoy this?</p>
+
+      <p class="tw-flex tw-flex-col sm:tw-flex-row tw-justify-center tw-item-center sm:tw-items-baseline">
+        <a href="/feed/" class="tw-flex-1 tw-bg-pink-500 tw-py-3 tw-px-4 tw-rounded-lg tw-text-pink-100 tw-ring-2 tw-ring-pink-300 tw-max-w-52 hover:tw-text-white">Subscribe via RSS</a>
+      </p>
+
+      <p class="tw-text-center tw-mt-4 tw-mb-0 tw-text-pink-900">
+        <em>Found a mistake?</em> Pull requests are welcome on
+        <a href="https://github.com/tomdalling/tomdalling.com">GitHub</a>.
+      </p>
+</div>
+
+    
+
+
+    
+
+  </footer>
+</article>
+</main>
+
+      <aside class="tw-px-4 tw-text-center lg:tw-text-left lg:tw-w-1/3 tw-flex-none">
+
+        <div class="tw-text-lg tw-font-title tw-mb-1">Subscribe</div>
+        <ul class="tw-space-y-2">
+          <li>
+            <a href="/blog/feed/">
+              <i class="fa fa-rss"></i> RSS
+            </a>
+          </li>
+        </ul>
+
+        <div class="tw-text-lg tw-font-title tw-mb-1 tw-mt-6">Recent Posts</div>
+        <ul class="recent-posts tw-space-y-2">
+          <li><a href="/blog/goblin-dot-business/">Goblin Dot Business</a></li>
+<li><a href="/blog/i-need-to-give-you-constructive-feedback/">I Need To Give You Constructive Feedback</a></li>
+<li><a href="/blog/adventures-in-slop-can-an-ai-agent-generate-traffic/">Adventures In Slop: Can An AI Agent Generate Web Traffic?</a></li>
+<li><a href="/blog/people-third-leadership/">People Third Leadership</a></li>
+<li><a href="/blog/subclinical_bullying_and_grace/">Subclinical Bullying And Grace</a></li>
+        </ul>
+
+        <div class="tw-text-lg tw-font-title tw-mb-1 tw-mt-6">Tags</div>
+        <ul class="tag-archives tw-space-y-2">
+          <li>
+            <a href="/blog/tagged/ai/" class="tag">AI</a>
+            (<span class="post-count">2</span>
+            <a class="feed" href="/blog/tagged/ai/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/bleet/" class="tag">Bleet</a>
+            (<span class="post-count">9</span>
+            <a class="feed" href="/blog/tagged/bleet/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/cocoa/" class="tag">Cocoa</a>
+            (<span class="post-count">5</span>
+            <a class="feed" href="/blog/tagged/cocoa/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/coding-styleconventions/" class="tag">Coding Style/Conventions</a>
+            (<span class="post-count">3</span>
+            <a class="feed" href="/blog/tagged/coding-styleconventions/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/coding-tips/" class="tag">Coding Tips</a>
+            (<span class="post-count">4</span>
+            <a class="feed" href="/blog/tagged/coding-tips/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/management/" class="tag">Management</a>
+            (<span class="post-count">5</span>
+            <a class="feed" href="/blog/tagged/management/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/mentoring/" class="tag">Mentoring Notes</a>
+            (<span class="post-count">6</span>
+            <a class="feed" href="/blog/tagged/mentoring/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/random-stuff/" class="tag">Miscellaneous</a>
+            (<span class="post-count">6</span>
+            <a class="feed" href="/blog/tagged/random-stuff/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/modern-opengl/" class="tag">Modern OpenGL Series</a>
+            (<span class="post-count">10</span>
+            <a class="feed" href="/blog/tagged/modern-opengl/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/ruby/" class="tag">Ruby</a>
+            (<span class="post-count">34</span>
+            <a class="feed" href="/blog/tagged/ruby/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/ruby-pigeon/" class="tag">Ruby Pigeon</a>
+            (<span class="post-count">32</span>
+            <a class="feed" href="/blog/tagged/ruby-pigeon/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/software-design/" class="tag">Software Design</a>
+            (<span class="post-count">12</span>
+            <a class="feed" href="/blog/tagged/software-design/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/software-processes/" class="tag">Software Processes</a>
+            (<span class="post-count">13</span>
+            <a class="feed" href="/blog/tagged/software-processes/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/testing/" class="tag">Testing</a>
+            (<span class="post-count">12</span>
+            <a class="feed" href="/blog/tagged/testing/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/web/" class="tag">Web</a>
+            (<span class="post-count">1</span>
+            <a class="feed" href="/blog/tagged/web/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+        </ul>
+
+        <div class="tw-text-lg tw-font-title tw-mb-1 tw-mt-6">Archives</div>
+        <ul class="archives tw-space-y-2">
+          <li>
+            <a href="/blog/2026/" class="year">2026</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2025/" class="year">2025</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2024/" class="year">2024</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2023/" class="year">2023</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2022/" class="year">2022</a>
+            (<span class="post-count">1</span>)
+          </li>
+<li>
+            <a href="/blog/2021/" class="year">2021</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2020/" class="year">2020</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2019/" class="year">2019</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2018/" class="year">2018</a>
+            (<span class="post-count">3</span>)
+          </li>
+<li>
+            <a href="/blog/2017/" class="year">2017</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2016/" class="year">2016</a>
+            (<span class="post-count">20</span>)
+          </li>
+<li>
+            <a href="/blog/2015/" class="year">2015</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2014/" class="year">2014</a>
+            (<span class="post-count">3</span>)
+          </li>
+<li>
+            <a href="/blog/2013/" class="year">2013</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2012/" class="year">2012</a>
+            (<span class="post-count">10</span>)
+          </li>
+<li>
+            <a href="/blog/2011/" class="year">2011</a>
+            (<span class="post-count">1</span>)
+          </li>
+<li>
+            <a href="/blog/2010/" class="year">2010</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2009/" class="year">2009</a>
+            (<span class="post-count">9</span>)
+          </li>
+        </ul>
+
+      </aside>
+
+    </div>
+
+    <footer class="page-footer">
+      <p>© 2009 – <span class="current-year">2026</span> Tom Dalling</p>
+
+      <p class="social">
+        <a href="https://github.com/tomdalling">
+          <i class="fa fa-lg fa-github"></i>
+        </a>
+        <a href="https://stackoverflow.com/users/108105/tom-dalling">
+          <i class="fa fa-lg fa-stack-overflow"></i>
+        </a>
+        <a href="mailto:tom%20at%20tomdalling%20com">
+          <i class="fa fa-lg fa-envelope"></i>
+        </a>
+      </p>
+    </footer>
+
+    <script src="/bundles/all.js"></script>
+    <script type="text/x-mathjax-config">
+      MathJax.Hub.Config({
+        tex2jax: {
+          inlineMath: [['$$','$$']],
+          displayMath: [['[blockmath]', '[/blockmath]']]
+        }
+      });
+    </script>
+    <script type="text/javascript" async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.7/MathJax.js?config=TeX-AMS-MML_HTMLorMML"></script>
+    <script>!function(d,s,id){var js,fjs=d.getElementsByTagName(s)[0],p=/^http:/.test(d.location)?'http':'https';if(!d.getElementById(id)){js=d.createElement(s);js.id=id;js.src=p+'://platform.twitter.com/widgets.js';fjs.parentNode.insertBefore(js,fjs);}}(document, 'script', 'twitter-wjs');</script>
+
+  </body>
+</html>

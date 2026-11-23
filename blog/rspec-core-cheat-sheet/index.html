@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-7X96B4HGF4"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-7X96B4HGF4');
+    </script>
+
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>RSpec::Core Cheat Sheet — Tom Dalling</title>
+    <link rel="stylesheet" href="/style.css">
+    <link href="//maxcdn.bootstrapcdn.com/font-awesome/4.1.0/css/font-awesome.min.css" rel="stylesheet">
+
+    <link rel="preconnect" href="https://fonts.gstatic.com">
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather+Sans:wght@700&amp;family=Merriweather:ital,wght@0,400;0,700;1,400;1,700&amp;family=Montserrat:ital,wght@0,400;0,700;1,400&amp;display=swap" rel="stylesheet">
+
+    <meta name="twitter:site" content="@tom_dalling">
+    <meta name="twitter:creator" content="@tom_dalling">
+    <link rel="alternate" type="application/rss+xml" title="Tom Dalling" href="https://www.tomdalling.com/blog/feed/">
+  <link rel="canonical" href="https://www.tomdalling.com/blog/rspec-core-cheat-sheet/">
+<meta property="og:title" content="RSpec::Core Cheat Sheet">
+<meta property="og:url" content="https://www.tomdalling.com/blog/rspec-core-cheat-sheet/">
+<meta name="twitter:card" content="summary">
+</head>
+
+  <body>
+
+    <header class="tw-mb-6 tw-py-2 tw-bg-gray-100 tw-border-b tw-border-gray-200 tw-font-title">
+      <nav class="tw-container tw-mx-auto tw-max-w-screen-xl tw-space-x-8 tw-px-4">
+        <a href="/" class="tw-text-xl tw-text-black">Tom Dalling</a>
+        <a href="/blog/" class="tw-text-black">Blog</a>
+        <a href="/projects/" class="tw-text-black">Projects</a>
+      </nav>
+    </header>
+
+    <div class="tw-container tw-mx-auto tw-flex tw-flex-col lg:tw-flex-row">
+
+      <main class="tw-flex-1 tw-min-w-0 tw-px-4"><article class="post post-single">
+
+  <header>
+    <h1><a href="/blog/rspec-core-cheat-sheet/">RSpec::Core Cheat Sheet</a></h1>
+    <small class="meta">
+      <span class="post-date">02 Aug, 2016</span>
+      
+      —
+      Tags: <a class="tag" href="/blog/tagged/ruby-pigeon/">Ruby Pigeon</a>, <a class="tag" href="/blog/tagged/ruby/">Ruby</a>, <a class="tag" href="/blog/tagged/testing/">Testing</a>
+      —
+      Suggest changes <a class="post-github" href="https://github.com/tomdalling/tomdalling.com/tree/main/input/posts/2016-08-02_rspec-core-cheat-sheet.md">on GitHub</a>
+    </small>
+    
+  </header>
+
+  <div class="post-content body-text">
+<p>RSpec is a mature, feature-packed testing framework, but the documentation can be difficult to navigate.</p>
+
+<p>The <a href="http://www.relishapp.com/rspec/">official documentation</a> is written as a set of <a href="https://github.com/cucumber/cucumber">Cucumber</a> tests within <a href="http://www.relishapp.com/">Relish</a>.
+It’s very comprehensive, but also quite sparse, and Cucumber tests are kind of unnatural to read.</p>
+
+<p>When I forget how to do something in RSpec, I usually just look for an example in a test I’ve written previously, so I thought it would be nice if there was a single place with short example code for all the features, and this is it!</p>
+
+<p>These examples were created with RSpec 3.5.
+They cover the functionality in <code>RSpec::Core</code> – functionality for structuring tests with <code>describe</code>, <code>it</code>, <code>context</code>, <code>let</code>, <code>before</code> and <code>after</code> hooks, etc.
+It doesn’t cover all the different matchers used with <code>expect</code>, so if that’s what you’re looking for, check out the next post: <a href="/blog/rspec-expectations-cheat-sheet/">RSpec::Expectations Cheat Sheet</a>.</p>
+
+<!--more-->
+
+<h2>The Basics</h2>
+
+<p>An example that uses common RSpec features.</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="no">RSpec</span><span class="p">.</span><span class="nf">describe</span> <span class="s1">'an array of animals'</span> <span class="k">do</span>
+  <span class="n">let</span><span class="p">(</span><span class="ss">:animal_array</span><span class="p">)</span> <span class="p">{</span> <span class="p">[</span><span class="ss">:cat</span><span class="p">,</span> <span class="ss">:dog</span><span class="p">,</span> <span class="ss">:mule</span><span class="p">]</span> <span class="p">}</span>
+
+  <span class="n">it</span> <span class="s1">'has three animals'</span> <span class="k">do</span>
+    <span class="n">expect</span><span class="p">(</span><span class="n">animal_array</span><span class="p">.</span><span class="nf">size</span><span class="p">).</span><span class="nf">to</span> <span class="n">eq</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
+  <span class="k">end</span>
+
+  <span class="n">context</span> <span class="s1">'mutation'</span> <span class="k">do</span>
+    <span class="n">after</span> <span class="p">{</span> <span class="n">expect</span><span class="p">(</span><span class="n">animal_array</span><span class="p">.</span><span class="nf">size</span><span class="p">).</span><span class="nf">not_to</span> <span class="n">eq</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span> <span class="p">}</span>
+
+    <span class="n">it</span> <span class="s1">'can have animals added'</span> <span class="k">do</span>
+      <span class="n">animal_array</span> <span class="o">&lt;&lt;</span> <span class="ss">:cow</span>
+      <span class="n">expect</span><span class="p">(</span><span class="n">animal_array</span><span class="p">).</span><span class="nf">to</span> <span class="n">eq</span><span class="p">([</span><span class="ss">:cat</span><span class="p">,</span> <span class="ss">:dog</span><span class="p">,</span> <span class="ss">:mule</span><span class="p">,</span> <span class="ss">:cow</span><span class="p">])</span>
+    <span class="k">end</span>
+
+    <span class="n">it</span> <span class="s1">'can have animals removed'</span> <span class="k">do</span>
+      <span class="n">animal_array</span><span class="p">.</span><span class="nf">pop</span>
+      <span class="n">expect</span><span class="p">(</span><span class="n">animal_array</span><span class="p">).</span><span class="nf">to</span> <span class="n">eq</span><span class="p">([</span><span class="ss">:cat</span><span class="p">,</span> <span class="ss">:dog</span><span class="p">])</span>
+    <span class="k">end</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<h2>Let</h2>
+
+<p>Variables that are recreated for every test.</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="no">RSpec</span><span class="p">.</span><span class="nf">describe</span> <span class="s1">'Uses of `let`'</span> <span class="k">do</span>
+  <span class="n">let</span><span class="p">(</span><span class="ss">:random_number</span><span class="p">)</span> <span class="p">{</span> <span class="nb">rand</span> <span class="p">}</span>
+  <span class="n">let</span><span class="p">(</span><span class="ss">:lazy_creation_time</span><span class="p">)</span> <span class="p">{</span> <span class="no">Time</span><span class="p">.</span><span class="nf">now</span> <span class="p">}</span>
+  <span class="n">let!</span><span class="p">(</span><span class="ss">:eager_creation_time</span><span class="p">)</span> <span class="p">{</span> <span class="no">Time</span><span class="p">.</span><span class="nf">now</span> <span class="p">}</span>
+
+  <span class="n">it</span> <span class="s1">'memoizes values'</span> <span class="k">do</span>
+    <span class="n">first</span> <span class="o">=</span> <span class="n">random_number</span>
+    <span class="n">second</span> <span class="o">=</span> <span class="n">random_number</span>
+    <span class="n">expect</span><span class="p">(</span><span class="n">first</span><span class="p">).</span><span class="nf">to</span> <span class="n">be</span><span class="p">(</span><span class="n">second</span><span class="p">)</span>
+  <span class="k">end</span>
+
+  <span class="n">it</span> <span class="s1">'creates the value lazily'</span> <span class="k">do</span>
+    <span class="n">start_of_test</span> <span class="o">=</span> <span class="no">Time</span><span class="p">.</span><span class="nf">now</span>
+    <span class="n">expect</span><span class="p">(</span><span class="n">lazy_creation_time</span><span class="p">).</span><span class="nf">to</span> <span class="n">be</span> <span class="o">&gt;</span> <span class="n">start_of_test</span>
+  <span class="k">end</span>
+
+  <span class="n">it</span> <span class="s1">'creates the value eagerly using `let!`'</span> <span class="k">do</span>
+    <span class="n">start_of_test</span> <span class="o">=</span> <span class="no">Time</span><span class="p">.</span><span class="nf">now</span>
+    <span class="n">expect</span><span class="p">(</span><span class="n">eager_creation_time</span><span class="p">).</span><span class="nf">to</span> <span class="n">be</span> <span class="o">&lt;</span> <span class="n">start_of_test</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<h2>Subject Under Test</h2>
+
+<p>Convenience methods for accessing the subject under test, for more concise tests.
+Like <code>let</code>, the subject object is recreated for every test.</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="no">RSpec</span><span class="p">.</span><span class="nf">describe</span> <span class="no">Array</span> <span class="k">do</span>
+  <span class="n">it</span> <span class="s1">'provides methods based on the `RSpec.describe` argument'</span> <span class="k">do</span>
+    <span class="c1"># described_class = Array</span>
+    <span class="n">expect</span><span class="p">(</span><span class="n">described_class</span><span class="p">).</span><span class="nf">to</span> <span class="n">be</span><span class="p">(</span><span class="no">Array</span><span class="p">)</span>
+    <span class="c1"># subject = described_class.new</span>
+    <span class="n">expect</span><span class="p">(</span><span class="n">subject</span><span class="p">).</span><span class="nf">to</span> <span class="n">eq</span><span class="p">(</span><span class="no">Array</span><span class="p">.</span><span class="nf">new</span><span class="p">)</span>
+    <span class="c1"># is_expected = expect(subject)</span>
+    <span class="n">is_expected</span><span class="p">.</span><span class="nf">to</span> <span class="n">eq</span><span class="p">(</span><span class="no">Array</span><span class="p">.</span><span class="nf">new</span><span class="p">)</span>
+  <span class="k">end</span>
+
+  <span class="n">context</span> <span class="s1">'explicitly defined subject'</span> <span class="k">do</span>
+    <span class="c1"># subject can be manually defined</span>
+    <span class="n">subject</span> <span class="p">{</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span><span class="mi">2</span><span class="p">,</span><span class="mi">3</span><span class="p">]</span> <span class="p">}</span>
+    <span class="n">it</span> <span class="s1">'is not empty'</span> <span class="k">do</span>
+      <span class="n">is_expected</span><span class="p">.</span><span class="nf">not_to</span> <span class="n">be_empty</span>
+    <span class="k">end</span>
+  <span class="k">end</span>
+
+  <span class="n">context</span> <span class="s1">'can be named'</span> <span class="k">do</span>
+    <span class="c1"># you can provide a name, just like `let`</span>
+    <span class="n">subject</span><span class="p">(</span><span class="ss">:bananas</span><span class="p">)</span> <span class="p">{</span> <span class="p">[</span><span class="mi">4</span><span class="p">,</span><span class="mi">5</span><span class="p">,</span><span class="mi">6</span><span class="p">]</span> <span class="p">}</span>
+    <span class="n">it</span> <span class="s1">'can be called by name'</span> <span class="k">do</span>
+     <span class="n">expect</span><span class="p">(</span><span class="n">bananas</span><span class="p">.</span><span class="nf">first</span><span class="p">).</span><span class="nf">to</span> <span class="n">eq</span><span class="p">(</span><span class="mi">4</span><span class="p">)</span>
+    <span class="k">end</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<h2>Hooks</h2>
+
+<p>Run arbitrary code before or after each test or context.</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="no">RSpec</span><span class="p">.</span><span class="nf">describe</span> <span class="s1">'Hooks'</span> <span class="k">do</span>
+  <span class="n">order</span> <span class="o">=</span> <span class="p">[]</span>
+
+  <span class="n">before</span><span class="p">(</span><span class="ss">:all</span><span class="p">)</span> <span class="p">{</span> <span class="n">order</span> <span class="o">&lt;&lt;</span> <span class="s1">'before(:all)'</span> <span class="p">}</span>
+  <span class="n">before</span>       <span class="p">{</span> <span class="n">order</span> <span class="o">&lt;&lt;</span> <span class="s1">'before'</span> <span class="p">}</span>
+  <span class="n">after</span>        <span class="p">{</span> <span class="n">order</span> <span class="o">&lt;&lt;</span> <span class="s1">'after'</span> <span class="p">}</span>
+  <span class="n">after</span><span class="p">(</span><span class="ss">:all</span><span class="p">)</span>  <span class="p">{</span> <span class="n">order</span> <span class="o">&lt;&lt;</span> <span class="s1">'after(:all)'</span><span class="p">;</span> <span class="nb">puts</span> <span class="n">order</span> <span class="p">}</span>
+
+  <span class="n">around</span> <span class="k">do</span> <span class="o">|</span><span class="nb">test</span><span class="o">|</span>
+    <span class="n">order</span> <span class="o">&lt;&lt;</span> <span class="s1">'around, pre'</span>
+    <span class="nb">test</span><span class="p">.</span><span class="nf">call</span>
+    <span class="n">order</span> <span class="o">&lt;&lt;</span> <span class="s1">'around, post'</span>
+  <span class="k">end</span>
+
+  <span class="n">it</span> <span class="s1">'runs first test'</span> <span class="k">do</span>
+    <span class="n">order</span> <span class="o">&lt;&lt;</span> <span class="s1">'first test'</span>
+  <span class="k">end</span>
+
+  <span class="n">it</span> <span class="s1">'runs second test'</span> <span class="k">do</span>
+    <span class="n">order</span> <span class="o">&lt;&lt;</span> <span class="s1">'second test'</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<p>Execution order for the tests above:</p>
+
+<ol>
+  <li>before(:all)</li>
+  <li>
+<span class="indent"></span>around, pre</li>
+  <li>
+<span class="indent"></span><span class="indent"></span>before</li>
+  <li>
+<span class="indent"></span><span class="indent"></span>first test</li>
+  <li>
+<span class="indent"></span><span class="indent"></span>after</li>
+  <li>
+<span class="indent"></span>around, post</li>
+  <li>
+<span class="indent"></span>around, pre</li>
+  <li>
+<span class="indent"></span><span class="indent"></span>before</li>
+  <li>
+<span class="indent"></span><span class="indent"></span>second test</li>
+  <li>
+<span class="indent"></span><span class="indent"></span>after</li>
+  <li>
+<span class="indent"></span>around, post</li>
+  <li>after(:all)</li>
+</ol>
+
+<h2>Skipping</h2>
+
+<p>Temporarily prevent tests from being run.</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="no">RSpec</span><span class="p">.</span><span class="nf">describe</span> <span class="s1">'Ways to skip tests'</span> <span class="k">do</span>
+  <span class="n">it</span> <span class="s1">'is skipped because it has no body'</span>
+
+  <span class="n">skip</span> <span class="s1">'uses `skip` instead of `it`'</span> <span class="k">do</span>
+  <span class="k">end</span>
+
+  <span class="n">xit</span> <span class="s1">'uses `xit` instead of `it`'</span> <span class="k">do</span>
+  <span class="k">end</span>
+
+  <span class="n">it</span> <span class="s1">'has `skip` in the body'</span> <span class="k">do</span>
+    <span class="n">skip</span>
+  <span class="k">end</span>
+
+  <span class="n">xcontext</span> <span class="s1">'uses `xcontext` to skip a group of tests'</span> <span class="k">do</span>
+    <span class="n">it</span> <span class="s1">'wont run'</span> <span class="k">do</span><span class="p">;</span> <span class="k">end</span>
+    <span class="n">it</span> <span class="s1">'wont run either'</span> <span class="k">do</span><span class="p">;</span> <span class="k">end</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<h2>Pending</h2>
+
+<p>Temporarily ignore failing tests.</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="no">RSpec</span><span class="p">.</span><span class="nf">describe</span> <span class="s1">'Ways to mark failing tests as "pending"'</span> <span class="k">do</span>
+  <span class="n">pending</span> <span class="s1">'has a failing expectation'</span> <span class="k">do</span>
+    <span class="n">expect</span><span class="p">(</span><span class="mi">1</span><span class="p">).</span><span class="nf">to</span> <span class="n">eq</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+  <span class="k">end</span>
+
+  <span class="n">it</span> <span class="s1">'has `pending` in the body'</span> <span class="k">do</span>
+    <span class="n">pending</span><span class="p">(</span><span class="s1">'reason goes here'</span><span class="p">)</span>
+    <span class="n">expect</span><span class="p">(</span><span class="mi">1</span><span class="p">).</span><span class="nf">to</span> <span class="n">eq</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+  <span class="k">end</span>
+
+  <span class="n">pending</span> <span class="s1">'tells you if a pending test has been fixed'</span> <span class="k">do</span>
+    <span class="c1"># Pending tests are supposed to fail. This test passes,</span>
+    <span class="c1"># so RSpec will give an error saying that this pending</span>
+    <span class="c1"># test has been fixed.</span>
+    <span class="n">expect</span><span class="p">(</span><span class="mi">2</span><span class="p">).</span><span class="nf">to</span> <span class="n">eq</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<h2>Alternate Syntax</h2>
+
+<p>RSpec has aliases for <code>describe</code> and <code>it</code>.
+They function exactly the same, but the different wording might be clearer to people reading the tests.</p>
+
+<p>These are the default aliases:</p>
+
+<ul>
+  <li>Groups: <code>context</code>, <code>example_group</code>, <code>describe</code>
+</li>
+  <li>Examples: <code>it</code>, <code>example</code>, <code>specify</code>
+</li>
+</ul>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="no">RSpec</span><span class="p">.</span><span class="nf">describe</span> <span class="s1">'Alternate syntax'</span> <span class="k">do</span>
+  <span class="n">example_group</span> <span class="s1">'alernative to "context"'</span> <span class="k">do</span>
+    <span class="n">example</span> <span class="s1">'alternative to "it"'</span> <span class="k">do</span>
+      <span class="n">expect</span><span class="p">(</span><span class="mi">2</span><span class="p">).</span><span class="nf">to</span> <span class="n">eq</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+    <span class="k">end</span>
+  <span class="k">end</span>
+
+  <span class="n">describe</span> <span class="s1">'alternative to "context"'</span> <span class="k">do</span>
+    <span class="n">specify</span> <span class="s1">'alternative to "it"'</span> <span class="k">do</span>
+      <span class="n">expect</span><span class="p">(</span><span class="mi">2</span><span class="p">).</span><span class="nf">to</span> <span class="n">eq</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+    <span class="k">end</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<h2>Defining Methods</h2>
+
+<p>Define arbitrary methods for use within your tests.</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="no">RSpec</span><span class="p">.</span><span class="nf">describe</span> <span class="s1">'Defining methods'</span> <span class="k">do</span>
+  <span class="k">def</span> <span class="nf">my_helper_method</span><span class="p">(</span><span class="nb">name</span><span class="p">)</span>
+    <span class="s2">"Hello </span><span class="si">#{</span><span class="nb">name</span><span class="si">}</span><span class="s2">, you just got helped!"</span>
+  <span class="k">end</span>
+
+  <span class="n">it</span> <span class="s1">'uses my_helper_method'</span> <span class="k">do</span>
+    <span class="n">message</span> <span class="o">=</span> <span class="n">my_helper_method</span><span class="p">(</span><span class="s1">'Susan'</span><span class="p">)</span>
+    <span class="n">expect</span><span class="p">(</span><span class="n">message</span><span class="p">).</span><span class="nf">to</span> <span class="n">eq</span><span class="p">(</span><span class="s1">'Hello Susan, you just got helped!'</span><span class="p">)</span>
+  <span class="k">end</span>
+
+  <span class="n">context</span> <span class="s1">'within a context group'</span> <span class="k">do</span>
+    <span class="n">it</span> <span class="s1">'can still use my_helper_method'</span> <span class="k">do</span>
+      <span class="n">message</span> <span class="o">=</span> <span class="n">my_helper_method</span><span class="p">(</span><span class="s1">'Tom'</span><span class="p">)</span>
+      <span class="n">expect</span><span class="p">(</span><span class="n">message</span><span class="p">).</span><span class="nf">to</span> <span class="n">eq</span><span class="p">(</span><span class="s1">'Hello Tom, you just got helped!'</span><span class="p">)</span>
+    <span class="k">end</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<h2>Shared Examples (Shared Tests)</h2>
+
+<p>A reusable set of tests that can be included into other tests.</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="no">RSpec</span><span class="p">.</span><span class="nf">shared_examples</span> <span class="s1">'acts like non-nil array'</span> <span class="k">do</span>
+  <span class="n">it</span> <span class="s1">'has a size'</span> <span class="k">do</span>
+    <span class="n">expect</span><span class="p">(</span><span class="n">subject</span><span class="p">.</span><span class="nf">size</span><span class="p">).</span><span class="nf">to</span> <span class="n">be</span> <span class="o">&gt;</span> <span class="mi">0</span>
+  <span class="k">end</span>
+
+  <span class="n">it</span> <span class="s1">'has has non-nil values for each index'</span> <span class="k">do</span>
+    <span class="n">subject</span><span class="p">.</span><span class="nf">size</span><span class="p">.</span><span class="nf">times</span> <span class="k">do</span> <span class="o">|</span><span class="n">index</span><span class="o">|</span>
+      <span class="n">expect</span><span class="p">(</span><span class="n">subject</span><span class="p">[</span><span class="n">index</span><span class="p">]).</span><span class="nf">not_to</span> <span class="n">be_nil</span>
+    <span class="k">end</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+
+<span class="no">RSpec</span><span class="p">.</span><span class="nf">describe</span> <span class="s1">'A real array'</span> <span class="k">do</span>
+  <span class="n">include_examples</span> <span class="s1">'acts like non-nil array'</span> <span class="k">do</span>
+    <span class="n">subject</span> <span class="p">{</span> <span class="p">[</span><span class="s1">'zero'</span><span class="p">,</span> <span class="s1">'one'</span><span class="p">,</span> <span class="s1">'two'</span><span class="p">]</span> <span class="p">}</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+
+<span class="no">RSpec</span><span class="p">.</span><span class="nf">describe</span> <span class="s1">'A hash with integer keys'</span> <span class="k">do</span>
+  <span class="n">include_examples</span> <span class="s1">'acts like non-nil array'</span> <span class="k">do</span>
+    <span class="n">subject</span> <span class="p">{</span> <span class="no">Hash</span><span class="p">[</span><span class="mi">0</span> <span class="o">=&gt;</span> <span class="s1">'zero'</span><span class="p">,</span> <span class="mi">1</span> <span class="o">=&gt;</span> <span class="s1">'one'</span><span class="p">,</span> <span class="mi">2</span> <span class="o">=&gt;</span> <span class="s1">'two'</span><span class="p">]</span> <span class="p">}</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+</code></pre></div></div>
+
+<h2>Shared Context</h2>
+
+<p>A reusable context setup (hooks, methods, and lets) that can be included into other tests.</p>
+
+<div class="language-ruby highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="no">RSpec</span><span class="p">.</span><span class="nf">shared_context</span> <span class="s1">'test timing'</span> <span class="k">do</span>
+  <span class="n">around</span> <span class="k">do</span> <span class="o">|</span><span class="nb">test</span><span class="o">|</span>
+    <span class="n">start_time</span> <span class="o">=</span> <span class="no">Time</span><span class="p">.</span><span class="nf">now</span>
+    <span class="nb">test</span><span class="p">.</span><span class="nf">call</span>
+    <span class="n">end_time</span> <span class="o">=</span> <span class="no">Time</span><span class="p">.</span><span class="nf">now</span>
+    <span class="nb">puts</span> <span class="s2">"Test ran in </span><span class="si">#{</span><span class="n">end_time</span> <span class="o">-</span> <span class="n">start_time</span><span class="si">}</span><span class="s2"> seconds"</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+
+<span class="no">RSpec</span><span class="p">.</span><span class="nf">describe</span> <span class="s1">'big array'</span> <span class="k">do</span>
+  <span class="n">include_context</span> <span class="s1">'test timing'</span>
+
+  <span class="n">it</span> <span class="s1">'has lots of elements'</span> <span class="k">do</span>
+    <span class="n">big_array</span> <span class="o">=</span> <span class="p">(</span><span class="mi">1</span><span class="o">..</span><span class="mi">1_000_000</span><span class="p">).</span><span class="nf">to_a</span>
+    <span class="n">expect</span><span class="p">(</span><span class="n">big_array</span><span class="p">.</span><span class="nf">size</span><span class="p">).</span><span class="nf">to</span> <span class="n">eq</span><span class="p">(</span><span class="mi">1_000_000</span><span class="p">)</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+</code></pre></div></div>
+</div>
+
+  <footer>
+    <p class="original-publication tw-mt-12 tw-text-sm tw-italic tw-text-gray-500">This article was originally published on Ruby Pigeon in 2016.</p>
+
+    <div class="tw-rounded-3xl tw-bg-pink-100 tw-p-8 tw-my-16 tw-text-center tw-bg-opacity-50">
+      <p class="tw-text-2xl tw-uppercase tw-text-pink-900 tw-font-black tw-mb-4">Enjoy this?</p>
+
+      <p class="tw-flex tw-flex-col sm:tw-flex-row tw-justify-center tw-item-center sm:tw-items-baseline">
+        <a href="/feed/" class="tw-flex-1 tw-bg-pink-500 tw-py-3 tw-px-4 tw-rounded-lg tw-text-pink-100 tw-ring-2 tw-ring-pink-300 tw-max-w-52 hover:tw-text-white">Subscribe via RSS</a>
+      </p>
+
+      <p class="tw-text-center tw-mt-4 tw-mb-0 tw-text-pink-900">
+        <em>Found a mistake?</em> Pull requests are welcome on
+        <a href="https://github.com/tomdalling/tomdalling.com">GitHub</a>.
+      </p>
+</div>
+
+    
+
+
+    
+
+  </footer>
+</article>
+</main>
+
+      <aside class="tw-px-4 tw-text-center lg:tw-text-left lg:tw-w-1/3 tw-flex-none">
+
+        <div class="tw-text-lg tw-font-title tw-mb-1">Subscribe</div>
+        <ul class="tw-space-y-2">
+          <li>
+            <a href="/blog/feed/">
+              <i class="fa fa-rss"></i> RSS
+            </a>
+          </li>
+        </ul>
+
+        <div class="tw-text-lg tw-font-title tw-mb-1 tw-mt-6">Recent Posts</div>
+        <ul class="recent-posts tw-space-y-2">
+          <li><a href="/blog/goblin-dot-business/">Goblin Dot Business</a></li>
+<li><a href="/blog/i-need-to-give-you-constructive-feedback/">I Need To Give You Constructive Feedback</a></li>
+<li><a href="/blog/adventures-in-slop-can-an-ai-agent-generate-traffic/">Adventures In Slop: Can An AI Agent Generate Web Traffic?</a></li>
+<li><a href="/blog/people-third-leadership/">People Third Leadership</a></li>
+<li><a href="/blog/subclinical_bullying_and_grace/">Subclinical Bullying And Grace</a></li>
+        </ul>
+
+        <div class="tw-text-lg tw-font-title tw-mb-1 tw-mt-6">Tags</div>
+        <ul class="tag-archives tw-space-y-2">
+          <li>
+            <a href="/blog/tagged/ai/" class="tag">AI</a>
+            (<span class="post-count">2</span>
+            <a class="feed" href="/blog/tagged/ai/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/bleet/" class="tag">Bleet</a>
+            (<span class="post-count">9</span>
+            <a class="feed" href="/blog/tagged/bleet/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/cocoa/" class="tag">Cocoa</a>
+            (<span class="post-count">5</span>
+            <a class="feed" href="/blog/tagged/cocoa/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/coding-styleconventions/" class="tag">Coding Style/Conventions</a>
+            (<span class="post-count">3</span>
+            <a class="feed" href="/blog/tagged/coding-styleconventions/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/coding-tips/" class="tag">Coding Tips</a>
+            (<span class="post-count">4</span>
+            <a class="feed" href="/blog/tagged/coding-tips/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/management/" class="tag">Management</a>
+            (<span class="post-count">5</span>
+            <a class="feed" href="/blog/tagged/management/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/mentoring/" class="tag">Mentoring Notes</a>
+            (<span class="post-count">6</span>
+            <a class="feed" href="/blog/tagged/mentoring/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/random-stuff/" class="tag">Miscellaneous</a>
+            (<span class="post-count">6</span>
+            <a class="feed" href="/blog/tagged/random-stuff/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/modern-opengl/" class="tag">Modern OpenGL Series</a>
+            (<span class="post-count">10</span>
+            <a class="feed" href="/blog/tagged/modern-opengl/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/ruby/" class="tag">Ruby</a>
+            (<span class="post-count">34</span>
+            <a class="feed" href="/blog/tagged/ruby/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/ruby-pigeon/" class="tag">Ruby Pigeon</a>
+            (<span class="post-count">32</span>
+            <a class="feed" href="/blog/tagged/ruby-pigeon/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/software-design/" class="tag">Software Design</a>
+            (<span class="post-count">12</span>
+            <a class="feed" href="/blog/tagged/software-design/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/software-processes/" class="tag">Software Processes</a>
+            (<span class="post-count">13</span>
+            <a class="feed" href="/blog/tagged/software-processes/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/testing/" class="tag">Testing</a>
+            (<span class="post-count">12</span>
+            <a class="feed" href="/blog/tagged/testing/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+<li>
+            <a href="/blog/tagged/web/" class="tag">Web</a>
+            (<span class="post-count">1</span>
+            <a class="feed" href="/blog/tagged/web/feed/"><i class="fa fa-rss"></i></a>)
+          </li>
+        </ul>
+
+        <div class="tw-text-lg tw-font-title tw-mb-1 tw-mt-6">Archives</div>
+        <ul class="archives tw-space-y-2">
+          <li>
+            <a href="/blog/2026/" class="year">2026</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2025/" class="year">2025</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2024/" class="year">2024</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2023/" class="year">2023</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2022/" class="year">2022</a>
+            (<span class="post-count">1</span>)
+          </li>
+<li>
+            <a href="/blog/2021/" class="year">2021</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2020/" class="year">2020</a>
+            (<span class="post-count">7</span>)
+          </li>
+<li>
+            <a href="/blog/2019/" class="year">2019</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2018/" class="year">2018</a>
+            (<span class="post-count">3</span>)
+          </li>
+<li>
+            <a href="/blog/2017/" class="year">2017</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2016/" class="year">2016</a>
+            (<span class="post-count">20</span>)
+          </li>
+<li>
+            <a href="/blog/2015/" class="year">2015</a>
+            (<span class="post-count">2</span>)
+          </li>
+<li>
+            <a href="/blog/2014/" class="year">2014</a>
+            (<span class="post-count">3</span>)
+          </li>
+<li>
+            <a href="/blog/2013/" class="year">2013</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2012/" class="year">2012</a>
+            (<span class="post-count">10</span>)
+          </li>
+<li>
+            <a href="/blog/2011/" class="year">2011</a>
+            (<span class="post-count">1</span>)
+          </li>
+<li>
+            <a href="/blog/2010/" class="year">2010</a>
+            (<span class="post-count">5</span>)
+          </li>
+<li>
+            <a href="/blog/2009/" class="year">2009</a>
+            (<span class="post-count">9</span>)
+          </li>
+        </ul>
+
+      </aside>
+
+    </div>
+
+    <footer class="page-footer">
+      <p>© 2009 – <span class="current-year">2026</span> Tom Dalling</p>
+
+      <p class="social">
+        <a href="https://github.com/tomdalling">
+          <i class="fa fa-lg fa-github"></i>
+        </a>
+        <a href="https://stackoverflow.com/users/108105/tom-dalling">
+          <i class="fa fa-lg fa-stack-overflow"></i>
+        </a>
+        <a href="mailto:tom%20at%20tomdalling%20com">
+          <i class="fa fa-lg fa-envelope"></i>
+        </a>
+      </p>
+    </footer>
+
+    <script src="/bundles/all.js"></script>
+    <script type="text/x-mathjax-config">
+      MathJax.Hub.Config({
+        tex2jax: {
+          inlineMath: [['$$','$$']],
+          displayMath: [['[blockmath]', '[/blockmath]']]
+        }
+      });
+    </script>
+    <script type="text/javascript" async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.7/MathJax.js?config=TeX-AMS-MML_HTMLorMML"></script>
+    <script>!function(d,s,id){var js,fjs=d.getElementsByTagName(s)[0],p=/^http:/.test(d.location)?'http':'https';if(!d.getElementById(id)){js=d.createElement(s);js.id=id;js.src=p+'://platform.twitter.com/widgets.js';fjs.parentNode.insertBefore(js,fjs);}}(document, 'script', 'twitter-wjs');</script>
+
+  </body>
+</html>
