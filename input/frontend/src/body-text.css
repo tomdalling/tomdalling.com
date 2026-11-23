@@ -52,9 +52,28 @@
   margin: 0 auto;
 }
 
-/* asides (used by posts imported from Ruby Pigeon via kramdown `{:.aside}`) */
+/* asides (used by posts imported from Ruby Pigeon via kramdown `{:.aside}`)
+ *
+ * An aside appears in the markdown *before* the content it relates to, so on
+ * wider screens it floats to the right of the following content. On phones
+ * it stays inline, full width. */
 .body-text > p.aside {
-  @apply tw-text-sm tw-italic tw-text-gray-500 tw-border-l-4 tw-border-gray-200 tw-pl-4;
+  @apply tw-text-sm tw-italic tw-text-gray-400 tw-leading-relaxed
+    tw-border-l tw-border-gray-300 tw-rounded-md tw-p-4;
+}
+@media (min-width: 640px) {
+  .body-text > p.aside {
+    float: right;
+    clear: right;
+    width: 40%;
+    margin: 0 0 1rem 1.5rem;
+  }
+}
+/* keep floated asides from poking out of the bottom of the post */
+.body-text::after {
+  content: "";
+  display: table;
+  clear: both;
 }
 
 /* centred image with a small caption underneath (kramdown `{:.block-image}`) */
