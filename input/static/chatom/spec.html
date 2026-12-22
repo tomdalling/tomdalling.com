@@ -1,0 +1,2135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chatom specification</title>
+<link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face {
+  font-family: Literata; src: url(fonts/literata.woff2) format("woff2");
+  font-weight: 400 700; font-display: swap;
+}
+@font-face {
+  font-family: Literata; src: url(fonts/literata-italic.woff2) format("woff2");
+  font-weight: 400 700; font-style: italic; font-display: swap;
+}
+/* The IPA symbols that Literata lacks. */
+@font-face {
+  font-family: "Noto Serif IPA"; src: url(fonts/noto-serif-ipa.woff2) format("woff2");
+  unicode-range: U+0250-02D0; font-display: swap;
+}
+
+:root {
+  color-scheme: light dark;
+  --bg: #fcfdfb; --fg: #20261f; --muted: #5f6a5e; --line: #dde3da;
+  --chatom: #0c6238; --field: #f1f5ef;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141915; --fg: #dfe4dc; --muted: #98a396; --line: #2f3831;
+    --chatom: #86d3a5; --field: #1d241e;
+  }
+}
+
+* { box-sizing: border-box; }
+html { font-size: clamp(1.0625rem, 1rem + .3vw, 1.25rem); -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font: 400 1rem/1.65 Literata, "Noto Serif IPA", Georgia, serif;
+  font-optical-sizing: auto; font-variant-numeric: lining-nums;
+  text-rendering: optimizeLegibility; overflow-wrap: break-word;
+}
+main, nav { max-width: 36rem; margin: 0 auto; padding: 0 1.25rem; box-sizing: content-box; }
+main { padding-bottom: 8rem; }
+p { margin: 0 0 1.1em; text-wrap: pretty; hanging-punctuation: first; }
+a { color: inherit; text-decoration: underline; text-decoration-color: var(--muted);
+    text-decoration-thickness: 1px; text-underline-offset: .2em; }
+a:hover { color: var(--chatom); text-decoration-color: currentColor; }
+:focus-visible { outline: 2px solid var(--chatom); outline-offset: 3px; }
+
+nav { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; padding-top: 1.5rem;
+      font-size: .875rem; }
+nav a { text-decoration: none; color: var(--muted); }
+nav a[aria-current] { color: var(--fg); }
+
+h1, h2, h3 { line-height: 1.15; text-wrap: balance; font-variant-numeric: lining-nums; }
+h1 { font-size: 3.25rem; font-weight: 500; letter-spacing: -.025em; margin: 3.5rem 0 1.5rem; }
+h2 { font-size: 1.75rem; font-weight: 500; letter-spacing: -.012em; margin: 5rem 0 1.25rem; }
+h3 { font-size: 1.2rem; font-weight: 650; margin: 2.75rem 0 .75rem; }
+hr { display: none; }
+strong { font-weight: 650; }
+.num { color: var(--muted); font-weight: 400; font-variant-numeric: lining-nums tabular-nums; }
+p .num, li .num { font-size: .85em; }
+
+ul, ol { margin: 0 0 1.1em; padding-left: 1.4em; }
+li { margin-bottom: .45em; }
+li::marker { color: var(--muted); }
+
+/* Chatom words in running text */
+.word { color: var(--chatom); }
+code, pre { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-variant-numeric: normal; }
+code { font-size: .84em; }
+pre { overflow-x: auto; margin: 1.5rem 0; font-size: .78rem; line-height: 1.7; }
+
+/* Interlinear examples: each Chatom word sits above its gloss */
+.gloss { margin: 1.75rem 0 .4rem; padding-left: 1.4rem; }
+.gloss p { display: flex; flex-wrap: wrap; gap: .5rem 1.1rem; margin: 0 0 1rem; }
+.gloss p:last-child { margin-bottom: 0; }
+.gloss b { display: block; font-size: 1.3rem; font-weight: 500; line-height: 1.35; color: var(--chatom); }
+.gloss p > span > span { display: block; font-size: .85rem; line-height: 1.4; color: var(--muted); }
+abbr { font-variant-caps: all-small-caps; font-size: 1.08em; letter-spacing: .05em; }
+.translation { padding-left: 1.4rem; margin-bottom: 1.75rem; }
+
+.table { overflow-x: auto; margin: 1.5rem 0 2rem; }
+table { border-collapse: collapse; min-width: 60%; font-size: .9rem; line-height: 1.45;
+        font-variant-numeric: lining-nums tabular-nums; }
+th, td { text-align: left; vertical-align: baseline; padding: .45rem 1.75rem .45rem 0; }
+th:last-child, td:last-child { padding-right: 0; }
+th { font-weight: 400; color: var(--muted); border-bottom: 1px solid var(--muted); }
+td { border-bottom: 1px solid var(--line); }
+
+:target { scroll-margin-top: 1.5rem; }
+p:target .num, li:target .num, h2:target .num, h3:target .num { color: var(--chatom); font-weight: 650; }
+
+/* Contents */
+.contents { margin: 2rem 0; font-size: .875rem; line-height: 1.4; }
+.contents summary { cursor: pointer; color: var(--muted); }
+.contents ul { list-style: none; padding: .75rem 0 0; margin: 0; }
+.contents li { margin-bottom: .5em; padding-left: 1.75em; text-indent: -1.75em; }
+.contents .num { display: inline-block; min-width: 1.75em; margin-right: -.25em; text-indent: 0; font-size: 1em; }
+.contents a { text-decoration: none; }
+.contents a:hover { text-decoration: underline; }
+
+/* With room to spare, section numbers hang in the margin and the contents
+   stay beside the text. */
+@media (min-width: 72rem) {
+  .spec main { max-width: 57rem; display: grid; grid-template-columns: 13rem 36rem; column-gap: 8rem; }
+  .spec nav { max-width: 57rem; }
+  .spec .contents { position: sticky; top: 0; align-self: start; max-height: 100vh;
+                    overflow-y: auto; margin: 0; padding: 4.25rem 0 2rem; }
+  article { min-width: 0; }
+  article > p, article > h2, article > h3 { position: relative; }
+  article > p > .num, article > h2 > .num, article > h3 > .num {
+    position: absolute; right: 100%; margin-right: 1.1rem; white-space: nowrap; }
+  article > p > .num { line-height: 1.94; }
+}
+
+/* Dictionary */
+.lede { color: var(--muted); }
+.search { margin: 2rem 0 1rem; }
+.search label { font-size: .875rem; color: var(--muted); }
+.search input { display: block; width: 100%; margin-top: .4rem; padding: .55rem .8rem;
+  font: inherit; font-size: 1.1rem; color: var(--fg); background: var(--field);
+  border: 1px solid var(--muted); border-radius: 4px; }
+dl { margin: 0; }
+.entry { display: grid; grid-template-columns: 8.5rem 1fr; column-gap: 1.25rem; align-items: baseline;
+         padding: .9rem 0; border-bottom: 1px solid var(--line); }
+.entry[hidden] { display: none; }
+dt { font-size: 1.4rem; font-weight: 500; line-height: 1.3; color: var(--chatom); }
+dd { margin: 0; }
+dd p { margin: 0; }
+.meaning { margin-right: .5rem; }
+.class { font-size: .85rem; font-style: italic; color: var(--muted); }
+.definition, .notes { font-size: .875rem; line-height: 1.55; margin-top: .3rem; }
+.notes { color: var(--muted); }
+@media (max-width: 34rem) {
+  h1 { font-size: 2.6rem; }
+  .entry { grid-template-columns: 1fr; }
+}
+
+/* Homepage */
+.home main { padding-top: 3rem; display: flex; flex-direction: column; }
+.home h1 { font-size: clamp(5rem, 21vw, 11rem); font-weight: 400; line-height: 1; letter-spacing: -.05em;
+           margin: 0 0 2rem -.04em; color: var(--chatom); }
+.home p { font-size: 1.2rem; line-height: 1.6; }
+.home .welcome { font-size: 1.75rem; line-height: 1.3; }
+.home main a { color: var(--chatom); }
+.home code { white-space: nowrap; }
+
+/* The language switch. Both versions share one grid cell, so the page keeps its
+   height and nothing moves when the language changes. */
+.switch { position: relative; align-self: flex-start; display: flex; margin: 0 0 2.5rem; padding: 0;
+          border: 2px solid var(--chatom); border-radius: 999px; font-size: 1.2rem; line-height: 1.3; }
+.switch legend, .switch input { position: absolute; width: 1px; height: 1px; overflow: hidden;
+          clip-path: inset(50%); white-space: nowrap; margin: 0; }
+.switch label { padding: .55rem 1.6rem .6rem; border-radius: 999px; color: var(--chatom); cursor: pointer; }
+.switch label:hover { text-decoration: underline; text-underline-offset: .2em; }
+.switch input:checked + label { background: var(--chatom); color: var(--bg); text-decoration: none; }
+.switch input:focus-visible + label { outline: 2px solid var(--fg); outline-offset: 4px; }
+.versions { display: grid; }
+.versions > div { grid-area: 1 / 1; min-width: 0; }
+.versions > .english, .switch:has(#in-english:checked) ~ .versions > .chatom { visibility: hidden; }
+.switch:has(#in-english:checked) ~ .versions > .english { visibility: visible; }
+</style>
+</head>
+<body class="spec">
+<nav lang="en">
+<a href="index.html">Chatom</a>
+<a href="dictionary.html">Dictionary</a>
+<a href="spec.html" aria-current=page>Specification</a>
+<a href="https://github.com/tomdalling/chatom">GitHub</a>
+</nav>
+<main>
+<details class=contents>
+<summary>Contents</summary>
+<ul>
+<li><a href="#s1"><span class="num">1.</span> Conventions used in this document</a></li>
+<li><a href="#s2"><span class="num">2.</span> Sounds</a></li>
+<li><a href="#s3"><span class="num">3.</span> Word shape</a></li>
+<li><a href="#s4"><span class="num">4.</span> Stress</a></li>
+<li><a href="#s5"><span class="num">5.</span> Writing</a></li>
+<li><a href="#s6"><span class="num">6.</span> Word classes</a></li>
+<li><a href="#s7"><span class="num">7.</span> Pronouns</a></li>
+<li><a href="#s8"><span class="num">8.</span> Noun phrases</a></li>
+<li><a href="#s9"><span class="num">9.</span> Clauses</a></li>
+<li><a href="#s10"><span class="num">10.</span> Tense, aspect and modality</a></li>
+<li><a href="#s11"><span class="num">11.</span> Negation</a></li>
+<li><a href="#s12"><span class="num">12.</span> The copula <i class="word" lang="art-x-chatom">bi</i> and existence</a></li>
+<li><a href="#s13"><span class="num">13.</span> Serial verbs</a></li>
+<li><a href="#s14"><span class="num">14.</span> Comparison</a></li>
+<li><a href="#s15"><span class="num">15.</span> Questions</a></li>
+<li><a href="#s16"><span class="num">16.</span> Commands</a></li>
+<li><a href="#s17"><span class="num">17.</span> Sentences with several clauses</a></li>
+<li><a href="#s18"><span class="num">18.</span> Reported speech and thought</a></li>
+<li><a href="#s19"><span class="num">19.</span> Numbers and quantifiers</a></li>
+<li><a href="#s20"><span class="num">20.</span> Making new words</a></li>
+<li><a href="#s21"><span class="num">21.</span> Fixed phrases</a></li>
+<li><a href="#sA">Appendix A: Words defined in this specification</a></li>
+<li><a href="#sB">Appendix B: Sample vocabulary (non-normative)</a></li>
+<li><a href="#sC">Appendix C: Grammar summary</a></li>
+</ul>
+</details>
+<script>document.querySelector('.contents').open = matchMedia('(min-width: 72rem)').matches</script>
+<article>
+<h1>Chatom</h1>
+<p><strong>Chatom</strong> is a constructed language designed to be completely regular and
+unambiguous. Its two founding principles are:</p>
+<ol>
+<li><strong>Unambiguous structure.</strong> Any valid Chatom sentence can be broken down into
+exactly one grammatical structure. A computer can parse it without guessing,
+and a learner never has to wonder which word goes with which.</li>
+<li><strong>Phonetic spelling.</strong> Each sound is written exactly one way, and each
+spelling is pronounced exactly one way. If you can read a word, you can say
+it; if you can hear a word, you can spell it. The only exceptions are
+foreign names, which are marked by an uppercase letter and keep the
+spelling and pronunciation of their source language (<a href="#s20.6">§20.6</a>); code spans,
+text between backticks that is not Chatom at all (<a href="#s5.3">§5.3</a>); and digits, which
+are a second way to write number words (<a href="#s5.2.5">§5.2.5</a>).</li>
+</ol>
+<p>This document is the complete specification of the grammar and of every
+function word. It is meant to be precise enough to build software from, while
+remaining readable for someone with only a passing interest in linguistics.
+Technical terms are explained when they first appear.</p>
+<hr>
+<h2 id="s1"><span class="num">1.</span> Conventions used in this document</h2>
+<p id="s1.1"><span class="num">1.1</span><strong> Normative language.</strong> “Must” and “must not” state absolute rules of the
+language. “May” states something that is allowed but optional.</p>
+<p id="s1.2"><span class="num">1.2</span><strong> Examples.</strong> Examples are given in three lines: the Chatom sentence, a
+word-by-word gloss, and an English translation in quotes. In a translation,
+words in parentheses are not in the Chatom. The translator inferred them from
+context, as with an unstated unit (<a href="#s8.12.2">§8.12.2</a>).</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">mi</b> <span>I</span></span>
+<span><b lang="art-x-chatom">niam</b> <span>eat</span></span>
+<span><b lang="art-x-chatom">fish</b> <span>fish</span></span>
+<span><b lang="art-x-chatom">dem.</b> <span><abbr>PL</abbr></span></span></p></div>
+<p class=translation>“I eat fish.”</p>
+<p id="s1.3"><span class="num">1.3</span><strong> Gloss abbreviations.</strong> Grammatical words are glossed in capitals:</p>
+<div class="table"><table>
+<thead><tr><th>Abbreviation</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><abbr>NEG</abbr></td><td>negation (<i class="word" lang="art-x-chatom">no</i>)</td></tr>
+<tr><td><abbr>PST</abbr></td><td>past tense (<i class="word" lang="art-x-chatom">bin</i>)</td></tr>
+<tr><td><abbr>FUT</abbr></td><td>future tense (<i class="word" lang="art-x-chatom">fina</i>)</td></tr>
+<tr><td><abbr>PROG</abbr></td><td>progressive aspect (<i class="word" lang="art-x-chatom">am</i>)</td></tr>
+<tr><td><abbr>COP</abbr></td><td>copula (<i class="word" lang="art-x-chatom">bi</i>)</td></tr>
+<tr><td><abbr>PL</abbr></td><td>plural marker (<i class="word" lang="art-x-chatom">dem</i>)</td></tr>
+<tr><td><abbr>MEAS</abbr></td><td>measure link, “an amount of” (<i class="word" lang="art-x-chatom">a</i>)</td></tr>
+<tr><td><abbr>PROX</abbr></td><td>near demonstrative, “this” (<i class="word" lang="art-x-chatom">ia</i>)</td></tr>
+<tr><td><abbr>DIST</abbr></td><td>far demonstrative, “that” (<i class="word" lang="art-x-chatom">dea</i>)</td></tr>
+<tr><td><abbr>Q</abbr></td><td>yes/no question marker (sentence-final <i class="word" lang="art-x-chatom">no</i>)</td></tr>
+<tr><td><abbr>ORD</abbr></td><td>ordinal marker (<i class="word" lang="art-x-chatom">namaba</i>)</td></tr>
+<tr><td><abbr>N-</abbr> <abbr>V-</abbr> <abbr>A-</abbr></td><td>noun-, verb- and adjective-making prefixes (<i class="word" lang="art-x-chatom">di-</i>, <i class="word" lang="art-x-chatom">me-</i>, <i class="word" lang="art-x-chatom">lai-</i>)</td></tr>
+</tbody></table></div>
+<p>All other words are glossed with their English meaning. A verb is always
+glossed in its plain form (“eat”, never “eats” or “ate”), because Chatom verbs
+never change form (<a href="#s6.2.1">§6.2.1</a>). A pronoun used as a possessor (<a href="#s8.8">§8.8</a>) is glossed
+with the English possessive: <i class="word" lang="art-x-chatom">mi</i> as “my”, <i class="word" lang="art-x-chatom">dei</i> as “their” or “its”, <i class="word" lang="art-x-chatom">sef</i> as
+“own”. A following <i class="word" lang="art-x-chatom">dem</i> is still glossed <abbr>PL</abbr>: <i class="word" lang="art-x-chatom">mi dem buk</i> is “my PL book”.
+The linking pronoun <i class="word" lang="art-x-chatom">dei</i> (<a href="#s8.8.4">§8.8.4</a>) is glossed “its” after a singular possessor
+that is a thing or an animal, and “their” after any other possessor.</p>
+<p id="s1.3.1"><span class="num">1.3.1</span><strong> No added gender.</strong> Chatom has no gender (<a href="#s7.2">§7.2</a>), so glosses and
+translations must not add one that the Chatom does not state. <i class="word" lang="art-x-chatom">dei</i> is glossed
+and translated “it” for a thing or an animal, and singular “they” for a person
+or for anything whose kind is unknown, with “themself” as its reflexive. “He”
+or “she” may be used only when a word in the Chatom, such as a word meaning
+“mother”, gives the gender. A name never gives the gender.</p>
+<p id="s1.4"><span class="num">1.4</span><strong> Sample vocabulary.</strong> Most nouns, verbs and adjectives are not part of
+this specification (<a href="#s6">§6</a>). The examples borrow words from the non-normative
+sample vocabulary in <a href="#sB">Appendix B</a>.</p>
+<hr>
+<h2 id="s2"><span class="num">2.</span> Sounds</h2>
+<p>Chatom has <strong>5 vowels</strong> and <strong>18 consonants</strong>: 23 sounds in total. It has no
+tone, and the length of a sound never changes the meaning of a word.</p>
+<h3 id="s2.1"><span class="num">2.1</span> Vowels</h3>
+<p>The vowels are close to those of Japanese or Spanish: short and “pure”, meaning
+the sound does not shift while it is held.</p>
+<div class="table"><table>
+<thead><tr><th>Letter</th><th>IPA</th><th>As in</th></tr></thead>
+<tbody>
+<tr><td><i class="word" lang="art-x-chatom">a</i></td><td>/a/</td><td>f<strong>a</strong>ther (but short)</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">e</i></td><td>/e/</td><td>b<strong>e</strong>t</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">i</i></td><td>/i/</td><td>mach<strong>i</strong>ne</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">o</i></td><td>/o/</td><td>f<strong>o</strong>rk (but short)</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">u</i></td><td>/u/</td><td>r<strong>u</strong>le</td></tr>
+</tbody></table></div>
+<p id="s2.1.1"><span class="num">2.1.1</span> Chatom has no long vowels. A doubled vowel such as <i class="word" lang="art-x-chatom">aa</i> must not occur.</p>
+<h3 id="s2.2"><span class="num">2.2</span> Vowel glides</h3>
+<p id="s2.2.1"><span class="num">2.2.1</span> Two <em>different</em> vowels side by side inside a word are pronounced as a
+single syllable, in one smooth movement from the first to the second. Such a
+pair is called a <strong>glide</strong> (or diphthong).</p>
+<pre>dei    = one syllable: d + ei
+iu     = one syllable: iu
+seliep = two syllables: se · liep</pre>
+<p id="s2.2.2"><span class="num">2.2.2</span> Every ordered pair of two different vowels is a valid glide, giving
+20 glides: <i class="word" lang="art-x-chatom">ae ai ao au ea ei eo eu ia ie io iu oa oe oi ou ua ue ui uo</i>.</p>
+<p id="s2.2.3"><span class="num">2.2.3</span> No more than two vowels may stand side by side within a word. A
+sequence such as <i class="word" lang="art-x-chatom">aia</i> must not occur. This keeps syllable boundaries
+unambiguous.</p>
+<p id="s2.2.4"><span class="num">2.2.4</span><strong> Vowels across word boundaries.</strong> Glides only happen <em>inside</em> a word.
+When one word ends in a vowel and the next begins with one, the two vowels are
+pronounced separately: <i class="word" lang="art-x-chatom">mi abi</i> is <em>mi · a · bi</em>, never <em>mia · bi</em>.</p>
+<h3 id="s2.3"><span class="num">2.3</span> Consonants</h3>
+<div class="table"><table>
+<thead><tr><th>Letter</th><th>IPA</th><th>As in</th></tr></thead>
+<tbody>
+<tr><td><i class="word" lang="art-x-chatom">p</i></td><td>/p/</td><td><strong>p</strong>en</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">b</i></td><td>/b/</td><td><strong>b</strong>ed</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">t</i></td><td>/t/</td><td><strong>t</strong>op</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">d</i></td><td>/d/</td><td><strong>d</strong>og</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">k</i></td><td>/k/</td><td><strong>k</strong>ite</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">g</i></td><td>/g/</td><td><strong>g</strong>o</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">f</i></td><td>/f/</td><td><strong>f</strong>an</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">v</i></td><td>/v/</td><td><strong>v</strong>an</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">s</i></td><td>/s/</td><td><strong>s</strong>un</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">z</i></td><td>/z/</td><td><strong>z</strong>oo</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">sh</i></td><td>/ʃ/</td><td><strong>sh</strong>ip</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">ch</i></td><td>/tʃ/</td><td><strong>ch</strong>urch</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">m</i></td><td>/m/</td><td><strong>m</strong>an</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">n</i></td><td>/n/</td><td><strong>n</strong>o</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">nh</i></td><td>/ŋ/</td><td>si<strong>ng</strong></td></tr>
+<tr><td><i class="word" lang="art-x-chatom">l</i></td><td>/l/</td><td><strong>l</strong>eg</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">r</i></td><td>/ɹ/</td><td><strong>r</strong>ed, as said in Australian English</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">w</i></td><td>/w/</td><td><strong>w</strong>et</td></tr>
+</tbody></table></div>
+<p id="s2.3.1"><span class="num">2.3.1</span><strong> Pronunciation details.</strong></p>
+<ul>
+<li><i class="word" lang="art-x-chatom">r</i> is the English <i class="word" lang="art-x-chatom">r</i> of Australian English: the tongue approaches the roof
+of the mouth without touching it. It is never tapped or trilled. It is
+always followed by a vowel (<a href="#s3.1">§3.1</a>), so it is always pronounced.</li>
+<li><i class="word" lang="art-x-chatom">g</i> is always “hard”, as in <strong>g</strong>o, never as in <strong>g</strong>em.</li>
+<li><i class="word" lang="art-x-chatom">s</i> is always /s/, never voiced to /z/, even between vowels: <i class="word" lang="art-x-chatom">pasin</i> is
+<em>pa-sin</em>, never <em>pa-zin</em>.</li>
+<li><i class="word" lang="art-x-chatom">nh</i> is always /ŋ/, as in si<strong>ng</strong>er, never /ŋg/ as in fi<strong>ng</strong>er: <i class="word" lang="art-x-chatom">sinha</i>
+is <em>si-ŋa</em>, never <em>sin-ga</em>. At the start of a word, say it with no /n/ or
+/g/ before or after it: <i class="word" lang="art-x-chatom">nhabi</i> is the “ng” of “singer” followed by <em>abi</em>.</li>
+<li><i class="word" lang="art-x-chatom">n</i> is always /n/, even when the next word begins with <i class="word" lang="art-x-chatom">k</i> or <i class="word" lang="art-x-chatom">g</i>. In
+<i class="word" lang="art-x-chatom">pasin kum</i>, the <i class="word" lang="art-x-chatom">n</i> is never said as /ŋ/.</li>
+</ul>
+<p id="s2.3.2"><span class="num">2.3.2</span> Chatom has no sound /h/, no “y” sound /j/, and neither of the sounds
+/ʒ/ (as in mea<strong>s</strong>ure) or /dʒ/ (as in <strong>j</strong>am).</p>
+<hr>
+<h2 id="s3"><span class="num">3.</span> Word shape</h2>
+<h3 id="s3.1"><span class="num">3.1</span> Syllables</h3>
+<p id="s3.1.1"><span class="num">3.1.1</span> The vowel or glide at the heart of a syllable is called its
+<strong>nucleus</strong>.</p>
+<p id="s3.1.2"><span class="num">3.1.2</span> A word may begin with a vowel or with a consonant. After the first
+nucleus, every syllable is exactly <strong>one consonant followed by one nucleus</strong>.
+Two consonants never stand side by side within a word.</p>
+<p id="s3.1.3"><span class="num">3.1.3</span> The <strong>last</strong> syllable of a word may also end in one consonant, which
+may be any consonant except <i class="word" lang="art-x-chatom">w</i> and <i class="word" lang="art-x-chatom">r</i>. A final <i class="word" lang="art-x-chatom">w</i> would sound like the glide
+<i class="word" lang="art-x-chatom">au</i> or <i class="word" lang="art-x-chatom">ou</i>, and a final <i class="word" lang="art-x-chatom">r</i> is silent in Australian English, so <i class="word" lang="art-x-chatom">kar</i> would
+sound like <i class="word" lang="art-x-chatom">ka</i>.</p>
+<pre>pa · sin      valid: final consonant n
+fish          valid: one syllable, final consonant sh
+a · bi        valid: begins with a vowel
+kiat          valid: glide ia, final consonant t
+si · nha      valid: nh inside the word
+sinh          valid: final consonant nh
+nha · bi      valid: begins with nh
+pan · tu      invalid: two consonants inside the word (n t)
+daw           invalid: ends in w
+kar           invalid: ends in r</pre>
+<p id="s3.1.4"><span class="num">3.1.4</span> So doubled consonants such as <i class="word" lang="art-x-chatom">tt</i> or <i class="word" lang="art-x-chatom">nn</i> cannot occur.</p>
+<p id="s3.1.5"><span class="num">3.1.5</span> A word may be any number of syllables long, including one.</p>
+<h3 id="s3.2"><span class="num">3.2</span> Reserved beginnings</h3>
+<p id="s3.2.1"><span class="num">3.2.1</span> The letters <i class="word" lang="art-x-chatom">di</i>, <i class="word" lang="art-x-chatom">me</i> and <i class="word" lang="art-x-chatom">lai</i> at the start of a word are reserved
+for the word-making prefixes (<a href="#s20">§20</a>). No other word may begin with them, not a
+root and not a function word, even when they are only part of the first
+syllable: <i class="word" lang="art-x-chatom">dian</i>, <i class="word" lang="art-x-chatom">mei</i>, <i class="word" lang="art-x-chatom">dish</i> and <i class="word" lang="art-x-chatom">laik</i> are not valid roots. A word that
+begins with <i class="word" lang="art-x-chatom">di</i>, <i class="word" lang="art-x-chatom">me</i> or <i class="word" lang="art-x-chatom">lai</i> is therefore always a prefix followed by a
+root.</p>
+<p id="s3.2.2"><span class="num">3.2.2</span> No noun, verb or adjective may begin with <i class="word" lang="art-x-chatom">z</i>. Function words, such
+as <i class="word" lang="art-x-chatom">ziro</i>, may. This lets each prefix take a linking <i class="word" lang="art-x-chatom">z</i> before a root that
+begins with a vowel (<a href="#s20.2">§20.2</a>).</p>
+<h3 id="s3.3"><span class="num">3.3</span> Formal definition</h3>
+<p>In each pattern, <code>?</code> means “optional” and <code>( )*</code> means “zero or more times”.</p>
+<div class="table"><table>
+<thead><tr><th>Symbol</th><th>Means</th></tr></thead>
+<tbody>
+<tr><td><code>C</code></td><td>any consonant</td></tr>
+<tr><td><code>F</code></td><td>any consonant except <i class="word" lang="art-x-chatom">w</i> and <i class="word" lang="art-x-chatom">r</i> (allowed as a final consonant)</td></tr>
+<tr><td><code>N</code></td><td>a nucleus: one vowel, or two different vowels</td></tr>
+</tbody></table></div>
+<div class="table"><table>
+<thead><tr><th>Word type</th><th>Pattern</th></tr></thead>
+<tbody>
+<tr><td>Any word</td><td><code>C? N (C N)* F?</code></td></tr>
+<tr><td>Function word</td><td>as above, and not beginning with <i class="word" lang="art-x-chatom">di</i>, <i class="word" lang="art-x-chatom">me</i> or <i class="word" lang="art-x-chatom">lai</i></td></tr>
+<tr><td>Root word</td><td>as above, and not beginning with <i class="word" lang="art-x-chatom">di</i>, <i class="word" lang="art-x-chatom">me</i>, <i class="word" lang="art-x-chatom">lai</i> or <i class="word" lang="art-x-chatom">z</i></td></tr>
+<tr><td>Prefixed word</td><td><i class="word" lang="art-x-chatom">di</i>, <i class="word" lang="art-x-chatom">me</i> or <i class="word" lang="art-x-chatom">lai</i>, then a root beginning with a consonant; or <i class="word" lang="art-x-chatom">diz</i>, <i class="word" lang="art-x-chatom">mez</i> or <i class="word" lang="art-x-chatom">laiz</i>, then a root beginning with a vowel</td></tr>
+</tbody></table></div>
+<p>So splitting a word into syllables is always unambiguous: a new syllable begins
+at every consonant, except a consonant at the very end of the word, which
+belongs to the last syllable.</p>
+<h3 id="s3.4"><span class="num">3.4</span> Names</h3>
+<p id="s3.4.1"><span class="num">3.4.1</span> Foreign names are exempt from <a href="#s2">§2</a>–<a href="#s4">§4</a> (<a href="#s20.6.5">§20.6.5</a>).</p>
+<p id="s3.4.2"><span class="num">3.4.2</span> Native names, such as <i class="word" lang="art-x-chatom">chatom</i>, obey every rule (<a href="#s20.6.2">§20.6.2</a>).</p>
+<p id="s3.4.3"><span class="num">3.4.3</span> The contents of a code span are also exempt (<a href="#s5.3.6">§5.3.6</a>).</p>
+<hr>
+<h2 id="s4"><span class="num">4.</span> Stress</h2>
+<p id="s4.1"><span class="num">4.1</span> In nouns, verbs and adjectives, stress always falls on the <strong>first
+syllable</strong>. In a prefixed word (<a href="#s20">§20</a>), that is the prefix.</p>
+<p id="s4.2"><span class="num">4.2</span> Function words are <strong>unstressed</strong> in normal speech. This includes the
+pronouns (<a href="#s7">§7</a>) and <i class="word" lang="art-x-chatom">bi</i> (<a href="#s12.1">§12.1</a>), even though they stand where a noun or a verb
+would.</p>
+<p id="s4.3"><span class="num">4.3</span> Stress is never written, and it never changes the meaning of a word.</p>
+<pre>PA·sin   SE·liep   LI·kil   DI·niam</pre>
+<hr>
+<h2 id="s5"><span class="num">5.</span> Writing</h2>
+<h3 id="s5.1"><span class="num">5.1</span> The alphabet</h3>
+<p>Chatom is written in the basic Latin alphabet (plain ASCII, with no accents).
+It uses 23 letters or letter pairs, one for each sound:</p>
+<pre>a  b  ch  d  e  f  g  i  k  l  m  n  nh  o  p  r  s  sh  t  u  v  w  z</pre>
+<p id="s5.1.1"><span class="num">5.1.1</span> The letters <i class="word" lang="art-x-chatom">c</i>, <i class="word" lang="art-x-chatom">h</i>, <i class="word" lang="art-x-chatom">j</i>, <i class="word" lang="art-x-chatom">q</i>, <i class="word" lang="art-x-chatom">x</i> and <i class="word" lang="art-x-chatom">y</i> are never used on their
+own.</p>
+<p id="s5.1.2"><span class="num">5.1.2</span> <i class="word" lang="art-x-chatom">sh</i>, <i class="word" lang="art-x-chatom">ch</i> and <i class="word" lang="art-x-chatom">nh</i> are each a single sound written with two
+letters. Because <i class="word" lang="art-x-chatom">h</i> never appears on its own, they can never be misread: <i class="word" lang="art-x-chatom">s</i>
+followed by <i class="word" lang="art-x-chatom">h</i> is always /ʃ/, <i class="word" lang="art-x-chatom">n</i> followed by <i class="word" lang="art-x-chatom">h</i> is always /ŋ/, and <i class="word" lang="art-x-chatom">c</i> only
+ever appears as part of <i class="word" lang="art-x-chatom">ch</i>.</p>
+<p id="s5.1.3"><span class="num">5.1.3</span> Words are separated by spaces.</p>
+<p id="s5.1.4"><span class="num">5.1.4</span> Everything except foreign names and code spans (<a href="#s5.3">§5.3</a>) is written in
+<strong>lowercase</strong>, including the first word of a sentence and native names such as
+<i class="word" lang="art-x-chatom">chatom</i>. Outside a code span, a word with an uppercase letter is always a
+foreign name (<a href="#s20.6.4">§20.6.4</a>).</p>
+<p id="s5.1.5"><span class="num">5.1.5</span> Foreign names (<a href="#s20.6.6">§20.6.6</a>) and code spans (<a href="#s5.3.6">§5.3.6</a>) are exempt from the
+alphabet above and from 5.1.1 and 5.1.2.</p>
+<h3 id="s5.2"><span class="num">5.2</span> Punctuation</h3>
+<p id="s5.2.1"><span class="num">5.2.1</span> Every sentence ends with exactly one of these marks. A closing
+quotation mark (<a href="#s5.2.4">§5.2.4</a>) may follow it.</p>
+<div class="table"><table>
+<thead><tr><th>Mark</th><th>Used for</th></tr></thead>
+<tbody>
+<tr><td><code>?</code></td><td>every question (<a href="#s15">§15</a>)</td></tr>
+<tr><td><code>?!</code></td><td>a shouted or exclaimed question</td></tr>
+<tr><td><code>!</code></td><td>any other shouted or exclaimed sentence</td></tr>
+<tr><td><code>.</code></td><td>every other sentence, including ordinary commands</td></tr>
+</tbody></table></div>
+<p id="s5.2.2"><span class="num">5.2.2</span> Punctuation never changes the grammar. A question is a question
+because of its words (a final <i class="word" lang="art-x-chatom">no</i> or the question word <i class="word" lang="art-x-chatom">wa</i>), not because of
+its <code>?</code>. The <code>!</code> shows only tone of voice.</p>
+<p id="s5.2.3"><span class="num">5.2.3</span> Chatom uses <strong>no commas</strong>, not even inside a foreign name. Clause
+boundaries are always marked by linking words (<a href="#s17">§17</a>). A comma may appear only
+inside a code span, whose contents are not Chatom (<a href="#s5.3">§5.3</a>).</p>
+<p id="s5.2.4"><span class="num">5.2.4</span> Quoted sentences may be put in quotation marks (<code>"…"</code>) to make
+writing easier to read (<a href="#s18">§18</a>). Quotation marks are optional. A quotation opens
+directly before the first word of a sentence and closes directly after a
+sentence’s final mark, so it encloses one or more whole sentences. Quotation
+marks never appear inside a sentence, and they never change the grammar.</p>
+<p id="s5.2.5"><span class="num">5.2.5</span><strong> Digits.</strong> Numbers may be written with the digits <i class="word" lang="art-x-chatom">0</i>–<i class="word" lang="art-x-chatom">9</i> instead of
+number words. Each digit stands for its digit word (<a href="#s19">§19</a>): <i class="word" lang="art-x-chatom">23</i> is read
+<i class="word" lang="art-x-chatom">tu tiri</i>. In a decimal (<a href="#s19.6">§19.6</a>), a <code>.</code> with a digit directly on both sides
+stands for <i class="word" lang="art-x-chatom">poin</i>: <i class="word" lang="art-x-chatom">2.5</i> is read <i class="word" lang="art-x-chatom">tu poin faiv</i>. A number must be written
+entirely in digits or entirely in words, so <i class="word" lang="art-x-chatom">2 tiri</i> and <i class="word" lang="art-x-chatom">2 poin 5</i> are
+ungrammatical. A number in digits is written as one word, with no spaces:
+<i class="word" lang="art-x-chatom">23</i>, never <code>2 3</code>. The <code>.</code> in a decimal can never be mistaken for the end of a
+sentence, because a number is always followed by a head (<a href="#s8.2">§8.2</a>), so a number is
+never the last thing in a sentence.</p>
+<h3 id="s5.3"><span class="num">5.3</span> Code spans</h3>
+<p>Chatom text is often written in Markdown, which marks computer code and other
+literal text by putting it between backticks (<code>`</code>). Code spans exist only
+so that such text stays valid Chatom.</p>
+<p id="s5.3.1"><span class="num">5.3.1</span> A <strong>code span</strong> is text between two single backticks, such as
+<code>`README.md`</code>. Nothing inside a code span is Chatom. Its contents are never
+read as words, digits, punctuation or the end of a sentence, and they are kept
+exactly as written, including any spaces at the start or end.</p>
+<p id="s5.3.2"><span class="num">5.3.2</span> A code span may contain any characters, including spaces and line
+breaks, except a backtick. It must contain at least one character. So two
+backticks in a row never occur, and a backtick with no matching closing
+backtick makes a sentence invalid.</p>
+<p id="s5.3.3"><span class="num">5.3.3</span> A code span stands as a word of its own, separated from its
+neighbours by spaces. The sentence’s final mark may follow it directly.</p>
+<p id="s5.3.4"><span class="num">5.3.4</span> A code span is a noun, and apart from 5.3.5 it follows the same
+grammar as a foreign name (<a href="#s20.6.9">§20.6.9</a>–<a href="#s20.6.11">§20.6.11</a>). In glosses it is glossed as
+itself, backticks included.</p>
+<p id="s5.3.5"><span class="num">5.3.5</span> Unlike foreign names (<a href="#s20.6.7">§20.6.7</a>), code spans never join together. Two
+code spans side by side, or a code span beside a foreign name, are a
+describing noun followed by a head (<a href="#s8.3">§8.3</a>).</p>
+<p id="s5.3.6"><span class="num">5.3.6</span> The contents of a code span are exempt from every rule in <a href="#s2">§2</a>–<a href="#s4">§4</a>,
+<a href="#s5.1">§5.1</a> and <a href="#s5.2">§5.2</a>. A code span is pronounced however its contents are normally
+read.</p>
+<p id="s5.3.7"><span class="num">5.3.7</span> A code span may appear inside quotation marks (<a href="#s5.2.4">§5.2.4</a>). A quotation
+mark inside a code span is part of the code span, never the start or end of a
+quotation.</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">dei</b> <span>they</span></span>
+<span><b lang="art-x-chatom">luk</b> <span>see</span></span>
+<span><b lang="art-x-chatom">`README.md`.</b> <span>`<abbr>README</abbr>.md`</span></span></p></div>
+<p class=translation>“They look at <code>README.md</code>.”</p>
+<hr>
+<h2 id="s6"><span class="num">6.</span> Word classes</h2>
+<h3 id="s6.1"><span class="num">6.1</span> Open and closed classes</h3>
+<p>Chatom has three <strong>open classes</strong> of words and one <strong>closed class</strong>.</p>
+<div class="table"><table>
+<thead><tr><th>Class</th><th>Open or closed</th><th>Where its words are listed</th></tr></thead>
+<tbody>
+<tr><td>Noun</td><td>open</td><td>the Chatom dictionary</td></tr>
+<tr><td>Verb</td><td>open</td><td>the Chatom dictionary</td></tr>
+<tr><td>Adjective</td><td>open</td><td>the Chatom dictionary</td></tr>
+<tr><td>Function word</td><td>closed</td><td>this specification (<a href="#sA.1">Appendix A.1</a>)</td></tr>
+</tbody></table></div>
+<p id="s6.1.1"><span class="num">6.1.1</span> An <strong>open class</strong> can gain new words at any time. Its words are
+listed in a separate dictionary, not in this specification.</p>
+<p id="s6.1.2"><span class="num">6.1.2</span> The <strong>closed class</strong> of function words is fixed. Every function word
+is defined in this specification. Function words include pronouns, grammatical
+markers, modals, linking words, quantifiers, digit words, the decimal point and
+the ordinal marker. This specification also defines the three prefixes (<a href="#s20">§20</a>),
+which are parts of words, not words (<a href="#sA.4">Appendix A.4</a>).</p>
+<p id="s6.1.3"><span class="num">6.1.3</span> This specification also defines a small, fixed set of <strong>general
+nouns</strong> (<a href="#s15.2">§15.2</a>) and <strong>core verbs</strong> (<a href="#s9.3">§9.3</a>). They are ordinary nouns and verbs,
+not function words, but the grammar depends on them, so they are defined here
+(<a href="#sA.2">Appendix A.2</a> and A.3). They are also listed in the dictionary, which must
+agree with this specification.</p>
+<p id="s6.1.4"><span class="num">6.1.4</span> Chatom has <strong>no adverbs</strong>. Meanings that other languages express with
+adverbs are expressed with serial verbs (<a href="#s13">§13</a>) or with function words.</p>
+<h3 id="s6.2"><span class="num">6.2</span> No inflection</h3>
+<p id="s6.2.1"><span class="num">6.2.1</span> Chatom is an <strong>analytic</strong> language. Words never change form to show
+grammar: there are no endings, no agreement and no irregular forms. Grammar is
+expressed entirely through word order and function words.</p>
+<p id="s6.2.2"><span class="num">6.2.2</span> The only way to build one word from another is with the three
+class-changing prefixes (<a href="#s20">§20</a>). A prefixed word is a new word in its own right,
+not a different form of the old one.</p>
+<p id="s6.2.3"><span class="num">6.2.3</span> Chatom has no articles (“a”, “the”).</p>
+<p id="s6.2.4"><span class="num">6.2.4</span> Chatom has no interjections. Greetings and similar expressions are
+fixed phrases built from ordinary sentences (<a href="#s21">§21</a>).</p>
+<h3 id="s6.3"><span class="num">6.3</span> Identifying a word’s class</h3>
+<p id="s6.3.1"><span class="num">6.3.1</span> To find the class of a word:</p>
+<ol>
+<li>If it is a code span (text between backticks), it is a noun (<a href="#s5.3">§5.3</a>).</li>
+<li>If it contains an uppercase letter, it is a foreign name, which is a noun
+(<a href="#s20.6">§20.6</a>).</li>
+<li>If it is written in digits, such as <i class="word" lang="art-x-chatom">23</i> or <i class="word" lang="art-x-chatom">2.5</i>, it is a number, which
+stands for function words (<a href="#s5.2.5">§5.2.5</a>, <a href="#s19.1.4">§19.1.4</a>).</li>
+<li>If it is a function word (<a href="#sA.1">Appendix A.1</a>), it is that function word.</li>
+<li>If it begins with <i class="word" lang="art-x-chatom">di</i>, <i class="word" lang="art-x-chatom">me</i> or <i class="word" lang="art-x-chatom">lai</i>, it is a prefixed word, and the prefix
+gives its class (<a href="#s20">§20</a>).</li>
+<li>Otherwise, look it up in the dictionary. Native names are found here.</li>
+</ol>
+<p id="s6.3.2"><span class="num">6.3.2</span> No noun, verb or adjective may be spelled the same as a function word.</p>
+<hr>
+<h2 id="s7"><span class="num">7.</span> Pronouns</h2>
+<p id="s7.1"><span class="num">7.1</span> Chatom has three personal pronouns, distinguished by <strong>person</strong> (I /
+you / they·it). Each is made plural with the separate word <i class="word" lang="art-x-chatom">dem</i> (<a href="#s7.5">§7.5</a>).</p>
+<div class="table"><table>
+<thead><tr><th></th><th>Singular</th><th>Plural</th></tr></thead>
+<tbody>
+<tr><td>1st person</td><td><i class="word" lang="art-x-chatom">mi</i> I, me</td><td><i class="word" lang="art-x-chatom">mi dem</i> we, us</td></tr>
+<tr><td>2nd person</td><td><i class="word" lang="art-x-chatom">iu</i> you</td><td><i class="word" lang="art-x-chatom">iu dem</i> you (all)</td></tr>
+<tr><td>3rd person</td><td><i class="word" lang="art-x-chatom">dei</i> they, them (one person), it</td><td><i class="word" lang="art-x-chatom">dei dem</i> they, them</td></tr>
+</tbody></table></div>
+<p id="s7.2"><span class="num">7.2</span> Pronouns have no gender. <i class="word" lang="art-x-chatom">dei</i> covers “he”, “she”, “it” and singular
+“they”. Glosses and translations of <i class="word" lang="art-x-chatom">dei</i> follow <a href="#s1.3.1">§1.3.1</a>.</p>
+<p id="s7.3"><span class="num">7.3</span> There is only one “we”. It does not distinguish “we, including you”
+from “we, not including you”.</p>
+<p id="s7.4"><span class="num">7.4</span> A pronoun has a single form. The same word is used as the subject, the
+object and the possessor.</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">mi</b> <span>I</span></span>
+<span><b lang="art-x-chatom">luk</b> <span>see</span></span>
+<span><b lang="art-x-chatom">dei.</b> <span>them</span></span></p><p><span><b lang="art-x-chatom">dei</b> <span>they</span></span>
+<span><b lang="art-x-chatom">luk</b> <span>see</span></span>
+<span><b lang="art-x-chatom">mi.</b> <span>me</span></span></p></div>
+<p class=translation>“I see them.” / “They see me.”</p>
+<p id="s7.5"><span class="num">7.5</span><strong> Plural pronouns.</strong> A pronoun is made plural in the same way as a noun,
+with <i class="word" lang="art-x-chatom">dem</i> after it (<a href="#s8.5.2">§8.5.2</a>). A plural pronoun is therefore two words.</p>
+<p id="s7.6"><span class="num">7.6</span> Anything else in the noun phrase comes before the pronoun, never
+between the pronoun and <i class="word" lang="art-x-chatom">dem</i>: <i class="word" lang="art-x-chatom">tu mi dem</i> means “we two” (<a href="#s8.10">§8.10</a>).</p>
+<p id="s7.7"><span class="num">7.7</span><strong> Reflexive.</strong> Chatom has a single reflexive pronoun, <i class="word" lang="art-x-chatom">sef</i>, used for every
+person and number. It is used when the object is the same as the subject.</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">dei</b> <span>they</span></span>
+<span><b lang="art-x-chatom">luk</b> <span>see</span></span>
+<span><b lang="art-x-chatom">sef.</b> <span>self</span></span></p></div>
+<p class=translation>“They see themself.”</p>
+<p>Compare <i class="word" lang="art-x-chatom">dei luk dei.</i>, which means “they see them”, where “them” is someone
+else. With a plural subject, <i class="word" lang="art-x-chatom">sef</i> alone still means “themselves”,
+“ourselves” or “yourselves”: <i class="word" lang="art-x-chatom">mi dem luk sef.</i> “We see ourselves.”</p>
+<p id="s7.7.1"><span class="num">7.7.1</span> <i class="word" lang="art-x-chatom">sef</i> and <i class="word" lang="art-x-chatom">sef dem</i> always refer to the subject of their clause, so
+they must not appear anywhere inside that subject: not as the subject itself,
+not as its possessor, and not deeper inside it. <i class="word" lang="art-x-chatom">sef luk mi.</i>,
+<i class="word" lang="art-x-chatom">sef dag luk mi.</i> and <i class="word" lang="art-x-chatom">sef dag dei eg bi big.</i> are ungrammatical.</p>
+<p id="s7.7.2"><span class="num">7.7.2</span> A command has no subject (<a href="#s16">§16</a>). In a command, <i class="word" lang="art-x-chatom">sef</i> refers to the
+person spoken to, and <i class="word" lang="art-x-chatom">sef dem</i> to the people spoken to: <i class="word" lang="art-x-chatom">luk sef.</i> “Look at
+yourself.”</p>
+<p id="s7.8"><span class="num">7.8</span><strong> Pronouns act like nouns.</strong> A pronoun is a function word, not a noun, but
+in a noun phrase it acts like one: it may be the head or a possessor (<a href="#s8.10">§8.10</a>).
+Elsewhere in this specification, “noun” never includes pronouns. <i class="word" lang="art-x-chatom">mi</i>, <i class="word" lang="art-x-chatom">iu</i> and
+<i class="word" lang="art-x-chatom">dei</i> may take <i class="word" lang="art-x-chatom">dem</i>. <i class="word" lang="art-x-chatom">sef</i> takes <i class="word" lang="art-x-chatom">dem</i> only to mean “each other” (<a href="#s7.9">§7.9</a>). A
+pronoun is never a describing noun, so a bare pronoun directly before the rest
+of a noun phrase is always its possessor (<a href="#s8.8.1">§8.8.1</a>).</p>
+<p id="s7.9"><span class="num">7.9</span><strong> Reciprocal: “each other”.</strong> <i class="word" lang="art-x-chatom">sef</i> followed by <i class="word" lang="art-x-chatom">dem</i> means “each other”.
+It is used when the members of a plural subject act on one another.</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">dei</b> <span>they</span></span>
+<span><b lang="art-x-chatom">dem</b> <span><abbr>PL</abbr></span></span>
+<span><b lang="art-x-chatom">luk</b> <span>see</span></span>
+<span><b lang="art-x-chatom">sef</b> <span>self</span></span>
+<span><b lang="art-x-chatom">dem.</b> <span><abbr>PL</abbr></span></span></p><p><span><b lang="art-x-chatom">dei</b> <span>they</span></span>
+<span><b lang="art-x-chatom">dem</b> <span><abbr>PL</abbr></span></span>
+<span><b lang="art-x-chatom">luk</b> <span>see</span></span>
+<span><b lang="art-x-chatom">sef.</b> <span>self</span></span></p></div>
+<p class=translation>“They see each other.” / “They see themselves.”</p>
+<p id="s7.9.1"><span class="num">7.9.1</span> <i class="word" lang="art-x-chatom">sef dem</i> may be used only when the subject of its clause is plural:
+its head must be followed by <i class="word" lang="art-x-chatom">dem</i>, or it must be a standalone <i class="word" lang="art-x-chatom">al</i>, <i class="word" lang="art-x-chatom">som</i>,
+<i class="word" lang="art-x-chatom">nof</i>, <i class="word" lang="art-x-chatom">fiu</i> or <i class="word" lang="art-x-chatom">notin</i> (<a href="#s8.9">§8.9</a>). It may also be used in a command (<a href="#s16">§16</a>), which
+then speaks to more than one person. <i class="word" lang="art-x-chatom">dag luk sef dem.</i> and
+<i class="word" lang="art-x-chatom">eri dag luk sef dem.</i> are ungrammatical.</p>
+<p id="s7.9.2"><span class="num">7.9.2</span> <i class="word" lang="art-x-chatom">sef dem</i> may be a possessor, meaning “each other’s” (<a href="#s8.8.3">§8.8.3</a>).</p>
+<hr>
+<h2 id="s8"><span class="num">8.</span> Noun phrases</h2>
+<p>A <strong>noun phrase</strong> is a noun together with any words that describe it, such as
+“those two small bird eggs”.</p>
+<h3 id="s8.1"><span class="num">8.1</span> The head comes last</h3>
+<p id="s8.1.1"><span class="num">8.1.1</span> In a noun phrase, the main word (its <strong>head</strong>) comes <strong>last</strong>.
+Everything that describes it comes before it, much as in English. Nothing may
+follow the head of a noun phrase except the plural marker <i class="word" lang="art-x-chatom">dem</i>. For the head
+of a possessive or amount phrase, see <a href="#s8.8.4">§8.8.4</a> and <a href="#s8.12.6">§8.12.6</a>.</p>
+<h3 id="s8.2"><span class="num">8.2</span> Order of a noun phrase</h3>
+<p id="s8.2.1"><span class="num">8.2.1</span> A noun phrase must follow this fixed order. Every part except the
+head is optional.</p>
+<div class="table"><table>
+<thead><tr><th>#</th><th>Part</th><th>Example</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Determiner: a demonstrative (<i class="word" lang="art-x-chatom">ia</i> / <i class="word" lang="art-x-chatom">dea</i>), the question word <i class="word" lang="art-x-chatom">wa</i>, a possessive pronoun, <strong>or</strong> a possessor + linking pronoun (<a href="#s8.8">§8.8</a>)</td><td><i class="word" lang="art-x-chatom">dea</i> that</td></tr>
+<tr><td>2</td><td>Number, ordinal <strong>or</strong> quantifier</td><td><i class="word" lang="art-x-chatom">tu</i> two</td></tr>
+<tr><td>3</td><td>Adjectives</td><td><i class="word" lang="art-x-chatom">likil</i> small</td></tr>
+<tr><td>4</td><td>Describing nouns</td><td><i class="word" lang="art-x-chatom">bad</i> bird</td></tr>
+<tr><td>5</td><td>Head noun</td><td><i class="word" lang="art-x-chatom">eg</i> egg</td></tr>
+<tr><td>6</td><td>Plural marker <i class="word" lang="art-x-chatom">dem</i></td><td><i class="word" lang="art-x-chatom">dem</i></td></tr>
+</tbody></table></div>
+<div class="gloss"><p><span><b lang="art-x-chatom">dea</b> <span><abbr>DIST</abbr></span></span>
+<span><b lang="art-x-chatom">tu</b> <span>two</span></span>
+<span><b lang="art-x-chatom">likil</b> <span>small</span></span>
+<span><b lang="art-x-chatom">bad</b> <span>bird</span></span>
+<span><b lang="art-x-chatom">eg</b> <span>egg</span></span>
+<span><b lang="art-x-chatom">dem</b> <span><abbr>PL</abbr></span></span></p></div>
+<p class=translation>“those two small bird eggs”</p>
+<p id="s8.2.2"><span class="num">8.2.2</span> A noun phrase has at most one determiner. A demonstrative, <i class="word" lang="art-x-chatom">wa</i> and a
+possessor cannot be combined (<a href="#s8.8.6">§8.8.6</a>).</p>
+<p id="s8.2.3"><span class="num">8.2.3</span> A possessive noun phrase (<a href="#s8.8">§8.8</a>) or an amount phrase (<a href="#s8.12">§8.12</a>) joins two
+or more of these orders with a link word, <i class="word" lang="art-x-chatom">dei</i> or <i class="word" lang="art-x-chatom">a</i>.</p>
+<h3 id="s8.3"><span class="num">8.3</span> Describing nouns</h3>
+<p id="s8.3.1"><span class="num">8.3.1</span> A <strong>describing noun</strong> comes before the head and narrows down what
+kind of thing it is, exactly like the first noun in English “bird egg”.</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">bad</b> <span>bird</span></span>
+<span><b lang="art-x-chatom">eg</b> <span>egg</span></span></p></div>
+<p class=translation>“bird egg”</p>
+<p id="s8.3.2"><span class="num">8.3.2</span><strong> Several describing nouns.</strong> Each describing noun narrows down <strong>the
+word directly after it</strong>, so the phrase is read as a nested chain from the
+left.</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">dag</b> <span>dog</span></span>
+<span><b lang="art-x-chatom">diseliep</b> <span><abbr>N-</abbr>sleep</span></span>
+<span><b lang="art-x-chatom">pelais</b> <span>place</span></span></p></div>
+<p class=translation>“dog-sleeping place”, that is, a kennel. <i class="word" lang="art-x-chatom">dag</i> narrows down <i class="word" lang="art-x-chatom">diseliep</i>
+(“dog-sleeping”), and <i class="word" lang="art-x-chatom">dag diseliep</i> narrows down <i class="word" lang="art-x-chatom">pelais</i>.</p>
+<p id="s8.3.3"><span class="num">8.3.3</span> The head is always the <strong>last</strong> noun in the run. A noun phrase never
+ends with a describing noun.</p>
+<h3 id="s8.4"><span class="num">8.4</span> Adjectives</h3>
+<p id="s8.4.1"><span class="num">8.4.1</span> Adjectives come before any describing nouns and the head noun. They
+always describe the <strong>head</strong> noun, never a describing noun.</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">likil</b> <span>small</span></span>
+<span><b lang="art-x-chatom">bad</b> <span>bird</span></span>
+<span><b lang="art-x-chatom">eg</b> <span>egg</span></span></p></div>
+<p class=translation>“small bird egg”: the egg is small, not the bird. Unlike English, this is
+never ambiguous.</p>
+<p id="s8.4.2"><span class="num">8.4.2</span> Adjectives have no fixed order among themselves.</p>
+<p id="s8.4.3"><span class="num">8.4.3</span><strong> Intensifying by repetition.</strong> Repeating an adjective strengthens it.
+Each extra repetition adds more intensity, with no limit.</p>
+<pre>big  dag                a big dog
+big  big  dag           a very big dog
+big  big  big  dag      an extremely big dog</pre>
+<h3 id="s8.5"><span class="num">8.5</span> Plural</h3>
+<p id="s8.5.1"><span class="num">8.5.1</span> A head with no plural marker is <strong>singular</strong>: <i class="word" lang="art-x-chatom">dag</i> means exactly one
+dog. This holds for every head noun, including substances (<a href="#s8.12.2">§8.12.2</a>). It does
+not apply to the two kinds of noun that name a kind of thing, not an amount:
+describing nouns (<a href="#s8.3">§8.3</a>), which never take <i class="word" lang="art-x-chatom">dem</i>, and the kind in an amount
+phrase (<a href="#s8.12.7">§8.12.7</a>), except after a fraction (<a href="#s19.5.3">§19.5.3</a>).</p>
+<p id="s8.5.2"><span class="num">8.5.2</span> The plural marker <i class="word" lang="art-x-chatom">dem</i> comes directly after the head, like the
+English “-s”. In Chatom, <strong>plural</strong> means any amount other than exactly one,
+including zero and none. <i class="word" lang="art-x-chatom">dem</i> must be used whenever the amount is plural, even
+when a number makes the amount obvious. This applies to nouns, to pronouns
+(<a href="#s7.5">§7.5</a>, <a href="#s8.10.2">§8.10.2</a>) and to possessors (<a href="#s8.8.5">§8.8.5</a>).</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">dag</b> <span>dog</span></span>
+<span><b lang="art-x-chatom">dem</b> <span><abbr>PL</abbr></span></span></p><p><span><b lang="art-x-chatom">tu</b> <span>two</span></span>
+<span><b lang="art-x-chatom">dag</b> <span>dog</span></span>
+<span><b lang="art-x-chatom">dem</b> <span><abbr>PL</abbr></span></span></p><p><span><b lang="art-x-chatom">ziro</b> <span>zero</span></span>
+<span><b lang="art-x-chatom">dag</b> <span>dog</span></span>
+<span><b lang="art-x-chatom">dem</b> <span><abbr>PL</abbr></span></span></p></div>
+<p class=translation>“dogs” / “two dogs” / “zero dogs”</p>
+<p id="s8.5.3"><span class="num">8.5.3</span> The number one (<i class="word" lang="art-x-chatom">wan</i> on its own), the quantifier <i class="word" lang="art-x-chatom">eri</i> (“every”)
+and any ordinal (<a href="#s19.4">§19.4</a>) take a singular head, which never takes <i class="word" lang="art-x-chatom">dem</i>:
+<i class="word" lang="art-x-chatom">wan dag</i> “one dog”, <i class="word" lang="art-x-chatom">eri dag</i> “every dog” and <i class="word" lang="art-x-chatom">namaba tu dag</i> “the second
+dog”, never <i class="word" lang="art-x-chatom">wan dag dem</i>, <i class="word" lang="art-x-chatom">eri dag dem</i> or <i class="word" lang="art-x-chatom">namaba tu dag dem</i>.
+<i class="word" lang="art-x-chatom">eri dag</i> means each single dog, taken one at a time, so its head still means
+exactly one. A longer number that begins with <i class="word" lang="art-x-chatom">wan</i>, such as <i class="word" lang="art-x-chatom">wan ziro</i> (10),
+is plural as usual. As an exception to <a href="#s8.5.2">§8.5.2</a>, so is every decimal (<a href="#s19.6">§19.6</a>),
+even one equal to one: <i class="word" lang="art-x-chatom">wan poin ziro bared dem</i> “1.0 (loaves of) bread”.</p>
+<h3 id="s8.6"><span class="num">8.6</span> Demonstratives: <i class="word" lang="art-x-chatom">ia</i> and <i class="word" lang="art-x-chatom">dea</i></h3>
+<p id="s8.6.1"><span class="num">8.6.1</span> <i class="word" lang="art-x-chatom">ia</i> means “this” (near), and <i class="word" lang="art-x-chatom">dea</i> means “that” (far). They fill the
+determiner slot.</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">ia</b> <span><abbr>PROX</abbr></span></span>
+<span><b lang="art-x-chatom">dag</b> <span>dog</span></span></p><p><span><b lang="art-x-chatom">dea</b> <span><abbr>DIST</abbr></span></span>
+<span><b lang="art-x-chatom">dag</b> <span>dog</span></span>
+<span><b lang="art-x-chatom">dem</b> <span><abbr>PL</abbr></span></span></p></div>
+<p class=translation>“this dog” / “those dogs”</p>
+<h3 id="s8.7"><span class="num">8.7</span> The question word <i class="word" lang="art-x-chatom">wa</i></h3>
+<p id="s8.7.1"><span class="num">8.7.1</span> <i class="word" lang="art-x-chatom">wa</i> means “which?”. It fills the determiner slot. A noun phrase
+containing <i class="word" lang="art-x-chatom">wa</i> makes its sentence a question (<a href="#s15.2">§15.2</a>).</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">wa</b> <span>which</span></span>
+<span><b lang="art-x-chatom">big</b> <span>big</span></span>
+<span><b lang="art-x-chatom">dag</b> <span>dog</span></span></p></div>
+<p class=translation>“which big dog?”</p>
+<h3 id="s8.8"><span class="num">8.8</span> Possession</h3>
+<p>Chatom has no possessive marker. A possessor (the owner) is shown by its
+position at the start of the noun phrase, in one of two ways.</p>
+<p id="s8.8.1"><span class="num">8.8.1</span><strong> Pronoun possessors.</strong> A bare pronoun at the start of a noun phrase is
+the <strong>possessor</strong> of the head. It fills the determiner slot, so it comes
+before any number, quantifier or adjective.</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">mi</b> <span>my</span></span>
+<span><b lang="art-x-chatom">buk</b> <span>book</span></span></p><p><span><b lang="art-x-chatom">dei</b> <span>their</span></span>
+<span><b lang="art-x-chatom">tu</b> <span>two</span></span>
+<span><b lang="art-x-chatom">likil</b> <span>small</span></span>
+<span><b lang="art-x-chatom">dag</b> <span>dog</span></span>
+<span><b lang="art-x-chatom">dem</b> <span><abbr>PL</abbr></span></span></p></div>
+<p class=translation>“my book” / “their two small dogs”</p>
+<p id="s8.8.2"><span class="num">8.8.2</span> A possessive pronoun must be <strong>bare</strong>: it may be followed by <i class="word" lang="art-x-chatom">dem</i>,
+but it must not have its own number, quantifier or adjectives.</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">mi</b> <span>my</span></span>
+<span><b lang="art-x-chatom">dem</b> <span><abbr>PL</abbr></span></span>
+<span><b lang="art-x-chatom">buk</b> <span>book</span></span></p><p><span><b lang="art-x-chatom">dei</b> <span>their</span></span>
+<span><b lang="art-x-chatom">dem</b> <span><abbr>PL</abbr></span></span>
+<span><b lang="art-x-chatom">tu</b> <span>two</span></span>
+<span><b lang="art-x-chatom">dag</b> <span>dog</span></span>
+<span><b lang="art-x-chatom">dem</b> <span><abbr>PL</abbr></span></span></p></div>
+<p class=translation>“our book” / “their two dogs”</p>
+<p>A possessor such as “we two” is expressed with a clause instead (<a href="#s8.8.10">§8.8.10</a>):
+<i class="word" lang="art-x-chatom">buk fi tu mi dem.</i> “The book belongs to us two.”</p>
+<p id="s8.8.3"><span class="num">8.8.3</span><strong> “Own”: <i class="word" lang="art-x-chatom">sef</i>.</strong> The reflexive <i class="word" lang="art-x-chatom">sef</i> may be a possessor. Like English
+“own”, it refers to the subject of the clause (<a href="#s7.7.1">§7.7.1</a>).</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">dei</b> <span>they</span></span>
+<span><b lang="art-x-chatom">luk</b> <span>see</span></span>
+<span><b lang="art-x-chatom">sef</b> <span>own</span></span>
+<span><b lang="art-x-chatom">buk.</b> <span>book</span></span></p><p><span><b lang="art-x-chatom">dei</b> <span>they</span></span>
+<span><b lang="art-x-chatom">luk</b> <span>see</span></span>
+<span><b lang="art-x-chatom">dei</b> <span>their</span></span>
+<span><b lang="art-x-chatom">buk.</b> <span>book</span></span></p></div>
+<p class=translation>“They see their own book.” / “They see their book” (someone else’s).</p>
+<p>The reciprocal <i class="word" lang="art-x-chatom">sef dem</i> (<a href="#s7.9">§7.9</a>) may also be a possessor, meaning “each
+other’s”.</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">mi</b> <span>I</span></span>
+<span><b lang="art-x-chatom">dem</b> <span><abbr>PL</abbr></span></span>
+<span><b lang="art-x-chatom">luk</b> <span>see</span></span>
+<span><b lang="art-x-chatom">sef</b> <span>own</span></span>
+<span><b lang="art-x-chatom">dem</b> <span><abbr>PL</abbr></span></span>
+<span><b lang="art-x-chatom">buk</b> <span>book</span></span>
+<span><b lang="art-x-chatom">dem.</b> <span><abbr>PL</abbr></span></span></p></div>
+<p class=translation>“We look at each other’s books.”</p>
+<p id="s8.8.4"><span class="num">8.8.4</span><strong> Noun possessors.</strong> Any other possessor is a full noun phrase, followed
+by the <strong>linking pronoun</strong> <i class="word" lang="art-x-chatom">dei</i>, followed by the thing owned, much like
+English “the dog its egg”. The linking pronoun is always <i class="word" lang="art-x-chatom">dei</i>, whatever the
+number of the possessor. For its gloss, see <a href="#s1.3">§1.3</a>.</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">dag</b> <span>dog</span></span>
+<span><b lang="art-x-chatom">dei</b> <span>its</span></span>
+<span><b lang="art-x-chatom">eg</b> <span>egg</span></span></p><p><span><b lang="art-x-chatom">dag</b> <span>dog</span></span>
+<span><b lang="art-x-chatom">dem</b> <span><abbr>PL</abbr></span></span>
+<span><b lang="art-x-chatom">dei</b> <span>their</span></span>
+<span><b lang="art-x-chatom">eg</b> <span>egg</span></span>
+<span><b lang="art-x-chatom">dem</b> <span><abbr>PL</abbr></span></span></p></div>
+<p class=translation>“the dog’s egg” / “the dogs’ eggs”</p>
+<p>The head of the whole noun phrase is the head of the thing owned: <i class="word" lang="art-x-chatom">eg</i> in both
+examples. The possessor is a smaller noun phrase inside it. The linking pronoun
+and the thing owned belong to the whole phrase, not to the possessor, so they
+do not break <a href="#s8.1.1">§8.1.1</a>.</p>
+<p id="s8.8.5"><span class="num">8.8.5</span><strong> Plural possessors.</strong> A plural possessor takes <i class="word" lang="art-x-chatom">dem</i> (<a href="#s8.5.2">§8.5.2</a>) before
+the linking pronoun.</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">tu</b> <span>two</span></span>
+<span><b lang="art-x-chatom">dag</b> <span>dog</span></span>
+<span><b lang="art-x-chatom">dem</b> <span><abbr>PL</abbr></span></span>
+<span><b lang="art-x-chatom">dei</b> <span>their</span></span>
+<span><b lang="art-x-chatom">eg</b> <span>egg</span></span>
+<span><b lang="art-x-chatom">dem</b> <span><abbr>PL</abbr></span></span></p></div>
+<p class=translation>“the two dogs’ eggs”</p>
+<p id="s8.8.6"><span class="num">8.8.6</span> Everything before the linking pronoun, back to the start of the noun
+phrase, belongs to the possessor. Everything after it describes the thing
+owned. In particular, a demonstrative or <i class="word" lang="art-x-chatom">wa</i> at the start of the noun phrase
+always belongs to the possessor.</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">dea</b> <span><abbr>DIST</abbr></span></span>
+<span><b lang="art-x-chatom">big</b> <span>big</span></span>
+<span><b lang="art-x-chatom">dag</b> <span>dog</span></span>
+<span><b lang="art-x-chatom">dei</b> <span>its</span></span>
+<span><b lang="art-x-chatom">likil</b> <span>small</span></span>
+<span><b lang="art-x-chatom">eg</b> <span>egg</span></span></p><p><span><b lang="art-x-chatom">wa</b> <span>which</span></span>
+<span><b lang="art-x-chatom">pasin</b> <span>person</span></span>
+<span><b lang="art-x-chatom">dei</b> <span>their</span></span>
+<span><b lang="art-x-chatom">dag</b> <span>dog</span></span></p></div>
+<p class=translation>“that big dog’s small egg” / “whose dog?”</p>
+<p>The thing owned can never take its own determiner, so there is no direct
+equivalent of “those eggs of mine”. Say “my eggs”, or use a separate sentence.</p>
+<p id="s8.8.7"><span class="num">8.8.7</span><strong> Chains.</strong> Because the possessor is itself a noun phrase, it may contain
+its own possessor. Possession chains are read from left to right, as in
+English.</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">mi</b> <span>my</span></span>
+<span><b lang="art-x-chatom">dag</b> <span>dog</span></span>
+<span><b lang="art-x-chatom">dei</b> <span>its</span></span>
+<span><b lang="art-x-chatom">eg</b> <span>egg</span></span></p></div>
+<p class=translation>“my dog’s egg”: <i class="word" lang="art-x-chatom">mi dag</i> (“my dog”) is the possessor of <i class="word" lang="art-x-chatom">eg</i>.</p>
+<p id="s8.8.8"><span class="num">8.8.8</span> A standalone <i class="word" lang="art-x-chatom">ia</i>, <i class="word" lang="art-x-chatom">dea</i> or quantifier (<a href="#s8.9">§8.9</a>) may be a noun
+possessor:</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">dea</b> <span><abbr>DIST</abbr></span></span>
+<span><b lang="art-x-chatom">dei</b> <span>their</span></span>
+<span><b lang="art-x-chatom">eg</b> <span>egg</span></span></p><p><span><b lang="art-x-chatom">al</b> <span>all</span></span>
+<span><b lang="art-x-chatom">dei</b> <span>their</span></span>
+<span><b lang="art-x-chatom">dag</b> <span>dog</span></span>
+<span><b lang="art-x-chatom">dem</b> <span><abbr>PL</abbr></span></span></p></div>
+<p class=translation>“the egg of the one just mentioned” / “everyone’s dogs”</p>
+<p id="s8.8.9"><span class="num">8.8.9</span><strong> Rules for linking pronouns.</strong></p>
+<ul>
+<li>A linking pronoun must always be followed by the thing owned. A noun phrase
+never ends with a linking pronoun.</li>
+<li>The possessor before a linking pronoun must not have a pronoun as its head.
+A pronoun possessor is always a bare pronoun, used as in 8.8.1.</li>
+<li>The head of the thing owned must be a noun, not a pronoun.</li>
+</ul>
+<p>These rules keep possession unambiguous. Two noun phrases never stand side by
+side, and a pronoun is never a describing noun (<a href="#s7.8">§7.8</a>). So inside a noun
+phrase, a bare pronoun at the start that is followed by more of the noun
+phrase is always a possessor, and a pronoun directly after a possessor is
+always a linking pronoun.</p>
+<p id="s8.8.10"><span class="num">8.8.10</span><strong> Ownership as a statement.</strong> To <em>say</em> that something belongs to
+someone, use the core verb <i class="word" lang="art-x-chatom">fi</i> (“belong to”, <a href="#s9.3">§9.3</a>):</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">buk</b> <span>book</span></span>
+<span><b lang="art-x-chatom">fi</b> <span>belong-to</span></span>
+<span><b lang="art-x-chatom">mi.</b> <span>me</span></span></p></div>
+<p class=translation>“The book is mine.”</p>
+<h3 id="s8.9"><span class="num">8.9</span> Noun phrases with no head noun</h3>
+<p id="s8.9.1"><span class="num">8.9.1</span> Three kinds of word may stand alone as a complete noun phrase, with
+no head noun. Nothing may follow them except a linking pronoun (<a href="#s8.8.8">§8.8.8</a>):</p>
+<ul>
+<li><i class="word" lang="art-x-chatom">dea</i>, which refers <strong>back</strong> to something already said, including a whole
+previous clause or sentence;</li>
+<li><i class="word" lang="art-x-chatom">ia</i>, which refers <strong>forward</strong> to something about to be said;</li>
+<li>any quantifier (<a href="#s19.3">§19.3</a>), meaning that amount of the people or things being
+talked about.</li>
+</ul>
+<p>A standalone <i class="word" lang="art-x-chatom">ia</i> or <i class="word" lang="art-x-chatom">dea</i> never points at something in the world, as English
+“this one” or “that one” can. To point, use the demonstrative with a general
+noun: <i class="word" lang="art-x-chatom">dea tinh</i> “that thing”, <i class="word" lang="art-x-chatom">ia pasin</i> “this person”.</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">iu</b> <span>you</span></span>
+<span><b lang="art-x-chatom">bin</b> <span><abbr>PST</abbr></span></span>
+<span><b lang="art-x-chatom">niam</b> <span>eat</span></span>
+<span><b lang="art-x-chatom">fish.</b> <span>fish</span></span>
+<span><b lang="art-x-chatom">mi</b> <span>I</span></span>
+<span><b lang="art-x-chatom">sabi</b> <span>know</span></span>
+<span><b lang="art-x-chatom">dea.</b> <span><abbr>DIST</abbr></span></span></p></div>
+<p class=translation>“You ate the fish. I know that.”</p>
+<h3 id="s8.10"><span class="num">8.10</span> Pronouns in noun phrases</h3>
+<p id="s8.10.1"><span class="num">8.10.1</span> A pronoun head (<a href="#s7.8">§7.8</a>) may take only a number or quantifier,
+adjectives and <i class="word" lang="art-x-chatom">dem</i> (parts 2, 3 and 6 in <a href="#s8.2">§8.2</a>). It must not take a
+determiner, so no demonstrative, no <i class="word" lang="art-x-chatom">wa</i> and no possessor may come before it,
+and it must not take an ordinal (<a href="#s19.4">§19.4</a>) or describing nouns. <i class="word" lang="art-x-chatom">ia mi</i>,
+<i class="word" lang="art-x-chatom">wa dei dem</i>, <i class="word" lang="art-x-chatom">mi dei</i> and <i class="word" lang="art-x-chatom">namaba tu mi</i> are ungrammatical. To ask “which of
+them?”, ask about a general noun instead, such as <i class="word" lang="art-x-chatom">wa pasin</i> (“which person?”).</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">tu</b> <span>two</span></span>
+<span><b lang="art-x-chatom">mi</b> <span>I</span></span>
+<span><b lang="art-x-chatom">dem</b> <span><abbr>PL</abbr></span></span></p><p><span><b lang="art-x-chatom">al</b> <span>all</span></span>
+<span><b lang="art-x-chatom">dei</b> <span>they</span></span>
+<span><b lang="art-x-chatom">dem</b> <span><abbr>PL</abbr></span></span></p><p><span><b lang="art-x-chatom">tiad</b> <span>tired</span></span>
+<span><b lang="art-x-chatom">mi</b> <span>I</span></span></p></div>
+<p class=translation>“we two” / “all of them” / “tired me”</p>
+<p id="s8.10.2"><span class="num">8.10.2</span> A pronoun head takes <i class="word" lang="art-x-chatom">dem</i> exactly as a noun does (<a href="#s8.5.2">§8.5.2</a>,
+<a href="#s8.5.3">§8.5.3</a>): “we two” is <i class="word" lang="art-x-chatom">tu mi dem</i>, and “none of you” is <i class="word" lang="art-x-chatom">notin iu dem</i>. <i class="word" lang="art-x-chatom">tu mi</i>
+and <i class="word" lang="art-x-chatom">notin iu</i> are ungrammatical.</p>
+<p id="s8.10.3"><span class="num">8.10.3</span> A pronoun is never a describing noun (<a href="#s7.8">§7.8</a>): <i class="word" lang="art-x-chatom">mi buk</i> means “my
+book”.</p>
+<p id="s8.10.4"><span class="num">8.10.4</span> <i class="word" lang="art-x-chatom">sef</i> and <i class="word" lang="art-x-chatom">sef dem</i> never take a number or quantifier. They may
+take adjectives.</p>
+<h3 id="s8.11"><span class="num">8.11</span> No joined noun phrases</h3>
+<p id="s8.11.1"><span class="num">8.11.1</span> Chatom has no words for “and” or “or” between noun phrases. Instead:</p>
+<ul>
+<li><p><strong>Repeat the clause</strong>, joined with a linking word (<a href="#s17">§17</a>):</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">dag</b> <span>dog</span></span>
+<span><b lang="art-x-chatom">niam</b> <span>eat</span></span>
+<span><b lang="art-x-chatom">fish</b> <span>fish</span></span>
+<span><b lang="art-x-chatom">an</b> <span>and</span></span>
+<span><b lang="art-x-chatom">kiat</b> <span>cat</span></span>
+<span><b lang="art-x-chatom">niam</b> <span>eat</span></span>
+<span><b lang="art-x-chatom">fish.</b> <span>fish</span></span></p></div>
+<p class=translation>“The dog and the cat each eat a fish.”</p></li>
+<li><p><strong>Use the core verb <i class="word" lang="art-x-chatom">wid</i></strong> (“be with”) in a serial verb chain (<a href="#s13">§13</a>):</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">dag</b> <span>dog</span></span>
+<span><b lang="art-x-chatom">wid</b> <span>be-with</span></span>
+<span><b lang="art-x-chatom">kiat</b> <span>cat</span></span>
+<span><b lang="art-x-chatom">niam</b> <span>eat</span></span>
+<span><b lang="art-x-chatom">fish.</b> <span>fish</span></span></p></div>
+<p class=translation>“The dog eats a fish with the cat.”</p></li>
+<li><p><strong>“Or”</strong> can only join whole clauses:</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">iu</b> <span>you</span></span>
+<span><b lang="art-x-chatom">niam</b> <span>eat</span></span>
+<span><b lang="art-x-chatom">fish</b> <span>fish</span></span>
+<span><b lang="art-x-chatom">ou</b> <span>or</span></span>
+<span><b lang="art-x-chatom">iu</b> <span>you</span></span>
+<span><b lang="art-x-chatom">niam</b> <span>eat</span></span>
+<span><b lang="art-x-chatom">bared.</b> <span>bread</span></span></p></div>
+<p class=translation>“You eat a fish or you eat a (serving of) bread.”</p></li>
+</ul>
+<h3 id="s8.12"><span class="num">8.12</span> Amounts</h3>
+<p id="s8.12.1"><span class="num">8.12.1</span><strong> Every noun can be counted.</strong> Chatom has no <strong>mass nouns</strong> (nouns like
+English “water” or “sand” that cannot take a number). Every noun may take a
+number, a quantifier and <i class="word" lang="art-x-chatom">dem</i> when it is a head, including words for
+substances, ideas and actions, such as <i class="word" lang="art-x-chatom">wata</i> (“water”), <i class="word" lang="art-x-chatom">airi</i> (“peace”) and
+<i class="word" lang="art-x-chatom">diniam</i> (“eating”).</p>
+<p id="s8.12.2"><span class="num">8.12.2</span><strong> One portion.</strong> A head noun with no <i class="word" lang="art-x-chatom">dem</i> always means exactly one
+(<a href="#s8.5.1">§8.5.1</a>). For a substance or an idea, “one” means one portion, serving or
+instance, and the reader works out how much from context.</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">mi</b> <span>I</span></span>
+<span><b lang="art-x-chatom">chug</b> <span>drink</span></span>
+<span><b lang="art-x-chatom">wata.</b> <span>water</span></span></p></div>
+<p class=translation>“I drink a water”: one glass, cup or bottle of it, as context shows. Compare
+English “I’ll have a beer.”</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">tu</b> <span>two</span></span>
+<span><b lang="art-x-chatom">wata</b> <span>water</span></span>
+<span><b lang="art-x-chatom">dem</b> <span><abbr>PL</abbr></span></span></p></div>
+<p class=translation>“two waters”: two cups, two bottles or two of some other portion, as context
+shows.</p>
+<p id="s8.12.3"><span class="num">8.12.3</span><strong> Other amounts.</strong> Any other amount takes <i class="word" lang="art-x-chatom">dem</i>, just as a plural count
+noun does (<a href="#s8.5.2">§8.5.2</a>). This includes general statements about a substance.</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">mi</b> <span>I</span></span>
+<span><b lang="art-x-chatom">chug</b> <span>drink</span></span>
+<span><b lang="art-x-chatom">wata</b> <span>water</span></span>
+<span><b lang="art-x-chatom">dem.</b> <span><abbr>PL</abbr></span></span></p></div>
+<p class=translation>“I drink water.” (in general, or an amount larger than one portion)</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">notin</b> <span>none</span></span>
+<span><b lang="art-x-chatom">wata</b> <span>water</span></span>
+<span><b lang="art-x-chatom">dem</b> <span><abbr>PL</abbr></span></span>
+<span><b lang="art-x-chatom">abi.</b> <span>exist</span></span></p></div>
+<p class=translation>“There is no water.”</p>
+<p id="s8.12.4"><span class="num">8.12.4</span><strong> Units.</strong> To state the unit, put the unit first, then the <strong>measure
+link</strong> <i class="word" lang="art-x-chatom">a</i>, then the kind of thing being measured. This is called an <strong>amount
+phrase</strong>.</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">tu</b> <span>two</span></span>
+<span><b lang="art-x-chatom">kop</b> <span>cup</span></span>
+<span><b lang="art-x-chatom">dem</b> <span><abbr>PL</abbr></span></span>
+<span><b lang="art-x-chatom">a</b> <span><abbr>MEAS</abbr></span></span>
+<span><b lang="art-x-chatom">wata</b> <span>water</span></span></p></div>
+<p class=translation>“two cups of water”</p>
+<p>A unit is an ordinary noun, such as <i class="word" lang="art-x-chatom">kop</i> (“cup”). Any noun may be used as a
+unit. The unit is optional: <i class="word" lang="art-x-chatom">tu wata dem</i> leaves it to context, and
+<i class="word" lang="art-x-chatom">tu kop dem a wata</i> states it. A fraction, such as “half”, is also a unit
+(<a href="#s19.5">§19.5</a>).</p>
+<p id="s8.12.5"><span class="num">8.12.5</span><strong> Meaning.</strong> An amount phrase “X <i class="word" lang="art-x-chatom">a</i> Y” means only “an amount of Y,
+measured in X”. <i class="word" lang="art-x-chatom">a</i> must not be used for any other kind of English “of”. “A
+book about Chatom” is <i class="word" lang="art-x-chatom">chatom buk</i>, with a describing noun (<a href="#s8.3">§8.3</a>). “A person
+from Sydney” uses the core verb <i class="word" lang="art-x-chatom">kum</i> (<a href="#s9.3">§9.3</a>). Without <i class="word" lang="art-x-chatom">a</i>, <i class="word" lang="art-x-chatom">wata kop</i> is an
+ordinary describing noun before a head: a water cup, that is, a cup used for
+water.</p>
+<p id="s8.12.6"><span class="num">8.12.6</span><strong> Grammar.</strong> The measure link <i class="word" lang="art-x-chatom">a</i> follows the same grammar as the
+linking pronoun <i class="word" lang="art-x-chatom">dei</i> (<a href="#s8.8.4">§8.8.4</a>–<a href="#s8.8.9">§8.8.9</a>):</p>
+<ul>
+<li>Everything before <i class="word" lang="art-x-chatom">a</i>, back to the start of the noun phrase, is the unit.
+A determiner, possessor or count at the start belongs to the unit, and so do
+the adjectives before it. A plural unit’s <i class="word" lang="art-x-chatom">dem</i> comes before <i class="word" lang="art-x-chatom">a</i>.</li>
+<li>Everything after <i class="word" lang="art-x-chatom">a</i> is the kind measured. The head of the whole noun phrase
+is the head of the kind (<a href="#s8.1.1">§8.1.1</a>).</li>
+<li><i class="word" lang="art-x-chatom">a</i> must always be followed by the kind. A noun phrase never ends with <i class="word" lang="art-x-chatom">a</i>.</li>
+<li>The unit must have a noun as its head. It must not be a pronoun or a
+standalone <i class="word" lang="art-x-chatom">ia</i>, <i class="word" lang="art-x-chatom">dea</i> or quantifier (<a href="#s8.9">§8.9</a>), so <i class="word" lang="art-x-chatom">mi a wata</i>, <i class="word" lang="art-x-chatom">dea a wata</i>
+and <i class="word" lang="art-x-chatom">al a wata</i> are ungrammatical. “All the water” is <i class="word" lang="art-x-chatom">al wata dem</i>.</li>
+<li>The kind must have a noun as its head.</li>
+</ul>
+<div class="gloss"><p><span><b lang="art-x-chatom">ia</b> <span><abbr>PROX</abbr></span></span>
+<span><b lang="art-x-chatom">big</b> <span>big</span></span>
+<span><b lang="art-x-chatom">kop</b> <span>cup</span></span>
+<span><b lang="art-x-chatom">a</b> <span><abbr>MEAS</abbr></span></span>
+<span><b lang="art-x-chatom">wata</b> <span>water</span></span></p></div>
+<p class=translation>“this big cup of water”: <i class="word" lang="art-x-chatom">ia</i> and <i class="word" lang="art-x-chatom">big</i> belong to the cup.</p>
+<p id="s8.12.7"><span class="num">8.12.7</span><strong> The kind.</strong> The kind says <em>what</em> is measured, not how many. It must
+not take a determiner, a possessor, a number, an ordinal or a quantifier. A
+bare kind means the substance in general, and a kind with <i class="word" lang="art-x-chatom">dem</i> means separate
+items: <i class="word" lang="art-x-chatom">kop a wata</i> “a cup of water”, <i class="word" lang="art-x-chatom">kop a eg dem</i> “a cup of eggs”. The unit
+carries the count, as in <i class="word" lang="art-x-chatom">tiri kop dem a wata</i> “three cups of water”, so the
+kind’s <i class="word" lang="art-x-chatom">dem</i> never shows an amount. After a fraction, a kind with or without
+<i class="word" lang="art-x-chatom">dem</i> is read differently (<a href="#s19.5.3">§19.5.3</a>).</p>
+<p id="s8.12.8"><span class="num">8.12.8</span><strong> Chains.</strong> Links nest to the left, as in possession chains (<a href="#s8.8.7">§8.8.7</a>).
+Each <i class="word" lang="art-x-chatom">dei</i> or <i class="word" lang="art-x-chatom">a</i> applies to everything before it.</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">mi</b> <span>my</span></span>
+<span><b lang="art-x-chatom">dag</b> <span>dog</span></span>
+<span><b lang="art-x-chatom">dei</b> <span>its</span></span>
+<span><b lang="art-x-chatom">kop</b> <span>cup</span></span>
+<span><b lang="art-x-chatom">a</b> <span><abbr>MEAS</abbr></span></span>
+<span><b lang="art-x-chatom">wata</b> <span>water</span></span></p></div>
+<p class=translation>“my dog’s cup of water”: <i class="word" lang="art-x-chatom">mi dag dei kop</i> (“my dog’s cup”) is the unit.</p>
+<hr>
+<h2 id="s9"><span class="num">9.</span> Clauses</h2>
+<p>A <strong>clause</strong> is a single statement of “who does what (to what)”, like “the dog
+eats a fish”.</p>
+<h3 id="s9.1"><span class="num">9.1</span> Word order</h3>
+<p id="s9.1.1"><span class="num">9.1.1</span> A clause has the order <strong>subject – verb – object</strong> (SVO).</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">dag</b> <span>dog</span></span>
+<span><b lang="art-x-chatom">niam</b> <span>eat</span></span>
+<span><b lang="art-x-chatom">fish.</b> <span>fish</span></span></p></div>
+<p class=translation>“The dog eats the fish.”</p>
+<h3 id="s9.2"><span class="num">9.2</span> Transitivity</h3>
+<p id="s9.2.1"><span class="num">9.2.1</span> Every verb has a fixed <strong>transitivity</strong>, which says whether it takes
+an object. The dictionary records the transitivity of every verb it lists.
+There are three kinds:</p>
+<div class="table"><table>
+<thead><tr><th>Transitivity</th><th>Object</th></tr></thead>
+<tbody>
+<tr><td><strong>transitive</strong></td><td>must have an object</td></tr>
+<tr><td><strong>intransitive</strong></td><td>must not have an object</td></tr>
+<tr><td><strong>ambitransitive</strong></td><td>may have an object or not</td></tr>
+</tbody></table></div>
+<p id="s9.2.2"><span class="num">9.2.2</span> The core verbs have the transitivity given in <a href="#s9.3">§9.3</a>. Every verb made
+with the prefix <i class="word" lang="art-x-chatom">me-</i> is ambitransitive (<a href="#s20.3">§20.3</a>); such verbs are not listed
+(<a href="#s20.5.7">§20.5.7</a>). <i class="word" lang="art-x-chatom">bi</i> has its own rule (<a href="#s12.1">§12.1</a>).</p>
+<p><i class="word" lang="art-x-chatom">niam</i> (“eat”) is ambitransitive, and <i class="word" lang="art-x-chatom">seliep</i> (“sleep”) is intransitive:</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">mi</b> <span>I</span></span>
+<span><b lang="art-x-chatom">niam.</b> <span>eat</span></span></p><p><span><b lang="art-x-chatom">mi</b> <span>I</span></span>
+<span><b lang="art-x-chatom">niam</b> <span>eat</span></span>
+<span><b lang="art-x-chatom">fish.</b> <span>fish</span></span></p><p><span><b lang="art-x-chatom">dag</b> <span>dog</span></span>
+<span><b lang="art-x-chatom">seliep.</b> <span>sleep</span></span></p></div>
+<p class=translation>“I eat.” / “I eat a fish.” / “The dog sleeps.”</p>
+<p id="s9.2.3"><span class="num">9.2.3</span> Finding a verb’s object never depends on its transitivity. A verb is
+followed by an object only if the next word can begin a noun phrase (a noun, a
+pronoun, an adjective, a number, an ordinal, a quantifier, <i class="word" lang="art-x-chatom">ia</i>, <i class="word" lang="art-x-chatom">dea</i> or
+<i class="word" lang="art-x-chatom">wa</i>). If the next word is a verb, a linking word, the question marker or the
+end of the sentence, the verb has no object. So the structure of a sentence is
+always found the same way, whatever its verbs are.</p>
+<p id="s9.2.4"><span class="num">9.2.4</span> Transitivity only decides whether that structure is grammatical. A
+sentence in which a transitive verb has no object, or an intransitive verb has
+one, is ungrammatical.</p>
+<h3 id="s9.3"><span class="num">9.3</span> No prepositions</h3>
+<p id="s9.3.1"><span class="num">9.3.1</span> Chatom has <strong>no prepositions</strong> (words like “in”, “with”, “to”,
+“for”). Relationships such as instrument, recipient, location and direction are
+expressed with <strong>core verbs</strong> in a serial verb chain (<a href="#s13">§13</a>). The measure link
+<i class="word" lang="art-x-chatom">a</i> (<a href="#s8.12">§8.12</a>) is not a preposition: like the linking pronoun <i class="word" lang="art-x-chatom">dei</i>, it links
+parts of a noun phrase.</p>
+<p id="s9.3.2"><span class="num">9.3.2</span> The core verbs are a small, fixed set of ordinary verbs defined in
+this specification, each with the transitivity given here (<a href="#s9.2">§9.2</a>).</p>
+<div class="table"><table>
+<thead><tr><th>Word</th><th>Meaning</th><th>Role it expresses</th><th>Transitivity</th></tr></thead>
+<tbody>
+<tr><td><i class="word" lang="art-x-chatom">tek</i></td><td>take, use</td><td>instrument (“with a knife”)</td><td>transitive</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">gib</i></td><td>give</td><td>recipient (“to them”); with no object, the recipient is unstated</td><td>ambitransitive</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">fi</i></td><td>belong to, be for</td><td>owner (“is theirs”) and beneficiary or purpose (“for them”)</td><td>transitive</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">guan</i></td><td>go to</td><td>direction (“to the house”); with no object, “go”</td><td>ambitransitive</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">kum</i></td><td>come from</td><td>source (“from the house”); with no object, “come”</td><td>ambitransitive</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">pon</i></td><td>be at</td><td>location and time (“in the house”, “at noon”)</td><td>transitive</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">wid</i></td><td>be with</td><td>accompaniment (“with them”)</td><td>transitive</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">pas</i></td><td>pass, exceed</td><td>comparison (“more than”), <a href="#s14">§14</a></td><td>transitive</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">siem</i></td><td>equal</td><td>comparison (“as … as”), <a href="#s14">§14</a></td><td>transitive</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">abi</i></td><td>exist</td><td>existence (“there is”), <a href="#s12.3">§12.3</a></td><td>intransitive</td></tr>
+</tbody></table></div>
+<div class="gloss"><p><span><b lang="art-x-chatom">mi</b> <span>I</span></span>
+<span><b lang="art-x-chatom">tek</b> <span>take</span></span>
+<span><b lang="art-x-chatom">fish</b> <span>fish</span></span>
+<span><b lang="art-x-chatom">gib</b> <span>give</span></span>
+<span><b lang="art-x-chatom">dei.</b> <span>them</span></span></p></div>
+<p class=translation>“I give the fish to them.”</p>
+<p id="s9.3.3"><span class="num">9.3.3</span> The object of <i class="word" lang="art-x-chatom">gib</i> is always the <strong>recipient</strong>, never the thing
+given. The thing given is the object of an earlier verb in the chain, usually
+<i class="word" lang="art-x-chatom">tek</i>. With no object, <i class="word" lang="art-x-chatom">gib</i> leaves the recipient unstated, to be understood
+from context.</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">mi</b> <span>I</span></span>
+<span><b lang="art-x-chatom">tek</b> <span>take</span></span>
+<span><b lang="art-x-chatom">naif</b> <span>knife</span></span>
+<span><b lang="art-x-chatom">gib.</b> <span>give</span></span></p></div>
+<p class=translation>“I give the knife away.” or “I hand the knife over.”</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">mi</b> <span>I</span></span>
+<span><b lang="art-x-chatom">kuk</b> <span>cook</span></span>
+<span><b lang="art-x-chatom">fish</b> <span>fish</span></span>
+<span><b lang="art-x-chatom">fi</b> <span>for</span></span>
+<span><b lang="art-x-chatom">dei.</b> <span>them</span></span></p></div>
+<p class=translation>“I cook a fish for them.”</p>
+<h3 id="s9.4"><span class="num">9.4</span> No embedded clauses</h3>
+<p id="s9.4.1"><span class="num">9.4.1</span> Chatom has <strong>no embedded clauses</strong>. A clause can never appear inside
+another clause, and a clause can never take the place of a noun phrase. There
+is no equivalent of English “that”, “who” or “which” introducing a clause.</p>
+<p id="s9.4.2"><span class="num">9.4.2</span> Meanings that other languages express with embedded clauses are
+expressed in one of two ways:</p>
+<ul>
+<li><strong>Serial verbs</strong>, when the two actions share a subject: “I want to eat
+fish”, or “I went to buy food” (<a href="#s13">§13</a>).</li>
+<li><strong>Separate clauses</strong>, for everything else. The second clause refers back
+with a pronoun, a demonstrative, or a repeated noun.</li>
+</ul>
+<div class="table"><table>
+<thead><tr><th>English</th><th>Chatom approach</th></tr></thead>
+<tbody>
+<tr><td>“I know <em>that you ate the fish</em>.”</td><td>“You ate the fish. I know that.” (<a href="#s18">§18</a>)</td></tr>
+<tr><td>“The dog <em>that ate the fish</em> is sick.”</td><td>“A dog ate the fish. That dog is sick.”</td></tr>
+<tr><td>“I slept <em>because you ate</em>.”</td><td>“I slept <i class="word" lang="art-x-chatom">kaz</i> you ate.” (<a href="#s17">§17</a>)</td></tr>
+</tbody></table></div>
+<div class="gloss"><p><span><b lang="art-x-chatom">dag</b> <span>dog</span></span>
+<span><b lang="art-x-chatom">bin</b> <span><abbr>PST</abbr></span></span>
+<span><b lang="art-x-chatom">niam</b> <span>eat</span></span>
+<span><b lang="art-x-chatom">fish.</b> <span>fish</span></span>
+<span><b lang="art-x-chatom">dea</b> <span><abbr>DIST</abbr></span></span>
+<span><b lang="art-x-chatom">dag</b> <span>dog</span></span>
+<span><b lang="art-x-chatom">bi</b> <span><abbr>COP</abbr></span></span>
+<span><b lang="art-x-chatom">sik.</b> <span>sick</span></span></p></div>
+<p class=translation>“A dog ate the fish. That dog is sick.” That is: “The dog that ate the fish is
+sick.”</p>
+<h3 id="s9.5"><span class="num">9.5</span> Every sentence is a clause</h3>
+<p id="s9.5.1"><span class="num">9.5.1</span> Every sentence must contain at least one full clause. A noun phrase
+on its own is not a sentence: not as an answer, not as an exclamation, and not
+to call someone by name.</p>
+<p id="s9.5.2"><span class="num">9.5.2</span> The only exceptions are the answers <i class="word" lang="art-x-chatom">ie.</i> (“yes”) and <i class="word" lang="art-x-chatom">no.</i> (“no”),
+which may stand alone (<a href="#s15.3">§15.3</a>).</p>
+<p id="s9.5.3"><span class="num">9.5.3</span> Chatom has no vocative (a way of calling someone by name, as in
+“Sara, look!”). Who is being spoken to is understood from context.</p>
+<hr>
+<h2 id="s10"><span class="num">10.</span> Tense, aspect and modality</h2>
+<p id="s10.1"><span class="num">10.1</span> Tense (when something happens), aspect (how it unfolds over time) and
+modality (ability, necessity and possibility) are shown by function words
+placed directly before the first verb of the clause. Leaving out a tense or
+aspect marker has a fixed meaning of its own (<a href="#s10.2">§10.2</a>). Modals are optional
+(<a href="#s10.3">§10.3</a>).</p>
+<h3 id="s10.2"><span class="num">10.2</span> Tense and aspect</h3>
+<div class="table"><table>
+<thead><tr><th>Marker</th><th>Meaning</th><th>Gloss</th></tr></thead>
+<tbody>
+<tr><td><em>(no tense marker)</em></td><td>present</td><td></td></tr>
+<tr><td><i class="word" lang="art-x-chatom">bin</i></td><td>past</td><td><abbr>PST</abbr></td></tr>
+<tr><td><i class="word" lang="art-x-chatom">fina</i></td><td>future</td><td><abbr>FUT</abbr></td></tr>
+<tr><td><em>(no <i class="word" lang="art-x-chatom">am</i>)</em></td><td>simple: the action as a whole, a habit, a general truth or a state</td><td></td></tr>
+<tr><td><i class="word" lang="art-x-chatom">am</i></td><td>progressive: an action in progress, “is …ing”</td><td><abbr>PROG</abbr></td></tr>
+</tbody></table></div>
+<p id="s10.2.1"><span class="num">10.2.1</span><strong> Tense.</strong> A verb with no tense marker is always <strong>present</strong>. It never
+means past or future, whatever the context: not because of an earlier sentence
+or clause, and not because of a time phrase such as <i class="word" lang="art-x-chatom">pon dea taim</i>. Every
+clause about the past must use <i class="word" lang="art-x-chatom">bin</i>, and every clause about the future must
+use <i class="word" lang="art-x-chatom">fina</i>. This includes a clause after a linking word (<a href="#s17">§17</a>), and a future
+event that English would put in the present:</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">mi</b> <span>I</span></span>
+<span><b lang="art-x-chatom">fina</b> <span><abbr>FUT</abbr></span></span>
+<span><b lang="art-x-chatom">seliep</b> <span>sleep</span></span>
+<span><b lang="art-x-chatom">if</b> <span>if</span></span>
+<span><b lang="art-x-chatom">iu</b> <span>you</span></span>
+<span><b lang="art-x-chatom">fina</b> <span><abbr>FUT</abbr></span></span>
+<span><b lang="art-x-chatom">niam</b> <span>eat</span></span>
+<span><b lang="art-x-chatom">fish.</b> <span>fish</span></span></p></div>
+<p class=translation>“I will sleep if you eat the fish.”</p>
+<p id="s10.2.2"><span class="num">10.2.2</span> Tense is counted from the moment of speaking or writing. A quoted
+sentence (<a href="#s18">§18</a>) keeps its speaker’s own words, so its tense is counted from the
+moment that speaker spoke.</p>
+<p id="s10.2.3"><span class="num">10.2.3</span><strong> Aspect.</strong> A verb without <i class="word" lang="art-x-chatom">am</i> is never progressive. It presents the
+action as a whole, a habit, a general truth or a state. <i class="word" lang="art-x-chatom">am</i> must be used
+whenever an action is in progress at the time being talked about.</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">dag</b> <span>dog</span></span>
+<span><b lang="art-x-chatom">seliep.</b> <span>sleep</span></span></p><p><span><b lang="art-x-chatom">dag</b> <span>dog</span></span>
+<span><b lang="art-x-chatom">am</b> <span><abbr>PROG</abbr></span></span>
+<span><b lang="art-x-chatom">seliep.</b> <span>sleep</span></span></p></div>
+<p class=translation>“The dog sleeps.” / “The dog is sleeping.”</p>
+<p id="s10.2.4"><span class="num">10.2.4</span> <i class="word" lang="art-x-chatom">am</i> may be used with every verb and with <i class="word" lang="art-x-chatom">bi</i>, including <i class="word" lang="art-x-chatom">abi</i> and
+verbs that name a state, such as <i class="word" lang="art-x-chatom">sabi</i> (“know”). With a state, it means that
+the state holds only for now, at the time being talked about.</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">dag</b> <span>dog</span></span>
+<span><b lang="art-x-chatom">am</b> <span><abbr>PROG</abbr></span></span>
+<span><b lang="art-x-chatom">bi</b> <span><abbr>COP</abbr></span></span>
+<span><b lang="art-x-chatom">sik.</b> <span>sick</span></span></p></div>
+<p class=translation>“The dog is sick at the moment.”</p>
+<p id="s10.2.5"><span class="num">10.2.5</span> Commands never take a tense or aspect marker (<a href="#s16.3">§16.3</a>), so 10.2.1 and
+10.2.3 do not apply to them.</p>
+<p id="s10.2.6"><span class="num">10.2.6</span> One tense marker may combine with <i class="word" lang="art-x-chatom">am</i>:</p>
+<div class="table"><table>
+<thead><tr><th>Combination</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><i class="word" lang="art-x-chatom">bin am</i></td><td>past progressive: “was …ing”</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">fina am</i></td><td>future progressive: “will be …ing”</td></tr>
+</tbody></table></div>
+<h3 id="s10.3"><span class="num">10.3</span> Modals</h3>
+<p id="s10.3.1"><span class="num">10.3.1</span> Chatom has four <strong>modals</strong>:</p>
+<div class="table"><table>
+<thead><tr><th>Modal</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><i class="word" lang="art-x-chatom">kian</i></td><td>can, may, is able to, is allowed to</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">mos</i></td><td>must, has to</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">shud</i></td><td>should, ought to</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">maita</i></td><td>might, may possibly</td></tr>
+</tbody></table></div>
+<p id="s10.3.2"><span class="num">10.3.2</span> A clause may contain at most one modal.</p>
+<p id="s10.3.3"><span class="num">10.3.3</span> Modals are function words, not verbs. They cannot take an object,
+and they cannot appear later in a serial verb chain.</p>
+<p id="s10.3.4"><span class="num">10.3.4</span> “Want”, “try”, “start” and “stop” are <strong>not</strong> modals, but ordinary
+verbs (<a href="#s13.4">§13.4</a>).</p>
+<h3 id="s10.4"><span class="num">10.4</span> Order before the verb</h3>
+<p id="s10.4.1"><span class="num">10.4.1</span> The words before the first verb must come in this fixed order. Each
+may appear at most once.</p>
+<p><strong><i class="word" lang="art-x-chatom">no</i></strong> (negation) → <strong>tense</strong> (<i class="word" lang="art-x-chatom">bin</i> / <i class="word" lang="art-x-chatom">fina</i>) → <strong>aspect</strong> (<i class="word" lang="art-x-chatom">am</i>) →
+<strong>modal</strong> → <strong>verb</strong></p>
+<p id="s10.4.2"><span class="num">10.4.2</span> All of these apply to the whole verb chain (<a href="#s13.3">§13.3</a>).</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">mi</b> <span>I</span></span>
+<span><b lang="art-x-chatom">fina</b> <span><abbr>FUT</abbr></span></span>
+<span><b lang="art-x-chatom">am</b> <span><abbr>PROG</abbr></span></span>
+<span><b lang="art-x-chatom">niam</b> <span>eat</span></span>
+<span><b lang="art-x-chatom">fish.</b> <span>fish</span></span></p></div>
+<p class=translation>“I will be eating the fish.”</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">mi</b> <span>I</span></span>
+<span><b lang="art-x-chatom">no</b> <span><abbr>NEG</abbr></span></span>
+<span><b lang="art-x-chatom">bin</b> <span><abbr>PST</abbr></span></span>
+<span><b lang="art-x-chatom">am</b> <span><abbr>PROG</abbr></span></span>
+<span><b lang="art-x-chatom">niam</b> <span>eat</span></span>
+<span><b lang="art-x-chatom">fish.</b> <span>fish</span></span></p></div>
+<p class=translation>“I wasn’t eating the fish.”</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">mi</b> <span>I</span></span>
+<span><b lang="art-x-chatom">no</b> <span><abbr>NEG</abbr></span></span>
+<span><b lang="art-x-chatom">bin</b> <span><abbr>PST</abbr></span></span>
+<span><b lang="art-x-chatom">kian</b> <span>can</span></span>
+<span><b lang="art-x-chatom">niam</b> <span>eat</span></span>
+<span><b lang="art-x-chatom">fish.</b> <span>fish</span></span></p></div>
+<p class=translation>“I couldn’t eat the fish.”</p>
+<hr>
+<h2 id="s11"><span class="num">11.</span> Negation</h2>
+<p id="s11.1"><span class="num">11.1</span> The negation word is <i class="word" lang="art-x-chatom">no</i>. It comes before the verb, and before any
+tense, aspect or modal word (<a href="#s10.4">§10.4</a>).</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">mi</b> <span>I</span></span>
+<span><b lang="art-x-chatom">no</b> <span><abbr>NEG</abbr></span></span>
+<span><b lang="art-x-chatom">niam</b> <span>eat</span></span>
+<span><b lang="art-x-chatom">fish</b> <span>fish</span></span>
+<span><b lang="art-x-chatom">dem.</b> <span><abbr>PL</abbr></span></span></p></div>
+<p class=translation>“I don’t eat fish.”</p>
+<p id="s11.2"><span class="num">11.2</span> In a serial verb chain, <i class="word" lang="art-x-chatom">no</i> comes before the first verb and negates
+the whole chain (<a href="#s13.3">§13.3</a>).</p>
+<p id="s11.3"><span class="num">11.3</span><strong> Negation with a modal.</strong> Because <i class="word" lang="art-x-chatom">no</i> always comes first, it negates the
+modal itself:</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">iu</b> <span>you</span></span>
+<span><b lang="art-x-chatom">no</b> <span><abbr>NEG</abbr></span></span>
+<span><b lang="art-x-chatom">mos</b> <span>must</span></span>
+<span><b lang="art-x-chatom">niam.</b> <span>eat</span></span></p><p><span><b lang="art-x-chatom">iu</b> <span>you</span></span>
+<span><b lang="art-x-chatom">no</b> <span><abbr>NEG</abbr></span></span>
+<span><b lang="art-x-chatom">kian</b> <span>can</span></span>
+<span><b lang="art-x-chatom">niam.</b> <span>eat</span></span></p></div>
+<p class=translation>“You don’t have to eat.” / “You can’t eat” or “You may not eat.”</p>
+<p>There is no separate way to say “must not”. Use <i class="word" lang="art-x-chatom">no kian</i> (“may not”).</p>
+<p id="s11.4"><span class="num">11.4</span> <i class="word" lang="art-x-chatom">no</i> is also the answer “no” (<a href="#s15.3">§15.3</a>) and the question marker
+(<a href="#s15.1">§15.1</a>). Its position always makes clear which use is meant.</p>
+<hr>
+<h2 id="s12"><span class="num">12.</span> The copula <i class="word" lang="art-x-chatom">bi</i> and existence</h2>
+<h3 id="s12.1"><span class="num">12.1</span> <i class="word" lang="art-x-chatom">bi</i></h3>
+<p id="s12.1.1"><span class="num">12.1.1</span> <i class="word" lang="art-x-chatom">bi</i> is the <strong>copula</strong>: the word for “is” when it means “is the same
+as” or “is a kind of”. <i class="word" lang="art-x-chatom">bi</i> is a function word, not a verb, but it acts like
+one: it fills the verb slot, may take negation, tense, aspect and a modal, and
+may appear in a serial verb chain. Wherever this specification speaks of the
+verb of a clause or the verbs of a chain, <i class="word" lang="art-x-chatom">bi</i> is included. Rules about a
+verb’s transitivity (<a href="#s9.2">§9.2</a>) and about prefixes (<a href="#s20.5.1">§20.5.1</a>) do not apply to it.</p>
+<p id="s12.1.2"><span class="num">12.1.2</span> <i class="word" lang="art-x-chatom">bi</i> must always be followed by a noun phrase or by one or more
+adjectives (<a href="#s12.2">§12.2</a>). A bare <i class="word" lang="art-x-chatom">bi</i> is ungrammatical. To say that something
+exists, use <i class="word" lang="art-x-chatom">abi</i> (<a href="#s12.3">§12.3</a>).</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">mi</b> <span>I</span></span>
+<span><b lang="art-x-chatom">bi</b> <span><abbr>COP</abbr></span></span>
+<span><b lang="art-x-chatom">pasin.</b> <span>person</span></span></p></div>
+<p class=translation>“I am a person.”</p>
+<h3 id="s12.2"><span class="num">12.2</span> Adjectives after <i class="word" lang="art-x-chatom">bi</i></h3>
+<p id="s12.2.1"><span class="num">12.2.1</span> <i class="word" lang="art-x-chatom">bi</i> is the only word that may take bare adjectives as its object.
+This is how Chatom says “X is (adjective)”. It is the only place an adjective
+may appear without a noun or a pronoun after it.</p>
+<p id="s12.2.2"><span class="num">12.2.2</span> <i class="word" lang="art-x-chatom">bi</i> may be followed by one or more adjectives. Repeating an
+adjective intensifies it, as in a noun phrase (<a href="#s8.4.3">§8.4.3</a>).</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">dag</b> <span>dog</span></span>
+<span><b lang="art-x-chatom">bi</b> <span><abbr>COP</abbr></span></span>
+<span><b lang="art-x-chatom">tiad</b> <span>tired</span></span>
+<span><b lang="art-x-chatom">sik.</b> <span>sick</span></span></p></div>
+<p class=translation>“The dog is tired and sick.”</p>
+<p id="s12.2.3"><span class="num">12.2.3</span> Because adjectives also begin noun phrases, the words after <i class="word" lang="art-x-chatom">bi</i> are
+a predicate adjective only if <strong>no noun or pronoun follows them</strong>. If a noun or
+a pronoun follows, they all belong to a noun phrase:</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">dag</b> <span>dog</span></span>
+<span><b lang="art-x-chatom">bi</b> <span><abbr>COP</abbr></span></span>
+<span><b lang="art-x-chatom">big</b> <span>big</span></span>
+<span><b lang="art-x-chatom">big.</b> <span>big</span></span></p><p><span><b lang="art-x-chatom">dag</b> <span>dog</span></span>
+<span><b lang="art-x-chatom">bi</b> <span><abbr>COP</abbr></span></span>
+<span><b lang="art-x-chatom">big</b> <span>big</span></span>
+<span><b lang="art-x-chatom">big</b> <span>big</span></span>
+<span><b lang="art-x-chatom">kiat.</b> <span>cat</span></span></p></div>
+<p class=translation>“The dog is very big.” / “The dog is a very big cat.”</p>
+<p>This is never ambiguous, because neither a noun nor a pronoun can begin the
+next verb in a chain, but a reader must look past the adjectives to tell which
+is meant.</p>
+<h3 id="s12.3"><span class="num">12.3</span> Existence: <i class="word" lang="art-x-chatom">abi</i></h3>
+<p id="s12.3.1"><span class="num">12.3.1</span> The core verb <i class="word" lang="art-x-chatom">abi</i> means “exist”. It is how Chatom says “there is”
+or “there are”. <i class="word" lang="art-x-chatom">abi</i> is intransitive (<a href="#s9.2">§9.2</a>), so it never takes an object.</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">dag</b> <span>dog</span></span>
+<span><b lang="art-x-chatom">abi.</b> <span>exist</span></span></p></div>
+<p class=translation>“There is a dog.”</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">fish</b> <span>fish</span></span>
+<span><b lang="art-x-chatom">dem</b> <span><abbr>PL</abbr></span></span>
+<span><b lang="art-x-chatom">abi</b> <span>exist</span></span>
+<span><b lang="art-x-chatom">pon</b> <span>be-at</span></span>
+<span><b lang="art-x-chatom">ia</b> <span><abbr>PROX</abbr></span></span>
+<span><b lang="art-x-chatom">pelais.</b> <span>place</span></span></p></div>
+<p class=translation>“There are fish here.”</p>
+<p id="s12.3.2"><span class="num">12.3.2</span> “Have” is an ordinary dictionary verb, not a core verb.</p>
+<hr>
+<h2 id="s13"><span class="num">13.</span> Serial verbs</h2>
+<p id="s13.1"><span class="num">13.1</span> A clause may contain a <strong>chain of verbs</strong> with no linking word between
+them. This is called a <strong>serial verb construction</strong>. Each verb may have its own
+object.</p>
+<p><strong>subject – verb₁ (object₁) – verb₂ (object₂) – …</strong></p>
+<div class="gloss"><p><span><b lang="art-x-chatom">mi</b> <span>I</span></span>
+<span><b lang="art-x-chatom">tek</b> <span>take</span></span>
+<span><b lang="art-x-chatom">naif</b> <span>knife</span></span>
+<span><b lang="art-x-chatom">kot</b> <span>cut</span></span>
+<span><b lang="art-x-chatom">bared.</b> <span>bread</span></span></p></div>
+<p class=translation>“I take a knife and cut the bread.” That is: “I cut the bread with a knife.”</p>
+<p id="s13.2"><span class="num">13.2</span> All verbs in a chain share the clause’s single subject.</p>
+<p id="s13.3"><span class="num">13.3</span> Negation, tense, aspect and modal words come before the first verb
+only, and apply to the whole chain.</p>
+<p id="s13.4"><span class="num">13.4</span><strong> Want, try, start, stop.</strong> Verbs such as “want”, “try”, “start” and
+“stop” are ordinary dictionary verbs, and they must not be transitive (<a href="#s9.2">§9.2</a>).
+With no object of their own, they come first in a chain, and the verbs after
+them say what is wanted, tried, started or stopped. Because they are verbs,
+not modals, several may be combined, and a modal may come before them: “I can
+start eating the fish” is <em>I · can · start · eat · fish</em>.</p>
+<p id="s13.5"><span class="num">13.5</span> Serial verbs replace prepositions (<a href="#s9.3">§9.3</a>) and replace embedded clauses
+that share their subject with the main clause (<a href="#s9.4">§9.4</a>).</p>
+<p id="s13.6"><span class="num">13.6</span><strong> Place and time.</strong> The place or time of an action is given with <i class="word" lang="art-x-chatom">pon</i>
+(“be at”), usually at the end of the chain:</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">mi</b> <span>I</span></span>
+<span><b lang="art-x-chatom">bin</b> <span><abbr>PST</abbr></span></span>
+<span><b lang="art-x-chatom">niam</b> <span>eat</span></span>
+<span><b lang="art-x-chatom">fish</b> <span>fish</span></span>
+<span><b lang="art-x-chatom">pon</b> <span>be-at</span></span>
+<span><b lang="art-x-chatom">ia</b> <span><abbr>PROX</abbr></span></span>
+<span><b lang="art-x-chatom">pelais.</b> <span>place</span></span></p></div>
+<p class=translation>“I ate a fish here.”</p>
+<p id="s13.7"><span class="num">13.7</span> The parser always knows where each verb’s object ends, because the
+class of every word is known (<a href="#s6.3">§6.3</a>): a noun phrase ends when the next word
+cannot continue it.</p>
+<hr>
+<h2 id="s14"><span class="num">14.</span> Comparison</h2>
+<p id="s14.1"><span class="num">14.1</span><strong> “More than”.</strong> Comparison uses the core verb <i class="word" lang="art-x-chatom">pas</i> (“pass, exceed”) in a
+serial verb chain. “A is bigger than B” is “A is big, passing B”.</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">dag</b> <span>dog</span></span>
+<span><b lang="art-x-chatom">bi</b> <span><abbr>COP</abbr></span></span>
+<span><b lang="art-x-chatom">big</b> <span>big</span></span>
+<span><b lang="art-x-chatom">pas</b> <span>pass</span></span>
+<span><b lang="art-x-chatom">kiat.</b> <span>cat</span></span></p></div>
+<p class=translation>“The dog is bigger than the cat.”</p>
+<p id="s14.2"><span class="num">14.2</span> Because <i class="word" lang="art-x-chatom">pas</i> works with any verb, it can also compare actions:</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">mi</b> <span>I</span></span>
+<span><b lang="art-x-chatom">niam</b> <span>eat</span></span>
+<span><b lang="art-x-chatom">fish</b> <span>fish</span></span>
+<span><b lang="art-x-chatom">dem</b> <span><abbr>PL</abbr></span></span>
+<span><b lang="art-x-chatom">pas</b> <span>pass</span></span>
+<span><b lang="art-x-chatom">iu.</b> <span>you</span></span></p></div>
+<p class=translation>“I eat more fish than you.”</p>
+<p id="s14.3"><span class="num">14.3</span><strong> “Most”.</strong> The superlative uses <i class="word" lang="art-x-chatom">pas</i> with the standalone quantifier <i class="word" lang="art-x-chatom">al</i>
+(“all”, <a href="#s8.9">§8.9</a>):</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">ia</b> <span><abbr>PROX</abbr></span></span>
+<span><b lang="art-x-chatom">dag</b> <span>dog</span></span>
+<span><b lang="art-x-chatom">bi</b> <span><abbr>COP</abbr></span></span>
+<span><b lang="art-x-chatom">big</b> <span>big</span></span>
+<span><b lang="art-x-chatom">pas</b> <span>pass</span></span>
+<span><b lang="art-x-chatom">al.</b> <span>all</span></span></p></div>
+<p class=translation>“This dog is the biggest.” (literally “this dog is big, surpassing all”)</p>
+<p id="s14.4"><span class="num">14.4</span><strong> “As … as”.</strong> Equality uses the core verb <i class="word" lang="art-x-chatom">siem</i> (“equal”):</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">dag</b> <span>dog</span></span>
+<span><b lang="art-x-chatom">bi</b> <span><abbr>COP</abbr></span></span>
+<span><b lang="art-x-chatom">big</b> <span>big</span></span>
+<span><b lang="art-x-chatom">siem</b> <span>equal</span></span>
+<span><b lang="art-x-chatom">kiat.</b> <span>cat</span></span></p></div>
+<p class=translation>“The dog is as big as the cat.”</p>
+<hr>
+<h2 id="s15"><span class="num">15.</span> Questions</h2>
+<h3 id="s15.1"><span class="num">15.1</span> Yes/no questions</h3>
+<p id="s15.1.1"><span class="num">15.1.1</span> A yes/no question is formed by adding <i class="word" lang="art-x-chatom">no</i> to the <strong>end</strong> of an
+ordinary statement.</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">iu</b> <span>you</span></span>
+<span><b lang="art-x-chatom">niam</b> <span>eat</span></span>
+<span><b lang="art-x-chatom">fish</b> <span>fish</span></span>
+<span><b lang="art-x-chatom">dem</b> <span><abbr>PL</abbr></span></span>
+<span><b lang="art-x-chatom">no?</b> <span><abbr>Q</abbr></span></span></p></div>
+<p class=translation>“Do you eat fish?”</p>
+<p id="s15.1.2"><span class="num">15.1.2</span> A question-marking <i class="word" lang="art-x-chatom">no</i> can never be mistaken for negation, because
+negation always comes before a verb, and nothing follows the question marker.</p>
+<p id="s15.1.3"><span class="num">15.1.3</span> Negative questions are allowed:</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">iu</b> <span>you</span></span>
+<span><b lang="art-x-chatom">no</b> <span><abbr>NEG</abbr></span></span>
+<span><b lang="art-x-chatom">niam</b> <span>eat</span></span>
+<span><b lang="art-x-chatom">fish</b> <span>fish</span></span>
+<span><b lang="art-x-chatom">dem</b> <span><abbr>PL</abbr></span></span>
+<span><b lang="art-x-chatom">no?</b> <span><abbr>Q</abbr></span></span></p></div>
+<p class=translation>“Don’t you eat fish?”</p>
+<p id="s15.1.4"><span class="num">15.1.4</span> In a sentence with several clauses (<a href="#s17">§17</a>), a final <i class="word" lang="art-x-chatom">no</i> makes the
+<strong>whole sentence</strong> a question. To ask about only one clause, make that clause
+its own sentence.</p>
+<h3 id="s15.2"><span class="num">15.2</span> Question-word questions</h3>
+<p id="s15.2.1"><span class="num">15.2.1</span> Questions asking “who”, “what”, “where” and similar are formed with
+the question word <i class="word" lang="art-x-chatom">wa</i> (“which?”) followed by a <strong>general noun</strong>, which says
+what kind of answer is wanted.</p>
+<div class="table"><table>
+<thead><tr><th>General noun</th><th>Meaning</th><th>Question phrase</th><th>English</th></tr></thead>
+<tbody>
+<tr><td><i class="word" lang="art-x-chatom">pasin</i></td><td>person</td><td><i class="word" lang="art-x-chatom">wa pasin</i></td><td>who</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">tinh</i></td><td>thing</td><td><i class="word" lang="art-x-chatom">wa tinh</i></td><td>what</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">pelais</i></td><td>place</td><td><i class="word" lang="art-x-chatom">wa pelais</i></td><td>which place</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">taim</i></td><td>time</td><td><i class="word" lang="art-x-chatom">wa taim</i></td><td>which time</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">rizon</i></td><td>reason</td><td><i class="word" lang="art-x-chatom">wa rizon</i></td><td>which reason</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">wei</i></td><td>way</td><td><i class="word" lang="art-x-chatom">wa wei</i></td><td>which way</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">moch</i></td><td>amount</td><td><i class="word" lang="art-x-chatom">wa moch</i></td><td>how much, how many</td></tr>
+</tbody></table></div>
+<p id="s15.2.2"><span class="num">15.2.2</span> The general nouns are ordinary nouns listed in this specification.
+They may also be used in statements: <i class="word" lang="art-x-chatom">dea pasin</i> means “that person”.</p>
+<p id="s15.2.3"><span class="num">15.2.3</span> The question phrase goes in the same place as the answer would go.
+The word order of the sentence does not change.</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">iu</b> <span>you</span></span>
+<span><b lang="art-x-chatom">niam</b> <span>eat</span></span>
+<span><b lang="art-x-chatom">wa</b> <span>which</span></span>
+<span><b lang="art-x-chatom">tinh?</b> <span>thing</span></span></p></div>
+<p class=translation>“What do you eat?”</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">wa</b> <span>which</span></span>
+<span><b lang="art-x-chatom">pasin</b> <span>person</span></span>
+<span><b lang="art-x-chatom">niam</b> <span>eat</span></span>
+<span><b lang="art-x-chatom">fish</b> <span>fish</span></span>
+<span><b lang="art-x-chatom">dem?</b> <span><abbr>PL</abbr></span></span></p></div>
+<p class=translation>“Who eats fish?”</p>
+<p id="s15.2.4"><span class="num">15.2.4</span> Because there are no prepositions, “where”, “when”, “why” and “how”
+use the matching core verb in a serial chain:</p>
+<div class="table"><table>
+<thead><tr><th>English</th><th>Chatom</th><th>Literally</th></tr></thead>
+<tbody>
+<tr><td>where?</td><td><i class="word" lang="art-x-chatom">… pon wa pelais?</i></td><td>be at which place</td></tr>
+<tr><td>when?</td><td><i class="word" lang="art-x-chatom">… pon wa taim?</i></td><td>be at which time</td></tr>
+<tr><td>why?</td><td><i class="word" lang="art-x-chatom">… fi wa rizon?</i></td><td>for which reason</td></tr>
+<tr><td>how?</td><td><i class="word" lang="art-x-chatom">… tek wa wei?</i></td><td>use which way</td></tr>
+</tbody></table></div>
+<div class="gloss"><p><span><b lang="art-x-chatom">iu</b> <span>you</span></span>
+<span><b lang="art-x-chatom">kot</b> <span>cut</span></span>
+<span><b lang="art-x-chatom">bared</b> <span>bread</span></span>
+<span><b lang="art-x-chatom">tek</b> <span>use</span></span>
+<span><b lang="art-x-chatom">wa</b> <span>which</span></span>
+<span><b lang="art-x-chatom">wei?</b> <span>way</span></span></p></div>
+<p class=translation>“How do you cut a (loaf of) bread?”</p>
+<p id="s15.2.5"><span class="num">15.2.5</span> “How many” and “how much” use <i class="word" lang="art-x-chatom">wa moch</i> (“which amount”) as the
+unit of an amount phrase (<a href="#s8.12">§8.12</a>):</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">iu</b> <span>you</span></span>
+<span><b lang="art-x-chatom">bin</b> <span><abbr>PST</abbr></span></span>
+<span><b lang="art-x-chatom">niam</b> <span>eat</span></span>
+<span><b lang="art-x-chatom">wa</b> <span>which</span></span>
+<span><b lang="art-x-chatom">moch</b> <span>amount</span></span>
+<span><b lang="art-x-chatom">a</b> <span><abbr>MEAS</abbr></span></span>
+<span><b lang="art-x-chatom">fish</b> <span>fish</span></span>
+<span><b lang="art-x-chatom">dem?</b> <span><abbr>PL</abbr></span></span></p></div>
+<p class=translation>“How many fish did you eat?”</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">iu</b> <span>you</span></span>
+<span><b lang="art-x-chatom">bin</b> <span><abbr>PST</abbr></span></span>
+<span><b lang="art-x-chatom">chug</b> <span>drink</span></span>
+<span><b lang="art-x-chatom">wa</b> <span>which</span></span>
+<span><b lang="art-x-chatom">moch</b> <span>amount</span></span>
+<span><b lang="art-x-chatom">a</b> <span><abbr>MEAS</abbr></span></span>
+<span><b lang="art-x-chatom">wata?</b> <span>water</span></span></p></div>
+<p class=translation>“How much water did you drink?”</p>
+<p id="s15.2.6"><span class="num">15.2.6</span> A question-word question does not end in <i class="word" lang="art-x-chatom">no</i>.</p>
+<p id="s15.2.7"><span class="num">15.2.7</span> An answer to a question-word question must be a full clause (<a href="#s9.5">§9.5</a>):</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">iu</b> <span>you</span></span>
+<span><b lang="art-x-chatom">niam</b> <span>eat</span></span>
+<span><b lang="art-x-chatom">wa</b> <span>which</span></span>
+<span><b lang="art-x-chatom">tinh</b> <span>thing</span></span>
+<span><b lang="art-x-chatom">dem?</b> <span><abbr>PL</abbr></span></span></p><p><span><b lang="art-x-chatom">mi</b> <span>I</span></span>
+<span><b lang="art-x-chatom">niam</b> <span>eat</span></span>
+<span><b lang="art-x-chatom">fish</b> <span>fish</span></span>
+<span><b lang="art-x-chatom">dem.</b> <span><abbr>PL</abbr></span></span></p></div>
+<p class=translation>“What do you eat?” “I eat fish.”</p>
+<h3 id="s15.3"><span class="num">15.3</span> Answering yes/no questions</h3>
+<p id="s15.3.1"><span class="num">15.3.1</span> The answer “yes” is <i class="word" lang="art-x-chatom">ie</i>. The answer “no” is <i class="word" lang="art-x-chatom">no</i>. Each may stand
+alone as a sentence.</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">iu</b> <span>you</span></span>
+<span><b lang="art-x-chatom">niam</b> <span>eat</span></span>
+<span><b lang="art-x-chatom">fish</b> <span>fish</span></span>
+<span><b lang="art-x-chatom">dem</b> <span><abbr>PL</abbr></span></span>
+<span><b lang="art-x-chatom">no?</b> <span><abbr>Q</abbr></span></span>
+<span><b lang="art-x-chatom">ie.</b> <span>yes</span></span></p></div>
+<p class=translation>“Do you eat fish?” “Yes.”</p>
+<h3 id="s15.4"><span class="num">15.4</span> Questions and commands</h3>
+<p id="s15.4.1"><span class="num">15.4.1</span> A sentence that contains a command (<a href="#s16">§16</a>) cannot be a question. It
+may not end in the question marker <i class="word" lang="art-x-chatom">no</i>, and it may not contain <i class="word" lang="art-x-chatom">wa</i>.</p>
+<hr>
+<h2 id="s16"><span class="num">16.</span> Commands</h2>
+<p id="s16.1"><span class="num">16.1</span> A command is formed by leaving out the subject, as in English.</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">niam</b> <span>eat</span></span>
+<span><b lang="art-x-chatom">fish.</b> <span>fish</span></span></p></div>
+<p class=translation>“Eat the fish.”</p>
+<p id="s16.2"><span class="num">16.2</span> A command forbidding something starts with <i class="word" lang="art-x-chatom">no</i>.</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">no</b> <span><abbr>NEG</abbr></span></span>
+<span><b lang="art-x-chatom">niam</b> <span>eat</span></span>
+<span><b lang="art-x-chatom">fish!</b> <span>fish</span></span></p></div>
+<p class=translation>“Don’t eat the fish!”</p>
+<p id="s16.3"><span class="num">16.3</span> Tense and aspect markers must not be used in a command. A modal may be
+used:</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">shud</b> <span>should</span></span>
+<span><b lang="art-x-chatom">seliep.</b> <span>sleep</span></span></p></div>
+<p class=translation>“You should sleep.”</p>
+<p id="s16.4"><span class="num">16.4</span> A clause with no subject is always a command. The parser can always
+tell, because a command begins with <i class="word" lang="art-x-chatom">no</i>, a modal or a verb, and a statement
+always begins with a noun phrase.</p>
+<hr>
+<h2 id="s17"><span class="num">17.</span> Sentences with several clauses</h2>
+<p id="s17.1"><span class="num">17.1</span> A sentence may contain several clauses. Exactly one <strong>linking word</strong>
+must stand between each pair of clauses.</p>
+<p id="s17.2"><span class="num">17.2</span> A linking word comes <strong>before</strong> the clause it introduces.</p>
+<p id="s17.3"><span class="num">17.3</span> A linking word must never begin a sentence. The clause it introduces
+always comes after another clause.</p>
+<p id="s17.4"><span class="num">17.4</span> The linking words:</p>
+<div class="table"><table>
+<thead><tr><th>Linking word</th><th>The clause after it is…</th></tr></thead>
+<tbody>
+<tr><td><i class="word" lang="art-x-chatom">an</i></td><td>an additional statement (“and”)</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">bot</i></td><td>a contrasting statement (“but”)</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">ou</i></td><td>an alternative (“or”)</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">so</i></td><td>the result of the previous clause (“so”)</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">kaz</i></td><td>the reason for the previous clause (“because”)</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">if</i></td><td>the condition for the previous clause (“if”)</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">wen</i></td><td>the time of the previous clause (“when”)</td></tr>
+</tbody></table></div>
+<div class="gloss"><p><span><b lang="art-x-chatom">mi</b> <span>I</span></span>
+<span><b lang="art-x-chatom">bin</b> <span><abbr>PST</abbr></span></span>
+<span><b lang="art-x-chatom">seliep</b> <span>sleep</span></span>
+<span><b lang="art-x-chatom">kaz</b> <span>because</span></span>
+<span><b lang="art-x-chatom">mi</b> <span>I</span></span>
+<span><b lang="art-x-chatom">bin</b> <span><abbr>PST</abbr></span></span>
+<span><b lang="art-x-chatom">bi</b> <span><abbr>COP</abbr></span></span>
+<span><b lang="art-x-chatom">tiad.</b> <span>tired</span></span></p></div>
+<p class=translation>“I slept because I was tired.”</p>
+<p id="s17.5"><span class="num">17.5</span> Clauses inside one sentence must always be separated by a linking
+word. Without one, the boundary between them would be unclear. For example, in
+<i class="word" lang="art-x-chatom">mi luk dag kiat niam fish</i>, <i class="word" lang="art-x-chatom">dag kiat</i> could be a describing noun followed by
+a head noun (“dog cat”).</p>
+<p id="s17.6"><span class="num">17.6</span><strong> Commands come first.</strong> A sentence may mix commands and other clauses,
+but every command clause must come <strong>before</strong> every other clause.</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">no</b> <span><abbr>NEG</abbr></span></span>
+<span><b lang="art-x-chatom">niam</b> <span>eat</span></span>
+<span><b lang="art-x-chatom">fish</b> <span>fish</span></span>
+<span><b lang="art-x-chatom">dem</b> <span><abbr>PL</abbr></span></span>
+<span><b lang="art-x-chatom">if</b> <span>if</span></span>
+<span><b lang="art-x-chatom">iu</b> <span>you</span></span>
+<span><b lang="art-x-chatom">bi</b> <span><abbr>COP</abbr></span></span>
+<span><b lang="art-x-chatom">sik.</b> <span>sick</span></span></p></div>
+<p class=translation>“Don’t eat fish if you’re sick.”</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">luk</b> <span>look</span></span>
+<span><b lang="art-x-chatom">kiat</b> <span>cat</span></span>
+<span><b lang="art-x-chatom">an</b> <span>and</span></span>
+<span><b lang="art-x-chatom">mi</b> <span>I</span></span>
+<span><b lang="art-x-chatom">fina</b> <span><abbr>FUT</abbr></span></span>
+<span><b lang="art-x-chatom">niam</b> <span>eat</span></span>
+<span><b lang="art-x-chatom">fish.</b> <span>fish</span></span></p></div>
+<p class=translation>“Look at the cat, and I’ll eat the fish.”</p>
+<p id="s17.6.1"><span class="num">17.6.1</span> So a subjectless clause can only follow another command. A sentence
+such as <i class="word" lang="art-x-chatom">mi niam fish an luk kiat</i> is <strong>ungrammatical</strong>: it does not mean “I
+eat a fish and see the cat”. Give each clause its own subject instead:
+<i class="word" lang="art-x-chatom">mi niam fish an mi luk kiat.</i></p>
+<p id="s17.7"><span class="num">17.7</span> Separate sentences need no linking word. Later sentences may refer
+back with pronouns, a repeated noun, or a standalone <i class="word" lang="art-x-chatom">dea</i> (<a href="#s8.9">§8.9</a>).</p>
+<hr>
+<h2 id="s18"><span class="num">18.</span> Reported speech and thought</h2>
+<p id="s18.1"><span class="num">18.1</span> Because there are no embedded clauses (<a href="#s9.4">§9.4</a>), verbs of saying,
+thinking and knowing take a standalone demonstrative as their object, and the
+content is given in a separate sentence. <i class="word" lang="art-x-chatom">ia</i> points <strong>forward</strong> to the
+sentence or sentences that follow, and <i class="word" lang="art-x-chatom">dea</i> points <strong>back</strong> to what has just
+been said (example in <a href="#s8.9">§8.9</a>).</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">dei</b> <span>they</span></span>
+<span><b lang="art-x-chatom">bin</b> <span><abbr>PST</abbr></span></span>
+<span><b lang="art-x-chatom">chat</b> <span>say</span></span>
+<span><b lang="art-x-chatom">ia.</b> <span><abbr>PROX</abbr></span></span></p><p><span><b lang="art-x-chatom">“mi</b> <span>I</span></span>
+<span><b lang="art-x-chatom">bi</b> <span><abbr>COP</abbr></span></span>
+<span><b lang="art-x-chatom">tiad.”</b> <span>tired</span></span></p></div>
+<p class=translation>“They said: ‘I am tired.’”</p>
+<p id="s18.2"><span class="num">18.2</span> Direct and indirect speech are not distinguished. The reported
+sentence keeps the speaker’s own words.</p>
+<p id="s18.3"><span class="num">18.3</span> Quotation marks around the reported sentence are optional (<a href="#s5.2.4">§5.2.4</a>).</p>
+<hr>
+<h2 id="s19"><span class="num">19.</span> Numbers and quantifiers</h2>
+<h3 id="s19.1"><span class="num">19.1</span> Digit words</h3>
+<p id="s19.1.1"><span class="num">19.1.1</span> Chatom counts in <strong>base 10</strong>. There is one word for each digit:</p>
+<div class="table"><table>
+<thead><tr><th>Digit</th><th>Word</th><th></th><th>Digit</th><th>Word</th></tr></thead>
+<tbody>
+<tr><td>0</td><td><i class="word" lang="art-x-chatom">ziro</i></td><td></td><td>5</td><td><i class="word" lang="art-x-chatom">faiv</i></td></tr>
+<tr><td>1</td><td><i class="word" lang="art-x-chatom">wan</i></td><td></td><td>6</td><td><i class="word" lang="art-x-chatom">sikis</i></td></tr>
+<tr><td>2</td><td><i class="word" lang="art-x-chatom">tu</i></td><td></td><td>7</td><td><i class="word" lang="art-x-chatom">sefen</i></td></tr>
+<tr><td>3</td><td><i class="word" lang="art-x-chatom">tiri</i></td><td></td><td>8</td><td><i class="word" lang="art-x-chatom">eit</i></td></tr>
+<tr><td>4</td><td><i class="word" lang="art-x-chatom">foa</i></td><td></td><td>9</td><td><i class="word" lang="art-x-chatom">nain</i></td></tr>
+</tbody></table></div>
+<p id="s19.1.2"><span class="num">19.1.2</span> A <strong>whole number</strong> is a sequence of digit words, read exactly as it
+is written in digits. There are no words for “ten”, “hundred” or other powers.
+A <strong>number</strong> is either a whole number or a decimal (<a href="#s19.6">§19.6</a>).</p>
+<pre>tu  tiri           = 23
+wan  ziro  ziro    = 100</pre>
+<p id="s19.1.3"><span class="num">19.1.3</span> A whole number must not begin with <i class="word" lang="art-x-chatom">ziro</i>, except the number zero
+itself, which is <i class="word" lang="art-x-chatom">ziro</i> on its own.</p>
+<p id="s19.1.4"><span class="num">19.1.4</span> Number words are function words. In a noun phrase they fill the
+number slot, after any determiner and before the adjectives (<a href="#s8.2">§8.2</a>).</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">tu</b> <span>two</span></span>
+<span><b lang="art-x-chatom">tiri</b> <span>three</span></span>
+<span><b lang="art-x-chatom">dag</b> <span>dog</span></span>
+<span><b lang="art-x-chatom">dem</b> <span><abbr>PL</abbr></span></span></p></div>
+<p class=translation>“23 dogs”</p>
+<h3 id="s19.2"><span class="num">19.2</span> Writing numbers as digits</h3>
+<p>Numbers may be written with digits (<a href="#s5.2.5">§5.2.5</a>): <i class="word" lang="art-x-chatom">23 dag dem</i> is read
+<i class="word" lang="art-x-chatom">tu tiri dag dem</i>.</p>
+<h3 id="s19.3"><span class="num">19.3</span> Quantifiers</h3>
+<p id="s19.3.1"><span class="num">19.3.1</span> The quantifiers are function words that fill the number slot of a
+noun phrase.</p>
+<div class="table"><table>
+<thead><tr><th>Quantifier</th><th>Meaning</th><th>Takes <i class="word" lang="art-x-chatom">dem</i>?</th></tr></thead>
+<tbody>
+<tr><td><i class="word" lang="art-x-chatom">al</i></td><td>all</td><td>yes</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">som</i></td><td>some</td><td>yes</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">nof</i></td><td>many</td><td>yes</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">fiu</i></td><td>few</td><td>yes</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">eri</i></td><td>every</td><td>no: singular noun</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">notin</i></td><td>none, no</td><td>yes</td></tr>
+</tbody></table></div>
+<div class="gloss"><p><span><b lang="art-x-chatom">nof</b> <span>many</span></span>
+<span><b lang="art-x-chatom">fish</b> <span>fish</span></span>
+<span><b lang="art-x-chatom">dem</b> <span><abbr>PL</abbr></span></span></p><p><span><b lang="art-x-chatom">eri</b> <span>every</span></span>
+<span><b lang="art-x-chatom">dag</b> <span>dog</span></span></p></div>
+<p class=translation>“many fish” / “every dog”</p>
+<p id="s19.3.2"><span class="num">19.3.2</span> A noun phrase may contain at most one of a number, an ordinal
+(<a href="#s19.4">§19.4</a>) and a quantifier.</p>
+<p id="s19.3.3"><span class="num">19.3.3</span> <i class="word" lang="art-x-chatom">notin</i> (“none”) is a different word from <i class="word" lang="art-x-chatom">no</i> (negation).
+<i class="word" lang="art-x-chatom">notin dag dem</i> means “no dog” or “no dogs”.</p>
+<p id="s19.3.4"><span class="num">19.3.4</span> A quantifier may stand alone as a complete noun phrase (<a href="#s8.9">§8.9</a>):</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">al</b> <span>all</span></span>
+<span><b lang="art-x-chatom">bin</b> <span><abbr>PST</abbr></span></span>
+<span><b lang="art-x-chatom">niam</b> <span>eat</span></span>
+<span><b lang="art-x-chatom">fish</b> <span>fish</span></span>
+<span><b lang="art-x-chatom">dem.</b> <span><abbr>PL</abbr></span></span></p></div>
+<p class=translation>“Everyone ate fish.”</p>
+<h3 id="s19.4"><span class="num">19.4</span> Ordinals</h3>
+<p id="s19.4.1"><span class="num">19.4.1</span> An <strong>ordinal</strong> is the word <i class="word" lang="art-x-chatom">namaba</i> followed by a whole number
+(<a href="#s19.1.2">§19.1.2</a>). It says which position something has in an order: “first”, “second”,
+“23rd”. <i class="word" lang="art-x-chatom">namaba</i> must always be followed by a whole number, never a decimal.
+The number may be written with digits (<a href="#s5.2.5">§5.2.5</a>): <i class="word" lang="art-x-chatom">namaba 2 dag</i> is read
+<i class="word" lang="art-x-chatom">namaba tu dag</i>.</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">mi</b> <span>I</span></span>
+<span><b lang="art-x-chatom">bin</b> <span><abbr>PST</abbr></span></span>
+<span><b lang="art-x-chatom">niam</b> <span>eat</span></span>
+<span><b lang="art-x-chatom">namaba</b> <span><abbr>ORD</abbr></span></span>
+<span><b lang="art-x-chatom">tu</b> <span>two</span></span>
+<span><b lang="art-x-chatom">fish.</b> <span>fish</span></span></p></div>
+<p class=translation>“I ate the second fish.”</p>
+<p id="s19.4.2"><span class="num">19.4.2</span> An ordinal fills the number slot, after any determiner and before
+the adjectives (<a href="#s8.2">§8.2</a>). Its head is always singular (<a href="#s8.5.3">§8.5.3</a>).</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">ia</b> <span><abbr>PROX</abbr></span></span>
+<span><b lang="art-x-chatom">namaba</b> <span><abbr>ORD</abbr></span></span>
+<span><b lang="art-x-chatom">tu</b> <span>two</span></span>
+<span><b lang="art-x-chatom">tiri</b> <span>three</span></span>
+<span><b lang="art-x-chatom">likil</b> <span>small</span></span>
+<span><b lang="art-x-chatom">kiat</b> <span>cat</span></span></p></div>
+<p class=translation>“this 23rd small cat”</p>
+<p id="s19.4.3"><span class="num">19.4.3</span> All the digit words after <i class="word" lang="art-x-chatom">namaba</i> form one number (<a href="#s19.1.2">§19.1.2</a>), so
+<i class="word" lang="art-x-chatom">namaba wan tu dag</i> is always “the 12th dog”, never “the first two dogs”.</p>
+<p id="s19.4.4"><span class="num">19.4.4</span> An ordinal is not an adjective, and it never stands alone as a noun
+phrase (<a href="#s8.9">§8.9</a>). It always needs a head noun, even after <i class="word" lang="art-x-chatom">bi</i>:</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">dag</b> <span>dog</span></span>
+<span><b lang="art-x-chatom">bi</b> <span><abbr>COP</abbr></span></span>
+<span><b lang="art-x-chatom">namaba</b> <span><abbr>ORD</abbr></span></span>
+<span><b lang="art-x-chatom">tu</b> <span>two</span></span>
+<span><b lang="art-x-chatom">dag.</b> <span>dog</span></span></p></div>
+<p class=translation>“The dog is the second dog.” <i class="word" lang="art-x-chatom">dag bi namaba tu.</i> is ungrammatical.</p>
+<h3 id="s19.5"><span class="num">19.5</span> Fractions</h3>
+<p id="s19.5.1"><span class="num">19.5.1</span> A <strong>fraction</strong> is a noun that names an equal part of a whole, such
+as <i class="word" lang="art-x-chatom">af</i> (“half”), <i class="word" lang="art-x-chatom">tod</i> (“third”) or <i class="word" lang="art-x-chatom">kuata</i> (“quarter”). Fractions are
+ordinary nouns, listed in the dictionary. <i class="word" lang="art-x-chatom">tod</i> is never the ordinal “third”,
+which is <i class="word" lang="art-x-chatom">namaba tiri</i> (<a href="#s19.4">§19.4</a>).</p>
+<p id="s19.5.2"><span class="num">19.5.2</span> A fraction is used as the unit of an amount phrase (<a href="#s8.12.4">§8.12.4</a>). It is
+counted like any other noun, and takes <i class="word" lang="art-x-chatom">dem</i> by the usual rules (<a href="#s8.5">§8.5</a>).</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">mi</b> <span>I</span></span>
+<span><b lang="art-x-chatom">niam</b> <span>eat</span></span>
+<span><b lang="art-x-chatom">af</b> <span>half</span></span>
+<span><b lang="art-x-chatom">a</b> <span><abbr>MEAS</abbr></span></span>
+<span><b lang="art-x-chatom">bared.</b> <span>bread</span></span></p></div>
+<p class=translation>“I eat half a (loaf of) bread.”</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">mi</b> <span>I</span></span>
+<span><b lang="art-x-chatom">niam</b> <span>eat</span></span>
+<span><b lang="art-x-chatom">tu</b> <span>two</span></span>
+<span><b lang="art-x-chatom">tod</b> <span>third</span></span>
+<span><b lang="art-x-chatom">dem</b> <span><abbr>PL</abbr></span></span>
+<span><b lang="art-x-chatom">a</b> <span><abbr>MEAS</abbr></span></span>
+<span><b lang="art-x-chatom">bared.</b> <span>bread</span></span></p></div>
+<p class=translation>“I eat two thirds of a (loaf of) bread.”</p>
+<p id="s19.5.3"><span class="num">19.5.3</span><strong> The whole.</strong> After a fraction, the kind names the whole that is
+divided. Its amount is read as it would be outside an amount phrase: with no
+<i class="word" lang="art-x-chatom">dem</i> it is exactly one portion (<a href="#s8.12.2">§8.12.2</a>), and with <i class="word" lang="art-x-chatom">dem</i> it is any other
+amount (<a href="#s8.12.3">§8.12.3</a>). So <i class="word" lang="art-x-chatom">af a wata</i> is half of one portion of water, and
+<i class="word" lang="art-x-chatom">af a eg dem</i> is half of a group of eggs. To state the portion, use a chain
+(<a href="#s8.12.8">§8.12.8</a>):</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">af</b> <span>half</span></span>
+<span><b lang="art-x-chatom">a</b> <span><abbr>MEAS</abbr></span></span>
+<span><b lang="art-x-chatom">kop</b> <span>cup</span></span>
+<span><b lang="art-x-chatom">a</b> <span><abbr>MEAS</abbr></span></span>
+<span><b lang="art-x-chatom">wata</b> <span>water</span></span></p></div>
+<p class=translation>“half a cup of water”</p>
+<p id="s19.5.4"><span class="num">19.5.4</span> The kind cannot take a determiner, a possessor or a count (<a href="#s8.12.7">§8.12.7</a>).
+To name a fraction of a particular whole, use possession (<a href="#s8.8.4">§8.8.4</a>):</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">mi</b> <span>my</span></span>
+<span><b lang="art-x-chatom">bared</b> <span>bread</span></span>
+<span><b lang="art-x-chatom">dei</b> <span>its</span></span>
+<span><b lang="art-x-chatom">af</b> <span>half</span></span></p></div>
+<p class=translation>“half of my bread”</p>
+<p id="s19.5.5"><span class="num">19.5.5</span><strong> Mixed numbers.</strong> There is no special form for a whole number plus a
+fraction. Count the fraction instead:</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">mi</b> <span>I</span></span>
+<span><b lang="art-x-chatom">niam</b> <span>eat</span></span>
+<span><b lang="art-x-chatom">faiv</b> <span>five</span></span>
+<span><b lang="art-x-chatom">af</b> <span>half</span></span>
+<span><b lang="art-x-chatom">dem</b> <span><abbr>PL</abbr></span></span>
+<span><b lang="art-x-chatom">a</b> <span><abbr>MEAS</abbr></span></span>
+<span><b lang="art-x-chatom">bared.</b> <span>bread</span></span></p></div>
+<p class=translation>“I eat two and a half (loaves of) bread.” (literally “five halves of a bread”)</p>
+<h3 id="s19.6"><span class="num">19.6</span> Decimals</h3>
+<p id="s19.6.1"><span class="num">19.6.1</span> A <strong>decimal</strong> is a whole number (<a href="#s19.1.2">§19.1.2</a>), followed by the word
+<i class="word" lang="art-x-chatom">poin</i> (“point”), followed by one or more digit words. The digits after <i class="word" lang="art-x-chatom">poin</i>
+are read one by one.</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">mi</b> <span>I</span></span>
+<span><b lang="art-x-chatom">niam</b> <span>eat</span></span>
+<span><b lang="art-x-chatom">tu</b> <span>two</span></span>
+<span><b lang="art-x-chatom">poin</b> <span>point</span></span>
+<span><b lang="art-x-chatom">faiv</b> <span>five</span></span>
+<span><b lang="art-x-chatom">bared</b> <span>bread</span></span>
+<span><b lang="art-x-chatom">dem.</b> <span><abbr>PL</abbr></span></span></p></div>
+<p class=translation>“I eat 2.5 (loaves of) bread.”</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">tiri</b> <span>three</span></span>
+<span><b lang="art-x-chatom">poin</b> <span>point</span></span>
+<span><b lang="art-x-chatom">wan</b> <span>one</span></span>
+<span><b lang="art-x-chatom">foa</b> <span>four</span></span>
+<span><b lang="art-x-chatom">kop</b> <span>cup</span></span>
+<span><b lang="art-x-chatom">dem</b> <span><abbr>PL</abbr></span></span>
+<span><b lang="art-x-chatom">a</b> <span><abbr>MEAS</abbr></span></span>
+<span><b lang="art-x-chatom">wata</b> <span>water</span></span></p></div>
+<p class=translation>“3.14 cups of water”</p>
+<p id="s19.6.2"><span class="num">19.6.2</span> <i class="word" lang="art-x-chatom">poin</i> must have at least one digit word on each side. So 0.5 is
+<i class="word" lang="art-x-chatom">ziro poin faiv</i>, and both <i class="word" lang="art-x-chatom">poin faiv</i> and <i class="word" lang="art-x-chatom">faiv poin</i> are ungrammatical.</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">ziro</b> <span>zero</span></span>
+<span><b lang="art-x-chatom">poin</b> <span>point</span></span>
+<span><b lang="art-x-chatom">faiv</b> <span>five</span></span>
+<span><b lang="art-x-chatom">bared</b> <span>bread</span></span>
+<span><b lang="art-x-chatom">dem</b> <span><abbr>PL</abbr></span></span></p></div>
+<p class=translation>“0.5 (loaves of) bread”</p>
+<p id="s19.6.3"><span class="num">19.6.3</span> The digits after <i class="word" lang="art-x-chatom">poin</i> may end in <i class="word" lang="art-x-chatom">ziro</i>: both <i class="word" lang="art-x-chatom">tu poin faiv</i> (2.5)
+and <i class="word" lang="art-x-chatom">tu poin faiv ziro</i> (2.50) are allowed.</p>
+<p id="s19.6.4"><span class="num">19.6.4</span> A decimal fills the number slot, like any other number (<a href="#s19.1.4">§19.1.4</a>).
+Its head always takes <i class="word" lang="art-x-chatom">dem</i> (<a href="#s8.5.3">§8.5.3</a>).</p>
+<hr>
+<h2 id="s20"><span class="num">20.</span> Making new words</h2>
+<p id="s20.1"><span class="num">20.1</span> Chatom has <strong>no compounding</strong> (joining two roots into one word) and no
+general system of derivation. New concepts are either new dictionary words, or
+noun phrases built from a head and describing nouns (<a href="#s8.3">§8.3</a>).</p>
+<p id="s20.2"><span class="num">20.2</span><strong> Class-changing prefixes.</strong> Chatom has exactly three prefixes. Each turns
+a word of one class into a word of another. Each has two forms: one used before
+a root that begins with a consonant, and one, ending in a linking <i class="word" lang="art-x-chatom">z</i>, used
+before a root that begins with a vowel.</p>
+<div class="table"><table>
+<thead><tr><th>Before a consonant</th><th>Before a vowel</th><th>Makes a…</th><th>Gloss</th></tr></thead>
+<tbody>
+<tr><td><i class="word" lang="art-x-chatom">di-</i></td><td><i class="word" lang="art-x-chatom">diz-</i></td><td>noun</td><td><abbr>N-</abbr></td></tr>
+<tr><td><i class="word" lang="art-x-chatom">me-</i></td><td><i class="word" lang="art-x-chatom">mez-</i></td><td>verb</td><td><abbr>V-</abbr></td></tr>
+<tr><td><i class="word" lang="art-x-chatom">lai-</i></td><td><i class="word" lang="art-x-chatom">laiz-</i></td><td>adjective</td><td><abbr>A-</abbr></td></tr>
+</tbody></table></div>
+<pre>di + niam  = diniam      me + big  = mebig      lai + dag  = laidag
+di + abi   = dizabi      me + eg   = mezeg      lai + eg   = laizeg</pre>
+<p id="s20.2.1"><span class="num">20.2.1</span> Because no root begins with <i class="word" lang="art-x-chatom">z</i> (<a href="#s3.2.2">§3.2.2</a>), a <i class="word" lang="art-x-chatom">z</i> straight after a
+prefix is always the linking <i class="word" lang="art-x-chatom">z</i>, never part of the root. <i class="word" lang="art-x-chatom">dizabi</i> can only be
+<i class="word" lang="art-x-chatom">diz</i> + <i class="word" lang="art-x-chatom">abi</i>.</p>
+<p id="s20.2.2"><span class="num">20.2.2</span> The linking <i class="word" lang="art-x-chatom">z</i> keeps the root’s vowels apart from the prefix’s, so
+a prefix never creates a doubled vowel or three vowels in a row (<a href="#s2.2">§2.2</a>).</p>
+<p id="s20.2.3"><span class="num">20.2.3</span> In this document, prefixes are named by the form used before a
+consonant: “the prefix <i class="word" lang="art-x-chatom">di-</i>” includes <i class="word" lang="art-x-chatom">diz-</i>.</p>
+<p id="s20.3"><span class="num">20.3</span><strong> Meanings.</strong> The meaning of a prefixed word depends only on the prefix
+and the class of the root:</p>
+<div class="table"><table>
+<thead><tr><th>Prefix</th><th>From a verb</th><th>From an adjective</th><th>From a noun</th></tr></thead>
+<tbody>
+<tr><td><i class="word" lang="art-x-chatom">di-</i></td><td>the act of doing it: <i class="word" lang="art-x-chatom">diniam</i> “eating”</td><td>the quality: <i class="word" lang="art-x-chatom">dibig</i> “bigness”</td><td>—</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">me-</i></td><td>—</td><td>make the object that way; with no object, become that way: <i class="word" lang="art-x-chatom">mebig</i> “enlarge, grow”</td><td>make the object into it; with no object, become it: <i class="word" lang="art-x-chatom">mebared</i> “make into bread”</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">lai-</i></td><td>tending to do it: <i class="word" lang="art-x-chatom">laiseliep</i> “sleepy”</td><td>—</td><td>like it, typical of it: <i class="word" lang="art-x-chatom">laidag</i> “dog-like”</td></tr>
+</tbody></table></div>
+<p>Because a <i class="word" lang="art-x-chatom">me-</i> verb has a meaning both with and without an object, every <i class="word" lang="art-x-chatom">me-</i>
+verb is ambitransitive (<a href="#s9.2">§9.2</a>).</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">mi</b> <span>I</span></span>
+<span><b lang="art-x-chatom">mebig</b> <span><abbr>V-</abbr>big</span></span>
+<span><b lang="art-x-chatom">dag.</b> <span>dog</span></span></p><p><span><b lang="art-x-chatom">dag</b> <span>dog</span></span>
+<span><b lang="art-x-chatom">mebig.</b> <span><abbr>V-</abbr>big</span></span></p></div>
+<p class=translation>“I make the dog big.” / “The dog grows.”</p>
+<p id="s20.4"><span class="num">20.4</span><strong> Doers, tools and places.</strong> There are no prefixes for “someone who”, “a
+thing for” or “a place for”. These are made with a general noun and a prefixed
+describing noun:</p>
+<div class="table"><table>
+<thead><tr><th>Chatom</th><th>Literally</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><i class="word" lang="art-x-chatom">diniam pasin</i></td><td>eating person</td><td>eater</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">dikot tinh</i></td><td>cutting thing</td><td>cutter</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">diseliep pelais</i></td><td>sleeping place</td><td>bedroom</td></tr>
+</tbody></table></div>
+<p id="s20.5"><span class="num">20.5</span><strong> Rules.</strong></p>
+<ul>
+<li id="s20.5.1"><strong>20.5.1</strong> A prefix may be added to any noun, verb or adjective, including
+the general nouns and core verbs (<i class="word" lang="art-x-chatom">ditek</i> “use”, the noun). It must not be
+added to <i class="word" lang="art-x-chatom">bi</i>, to a pronoun, to a foreign name or to any other function word.</li>
+<li id="s20.5.2"><strong>20.5.2</strong> A prefix must not be added to a word that is already of the class
+it makes. There is no <i class="word" lang="art-x-chatom">di-</i> on a noun.</li>
+<li id="s20.5.3"><strong>20.5.3</strong> A word may have at most one prefix. Prefixes never stack.</li>
+<li id="s20.5.4"><strong>20.5.4</strong> A prefixed word is an ordinary word of its new class.</li>
+<li id="s20.5.5"><strong>20.5.5</strong> The meaning of a prefixed word is always exactly the meaning given
+by 20.3. A prefixed word never has a special meaning of its own. A concept
+that needs a different meaning gets its own root word.</li>
+<li id="s20.5.6"><strong>20.5.6</strong> A prefix and its root can always be told apart (<a href="#s3.2">§3.2</a>).</li>
+<li id="s20.5.7"><strong>20.5.7</strong> Prefixed words are never listed in the dictionary. Their class
+comes from the prefix, their meaning from 20.3, and, for a <i class="word" lang="art-x-chatom">me-</i> verb, its
+transitivity from <a href="#s9.2.2">§9.2.2</a>. Only the root is looked up.</li>
+</ul>
+<p id="s20.6"><span class="num">20.6</span><strong> Proper names.</strong> A <strong>name</strong> refers to one particular person, place or
+thing, such as “Sarah”, “New York” or the Chatom language. Chatom has two kinds
+of name: <strong>native names</strong> and <strong>foreign names</strong>.</p>
+<p><strong>Native names</strong></p>
+<ul>
+<li id="s20.6.1"><strong>20.6.1</strong> A <strong>native name</strong> is a Chatom word, such as <i class="word" lang="art-x-chatom">chatom</i>, the name of
+this language. It is written in <strong>lowercase</strong>, like every other Chatom word.</li>
+<li id="s20.6.2"><strong>20.6.2</strong> A native name is an ordinary noun in every way. It obeys every
+rule for sounds, word shape, stress and writing (<a href="#s2">§2</a>–<a href="#s5">§5</a>), and it is listed in
+the dictionary.</li>
+<li id="s20.6.3"><strong>20.6.3</strong> Like any noun, a native name may be a head, a describing noun or a
+possessor, it may take <i class="word" lang="art-x-chatom">dem</i>, and it may take a prefix: <i class="word" lang="art-x-chatom">laichatom</i>
+“Chatom-like”. Two native names next to each other are a describing noun
+followed by a head (<a href="#s8.3">§8.3</a>), never a single name.</li>
+</ul>
+<p><strong>Foreign names</strong></p>
+<ul>
+<li><p id="s20.6.4"><span class="num">20.6.4</span> A <strong>foreign name</strong> is a name taken from another language. Any
+word that contains an uppercase letter, anywhere in it, is a foreign name
+(unless it is a code span, <a href="#s5.3">§5.3</a>), and every foreign name must contain at
+least one. Every foreign name is a noun.</p></li>
+<li><p id="s20.6.5"><span class="num">20.6.5</span> A foreign name is spelled and pronounced as in its source language,
+or pronounced as closely as the speaker can manage. The source language is the
+one the speaker took the name from, so <i class="word" lang="art-x-chatom">Paris</i> may be said as in English or as
+in French. The spelling may be changed only as far as <a href="#s20.6.4">§20.6.4</a>, <a href="#s20.6.6">§20.6.6</a> and
+<a href="#s20.6.8">§20.6.8</a> require (<i class="word" lang="art-x-chatom">Adidas</i> for “adidas”), and a name from a script with no
+uppercase letters is written in its usual Latin spelling (<i class="word" lang="art-x-chatom">Tokyo</i>). A foreign
+name is exempt from the rules for sounds, word shape, stress and the alphabet
+(<a href="#s2">§2</a>–<a href="#s4">§4</a>, <a href="#s5.1.5">§5.1.5</a>).</p>
+<p>A name respelled to suit Chatom sounds is not a foreign name. It is a native
+name, and follows <a href="#s20.6.1">§20.6.1</a>–<a href="#s20.6.3">§20.6.3</a>.</p></li>
+<li><p id="s20.6.6"><span class="num">20.6.6</span> A foreign name may contain any letter, digit or punctuation mark,
+except that it must not contain a quotation mark (<code>"</code>), a backtick
+(<code>`</code>) or a comma (<code>,</code>), and it must not end in <code>.</code>, <code>?</code> or <code>!</code>. So a
+sentence’s final mark is never part of a name, and quotation marks (<a href="#s5.2.4">§5.2.4</a>)
+and code spans (<a href="#s5.3">§5.3</a>) are never part of one.</p></li>
+<li><p id="s20.6.7"><span class="num">20.6.7</span> Several foreign names directly next to each other form a single
+name: <i class="word" lang="art-x-chatom">New York</i> is one noun, not a describing noun followed by a head
+(<a href="#s8.3">§8.3</a>). So a foreign name can never be a describing noun directly before
+another foreign name.</p></li>
+<li><p id="s20.6.8"><span class="num">20.6.8</span> A lowercase word is never part of a foreign name. A foreign name
+with a lowercase part may join it to its neighbours with hyphens, making one
+word that contains an uppercase letter: <i class="word" lang="art-x-chatom">Leonardo-da-Vinci</i>.</p></li>
+<li><p id="s20.6.9"><span class="num">20.6.9</span> In every other way a foreign name is an ordinary noun. It may be a
+head, a describing noun or a possessor, and it may take <i class="word" lang="art-x-chatom">dem</i>. A foreign name
+must not take a prefix.</p></li>
+<li><p id="s20.6.10"><span class="num">20.6.10</span> Foreign names are never listed in the dictionary.</p></li>
+<li><p id="s20.6.11"><span class="num">20.6.11</span> In glosses, a foreign name is glossed as itself. A native name is
+glossed with its English name, like any other word.</p></li>
+</ul>
+<div class="gloss"><p><span><b lang="art-x-chatom">mi</b> <span>I</span></span>
+<span><b lang="art-x-chatom">chat</b> <span>speak</span></span>
+<span><b lang="art-x-chatom">chatom.</b> <span>Chatom</span></span></p></div>
+<p class=translation>“I speak Chatom.”</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">Sarah</b> <span>Sarah</span></span>
+<span><b lang="art-x-chatom">bin</b> <span><abbr>PST</abbr></span></span>
+<span><b lang="art-x-chatom">guan</b> <span>go-to</span></span>
+<span><b lang="art-x-chatom">New</b> <span>New</span></span>
+<span><b lang="art-x-chatom">York.</b> <span>York</span></span></p></div>
+<p class=translation>“Sarah went to New York.”</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">Sarah</b> <span>Sarah</span></span>
+<span><b lang="art-x-chatom">dei</b> <span>their</span></span>
+<span><b lang="art-x-chatom">dag</b> <span>dog</span></span>
+<span><b lang="art-x-chatom">bi</b> <span><abbr>COP</abbr></span></span>
+<span><b lang="art-x-chatom">big.</b> <span>big</span></span></p></div>
+<p class=translation>“Sarah’s dog is big.”</p>
+<hr>
+<h2 id="s21"><span class="num">21.</span> Fixed phrases</h2>
+<p id="s21.1"><span class="num">21.1</span> Greetings and similar expressions are ordinary sentences used as fixed
+phrases. They follow every rule of the grammar.</p>
+<div class="table"><table>
+<thead><tr><th>Chatom</th><th>Literally</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><i class="word" lang="art-x-chatom">mi luk iu.</i></td><td>I see you.</td><td>hello</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">mi fina luk iu.</i></td><td>I will see you.</td><td>goodbye</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">guan ia pelais tek airi.</i></td><td>Go to this place, take peace.</td><td>welcome</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">wa tinh am guan?</i></td><td>What thing is going?</td><td>how are you?</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">iu bi ripa.</i></td><td>You are good.</td><td>thank you</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">dei bi likil tinh.</i></td><td>It is a small thing.</td><td>you’re welcome (the reply to thanks)</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">mi beg iu fi ia.</i></td><td>I ask you for this.</td><td>please (before a request)</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">mi beg iu fi dea.</i></td><td>I ask you for that.</td><td>please (after a request)</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">mi airi bin guan.</i></td><td>My peace went away.</td><td>sorry (as an apology)</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">oi.</i></td><td>Pay attention.</td><td>excuse me (to get someone’s attention)</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">seliep tek airi.</i></td><td>Sleep, take peace.</td><td>good night</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">chug tek airi.</i></td><td>Drink, take peace.</td><td>cheers (when drinking)</td></tr>
+</tbody></table></div>
+<p id="s21.1.1"><span class="num">21.1.1</span> In a fixed phrase, <i class="word" lang="art-x-chatom">mi</i> and <i class="word" lang="art-x-chatom">iu</i> take <i class="word" lang="art-x-chatom">dem</i> when they mean more than
+one person, as in any other sentence: <i class="word" lang="art-x-chatom">iu dem bi ripa.</i> thanks several people.</p>
+<p id="s21.1.2"><span class="num">21.1.2</span> This list is open. Speakers may use other sentences as fixed phrases.
+Such phrases are not recorded in this specification or in the dictionary.</p>
+<p id="s21.1.3"><span class="num">21.1.3</span> The phrases for “please” are separate sentences from the request
+itself, which is usually a command (<a href="#s16">§16</a>). <i class="word" lang="art-x-chatom">ia</i> points forward to the request,
+and <i class="word" lang="art-x-chatom">dea</i> points back to it (<a href="#s8.9">§8.9</a>).</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">mi</b> <span>I</span></span>
+<span><b lang="art-x-chatom">beg</b> <span>ask</span></span>
+<span><b lang="art-x-chatom">iu</b> <span>you</span></span>
+<span><b lang="art-x-chatom">fi</b> <span>for</span></span>
+<span><b lang="art-x-chatom">ia.</b> <span><abbr>PROX</abbr></span></span>
+<span><b lang="art-x-chatom">tek</b> <span>take</span></span>
+<span><b lang="art-x-chatom">wata</b> <span>water</span></span>
+<span><b lang="art-x-chatom">gib</b> <span>give</span></span>
+<span><b lang="art-x-chatom">mi.</b> <span>me</span></span></p></div>
+<p class=translation>“Please give me a water.”</p>
+<div class="gloss"><p><span><b lang="art-x-chatom">no</b> <span><abbr>NEG</abbr></span></span>
+<span><b lang="art-x-chatom">niam</b> <span>eat</span></span>
+<span><b lang="art-x-chatom">fish.</b> <span>fish</span></span>
+<span><b lang="art-x-chatom">mi</b> <span>I</span></span>
+<span><b lang="art-x-chatom">beg</b> <span>ask</span></span>
+<span><b lang="art-x-chatom">iu</b> <span>you</span></span>
+<span><b lang="art-x-chatom">fi</b> <span>for</span></span>
+<span><b lang="art-x-chatom">dea.</b> <span><abbr>DIST</abbr></span></span></p></div>
+<p class=translation>“Don’t eat the fish, please.”</p>
+<p id="s21.2"><span class="num">21.2</span> Chatom has no special words for emphasis or topic.</p>
+<hr>
+<h2 id="sA">Appendix A: Words defined in this specification</h2>
+<p>A.1 lists every function word. A.2 and A.3 list the general nouns and core
+verbs, which are ordinary nouns and verbs (<a href="#s6.1.3">§6.1.3</a>). A.4 lists the prefixes,
+which are parts of words, not words (<a href="#s6.1.2">§6.1.2</a>).</p>
+<h3 id="sA.1">A.1 Function words</h3>
+<div class="table"><table>
+<thead><tr><th>Word</th><th>Meaning</th><th>Section</th></tr></thead>
+<tbody>
+<tr><td><i class="word" lang="art-x-chatom">mi</i></td><td>I, me</td><td><a href="#s7">§7</a></td></tr>
+<tr><td><i class="word" lang="art-x-chatom">iu</i></td><td>you (one person)</td><td><a href="#s7">§7</a></td></tr>
+<tr><td><i class="word" lang="art-x-chatom">dei</i></td><td>they (one person), it; linking pronoun in possession</td><td><a href="#s7">§7</a>, <a href="#s8.8.4">§8.8.4</a></td></tr>
+<tr><td><i class="word" lang="art-x-chatom">sef</i></td><td>reflexive: myself, yourself, themself, itself…; with <i class="word" lang="art-x-chatom">dem</i>, each other</td><td><a href="#s7.7">§7.7</a>, <a href="#s7.9">§7.9</a></td></tr>
+<tr><td><i class="word" lang="art-x-chatom">dem</i></td><td>plural marker</td><td><a href="#s8.5">§8.5</a></td></tr>
+<tr><td><i class="word" lang="art-x-chatom">a</i></td><td>measure link: an amount of</td><td><a href="#s8.12">§8.12</a></td></tr>
+<tr><td><i class="word" lang="art-x-chatom">ia</i></td><td>this (near); refers forward</td><td><a href="#s8.6">§8.6</a></td></tr>
+<tr><td><i class="word" lang="art-x-chatom">dea</i></td><td>that (far); refers back</td><td><a href="#s8.6">§8.6</a></td></tr>
+<tr><td><i class="word" lang="art-x-chatom">wa</i></td><td>which? (question word)</td><td><a href="#s8.7">§8.7</a></td></tr>
+<tr><td><i class="word" lang="art-x-chatom">bin</i></td><td>past tense</td><td><a href="#s10">§10</a></td></tr>
+<tr><td><i class="word" lang="art-x-chatom">fina</i></td><td>future tense</td><td><a href="#s10">§10</a></td></tr>
+<tr><td><i class="word" lang="art-x-chatom">am</i></td><td>progressive aspect</td><td><a href="#s10">§10</a></td></tr>
+<tr><td><i class="word" lang="art-x-chatom">kian</i></td><td>can, may</td><td><a href="#s10.3">§10.3</a></td></tr>
+<tr><td><i class="word" lang="art-x-chatom">mos</i></td><td>must</td><td><a href="#s10.3">§10.3</a></td></tr>
+<tr><td><i class="word" lang="art-x-chatom">shud</i></td><td>should</td><td><a href="#s10.3">§10.3</a></td></tr>
+<tr><td><i class="word" lang="art-x-chatom">maita</i></td><td>might</td><td><a href="#s10.3">§10.3</a></td></tr>
+<tr><td><i class="word" lang="art-x-chatom">no</i></td><td>negation; yes/no question marker; the answer “no”</td><td><a href="#s11">§11</a>, <a href="#s15">§15</a></td></tr>
+<tr><td><i class="word" lang="art-x-chatom">ie</i></td><td>the answer “yes”</td><td><a href="#s15.3">§15.3</a></td></tr>
+<tr><td><i class="word" lang="art-x-chatom">bi</i></td><td>copula (“is”)</td><td><a href="#s12">§12</a></td></tr>
+<tr><td><i class="word" lang="art-x-chatom">an</i> <i class="word" lang="art-x-chatom">bot</i> <i class="word" lang="art-x-chatom">ou</i> <i class="word" lang="art-x-chatom">so</i> <i class="word" lang="art-x-chatom">kaz</i> <i class="word" lang="art-x-chatom">if</i> <i class="word" lang="art-x-chatom">wen</i></td><td>linking words: and, but, or, so, because, if, when</td><td><a href="#s17">§17</a></td></tr>
+<tr><td><i class="word" lang="art-x-chatom">al</i> <i class="word" lang="art-x-chatom">som</i> <i class="word" lang="art-x-chatom">nof</i> <i class="word" lang="art-x-chatom">fiu</i> <i class="word" lang="art-x-chatom">eri</i> <i class="word" lang="art-x-chatom">notin</i></td><td>quantifiers: all, some, many, few, every, none</td><td><a href="#s19.3">§19.3</a></td></tr>
+<tr><td><i class="word" lang="art-x-chatom">ziro</i> <i class="word" lang="art-x-chatom">wan</i> <i class="word" lang="art-x-chatom">tu</i> <i class="word" lang="art-x-chatom">tiri</i> <i class="word" lang="art-x-chatom">foa</i> <i class="word" lang="art-x-chatom">faiv</i> <i class="word" lang="art-x-chatom">sikis</i> <i class="word" lang="art-x-chatom">sefen</i> <i class="word" lang="art-x-chatom">eit</i> <i class="word" lang="art-x-chatom">nain</i></td><td>digits 0–9</td><td><a href="#s19.1">§19.1</a></td></tr>
+<tr><td><i class="word" lang="art-x-chatom">poin</i></td><td>decimal point</td><td><a href="#s19.6">§19.6</a></td></tr>
+<tr><td><i class="word" lang="art-x-chatom">namaba</i></td><td>ordinal marker</td><td><a href="#s19.4">§19.4</a></td></tr>
+</tbody></table></div>
+<h3 id="sA.2">A.2 General nouns</h3>
+<div class="table"><table>
+<thead><tr><th>Word</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><i class="word" lang="art-x-chatom">pasin</i></td><td>person</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">tinh</i></td><td>thing</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">pelais</i></td><td>place</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">taim</i></td><td>time</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">rizon</i></td><td>reason</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">wei</i></td><td>way</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">moch</i></td><td>amount</td></tr>
+</tbody></table></div>
+<h3 id="sA.3">A.3 Core verbs</h3>
+<div class="table"><table>
+<thead><tr><th>Word</th><th>Meaning</th><th>Transitivity</th></tr></thead>
+<tbody>
+<tr><td><i class="word" lang="art-x-chatom">tek</i></td><td>take, use</td><td>transitive</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">gib</i></td><td>give</td><td>ambitransitive</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">fi</i></td><td>belong to, be for</td><td>transitive</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">guan</i></td><td>go to</td><td>ambitransitive</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">kum</i></td><td>come from</td><td>ambitransitive</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">pon</i></td><td>be at</td><td>transitive</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">wid</i></td><td>be with</td><td>transitive</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">pas</i></td><td>pass, exceed</td><td>transitive</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">siem</i></td><td>equal</td><td>transitive</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">abi</i></td><td>exist</td><td>intransitive</td></tr>
+</tbody></table></div>
+<h3 id="sA.4">A.4 Prefixes</h3>
+<div class="table"><table>
+<thead><tr><th>Prefix</th><th>Before a vowel</th><th>Makes a…</th><th>Section</th></tr></thead>
+<tbody>
+<tr><td><i class="word" lang="art-x-chatom">di-</i></td><td><i class="word" lang="art-x-chatom">diz-</i></td><td>noun</td><td><a href="#s20.2">§20.2</a></td></tr>
+<tr><td><i class="word" lang="art-x-chatom">me-</i></td><td><i class="word" lang="art-x-chatom">mez-</i></td><td>verb</td><td><a href="#s20.2">§20.2</a></td></tr>
+<tr><td><i class="word" lang="art-x-chatom">lai-</i></td><td><i class="word" lang="art-x-chatom">laiz-</i></td><td>adjective</td><td><a href="#s20.2">§20.2</a></td></tr>
+</tbody></table></div>
+<hr>
+<h2 id="sB">Appendix B: Sample vocabulary (non-normative)</h2>
+<p>These words are used in the examples in this document. They are <strong>not</strong> part of
+the specification: the real vocabulary belongs in the Chatom dictionary. Each
+word obeys the shape rules (<a href="#s3">§3</a>). Each verb’s transitivity (<a href="#s9.2">§9.2</a>) is chosen to
+fit the examples.</p>
+<div class="table"><table>
+<thead><tr><th>Word</th><th>Class</th><th>Meaning</th><th>Transitivity</th></tr></thead>
+<tbody>
+<tr><td><i class="word" lang="art-x-chatom">af</i></td><td>noun</td><td>half</td><td>—</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">airi</i></td><td>noun</td><td>peace</td><td>—</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">bared</i></td><td>noun</td><td>bread</td><td>—</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">bad</i></td><td>noun</td><td>bird</td><td>—</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">buk</i></td><td>noun</td><td>book</td><td>—</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">dag</i></td><td>noun</td><td>dog</td><td>—</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">naif</i></td><td>noun</td><td>knife</td><td>—</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">kiat</i></td><td>noun</td><td>cat</td><td>—</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">kop</i></td><td>noun</td><td>cup</td><td>—</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">kuata</i></td><td>noun</td><td>quarter</td><td>—</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">tod</i></td><td>noun</td><td>third (the fraction)</td><td>—</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">wata</i></td><td>noun</td><td>water</td><td>—</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">eg</i></td><td>noun</td><td>egg</td><td>—</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">fish</i></td><td>noun</td><td>fish</td><td>—</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">kot</i></td><td>verb</td><td>cut</td><td>transitive</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">kuk</i></td><td>verb</td><td>cook</td><td>ambitransitive</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">seliep</i></td><td>verb</td><td>sleep</td><td>intransitive</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">sabi</i></td><td>verb</td><td>know</td><td>ambitransitive</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">luk</i></td><td>verb</td><td>see, look at</td><td>transitive</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">niam</i></td><td>verb</td><td>eat</td><td>ambitransitive</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">chug</i></td><td>verb</td><td>drink</td><td>ambitransitive</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">chat</i></td><td>verb</td><td>say, talk</td><td>ambitransitive</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">oi</i></td><td>verb</td><td>pay attention</td><td>ambitransitive</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">beg</i></td><td>verb</td><td>ask, request</td><td>ambitransitive</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">chatom</i></td><td>noun</td><td>Chatom (the language)</td><td>—</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">big</i></td><td>adjective</td><td>big</td><td>—</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">likil</i></td><td>adjective</td><td>small</td><td>—</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">ripa</i></td><td>adjective</td><td>good</td><td>—</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">sik</i></td><td>adjective</td><td>sick</td><td>—</td></tr>
+<tr><td><i class="word" lang="art-x-chatom">tiad</i></td><td>adjective</td><td>tired</td><td>—</td></tr>
+</tbody></table></div>
+<hr>
+<h2 id="sC">Appendix C: Grammar summary</h2>
+<p>This summary gathers the sentence rules into one place, in a notation common in
+programming. <code>A?</code> means A is optional, <code>A*</code> means zero or more A, <code>A+</code> means
+one or more A, <code>A | B</code> means A or B, and quoted words are literal Chatom words.</p>
+<pre>sentence      = ( statements | commands | answer ) end
+end           = "." | "?" | "!" | "?!"
+
+answer        = "ie" | "no"
+statements    = statement ( linker statement )* "no"?
+commands      = command ( linker command )* ( linker statement )*
+linker        = "an" | "bot" | "ou" | "so" | "kaz" | "if" | "wen"
+
+statement     = noun-phrase "no"? tense? aspect? modal? verb-chain
+command       = "no"? modal? verb-chain
+
+tense         = "bin" | "fina"
+aspect        = "am"
+modal         = "kian" | "mos" | "shud" | "maita"
+
+verb-chain    = verb-unit+
+verb-unit     = "bi" ( noun-phrase | adjective+ )
+              | transitive-verb noun-phrase
+              | intransitive-verb
+              | ambitransitive-verb noun-phrase?
+
+noun-phrase   = base ( link nominal )*
+base          = standalone | ( determiner | possessor )? nominal
+possessor     = pronoun "dem"?
+link          = "dei" | "a"
+standalone    = "ia" | "dea" | quantifier
+determiner    = demonstrative | "wa"
+nominal       = count? adjective* describer* head "dem"?
+
+head          = noun | pronoun
+describer     = noun
+count         = number | ordinal | quantifier
+number        = whole-number ( "poin" digit+ )?
+whole-number  = digit+
+ordinal       = "namaba" whole-number
+demonstrative = "ia" | "dea"
+
+pronoun       = "mi" | "iu" | "dei" | "sef"
+quantifier    = "al" | "som" | "nof" | "fiu" | "eri" | "notin"
+digit         = "ziro" | "wan" | "tu" | "tiri" | "foa"
+              | "faiv" | "sikis" | "sefen" | "eit" | "nain"</pre>
+<p><strong>Notes on the grammar:</strong></p>
+<ul>
+<li><i class="word" lang="art-x-chatom">noun</i>, <i class="word" lang="art-x-chatom">adjective</i> and the three kinds of verb are open-class words,
+identified from the dictionary (<a href="#s6.3">§6.3</a>), including the general nouns and core
+verbs. Prefixed words are not listed: the prefix gives their class
+(<a href="#s20.5.7">§20.5.7</a>). The dictionary records each listed verb’s transitivity (<a href="#s9.2">§9.2</a>),
+and every <i class="word" lang="art-x-chatom">me-</i> verb is ambitransitive.</li>
+<li>A <i class="word" lang="art-x-chatom">noun</i> may also be a foreign name: a run of one or more adjacent words
+that each contain an uppercase letter, treated as a single word (<a href="#s20.6">§20.6</a>).</li>
+<li>A <i class="word" lang="art-x-chatom">noun</i> may also be a code span, treated as a single word whose contents
+are not Chatom (<a href="#s5.3">§5.3</a>). Adjacent code spans are separate nouns.</li>
+<li>A <i class="word" lang="art-x-chatom">number</i> or <i class="word" lang="art-x-chatom">whole-number</i> may also be written entirely in the digits
+<i class="word" lang="art-x-chatom">0</i>–<i class="word" lang="art-x-chatom">9</i> (<a href="#s5.2.5">§5.2.5</a>): <i class="word" lang="art-x-chatom">23</i> is <code>"tu" "tiri"</code>, and <i class="word" lang="art-x-chatom">2.5</i> is <code>"tu" "poin" "faiv"</code>.</li>
+<li>Quotation marks enclose whole sentences and are ignored by these rules
+(<a href="#s5.2.4">§5.2.4</a>).</li>
+<li>Repeating an adjective (<a href="#s8.4.3">§8.4.3</a>) is covered by <code>adjective*</code> and <code>adjective+</code>.</li>
+<li>A sentence-final <code>"no"</code> is the question marker (<a href="#s15.1">§15.1</a>). A <code>"no"</code> at the
+start of a command, or before the tense, aspect, modal or verb of a
+statement, is negation.</li>
+<li>In <i class="word" lang="art-x-chatom">nominal</i>, the head is always the last noun in the run; every one before
+it is a describer (<a href="#s8.3.3">§8.3.3</a>). A pronoun is never a describer, and a pronoun
+head never has describers.</li>
+<li>A <i class="word" lang="art-x-chatom">possessor</i> before a <i class="word" lang="art-x-chatom">nominal</i> in <i class="word" lang="art-x-chatom">base</i> is a possessor (<a href="#s8.8.1">§8.8.1</a>). A
+<code>"dei"</code> <i class="word" lang="art-x-chatom">link</i> is a linking pronoun: everything before it is the possessor
+of the <i class="word" lang="art-x-chatom">nominal</i> after it. An <code>"a"</code> <i class="word" lang="art-x-chatom">link</i> is the measure link: everything
+before it is the unit, and the <i class="word" lang="art-x-chatom">nominal</i> after it is the kind (<a href="#s8.12">§8.12</a>).</li>
+<li><code>"sef" "dem"</code> is the reciprocal “each other” (<a href="#s7.9">§7.9</a>).</li>
+<li>Links nest to the left: in <i class="word" lang="art-x-chatom">A dei B dei C</i>, <i class="word" lang="art-x-chatom">A dei B</i> is the possessor of
+<code>C</code> (<a href="#s8.8.7">§8.8.7</a>), and in <i class="word" lang="art-x-chatom">A dei B a C</i>, <i class="word" lang="art-x-chatom">A dei B</i> is the unit of <code>C</code>
+(<a href="#s8.12.8">§8.12.8</a>). A determiner belongs to the first <i class="word" lang="art-x-chatom">nominal</i> (<a href="#s8.8.6">§8.8.6</a>).</li>
+<li>After <code>"bi"</code>, adjectives are a predicate (<code>adjective+</code>) only when no noun or
+pronoun follows them; otherwise they begin a noun phrase (<a href="#s12.2.3">§12.2.3</a>).</li>
+<li>Constraints not shown by the rules above:
+<ul>
+<li>a <i class="word" lang="art-x-chatom">nominal</i> whose <i class="word" lang="art-x-chatom">count</i> is <code>"wan"</code> alone, <code>"eri"</code> or an <i class="word" lang="art-x-chatom">ordinal</i> has no
+<code>"dem"</code> (<a href="#s8.5.3">§8.5.3</a>);</li>
+<li>a <i class="word" lang="art-x-chatom">nominal</i> with any other <i class="word" lang="art-x-chatom">count</i> has <code>"dem"</code>, whether its head is a
+noun or a pronoun (<a href="#s8.5.2">§8.5.2</a>, <a href="#s8.10.2">§8.10.2</a>, <a href="#s19.3">§19.3</a>);</li>
+<li>a <i class="word" lang="art-x-chatom">nominal</i> whose <i class="word" lang="art-x-chatom">count</i> is an <i class="word" lang="art-x-chatom">ordinal</i> has a noun as its head (<a href="#s8.10.1">§8.10.1</a>);</li>
+<li><code>"sef"</code> never has a <i class="word" lang="art-x-chatom">count</i>, and <code>"sef" "dem"</code> appears only in a command
+or a clause with a plural subject (<a href="#s7.9">§7.9</a>, <a href="#s8.10.4">§8.10.4</a>);</li>
+<li><code>"sef"</code> and <code>"sef" "dem"</code> never appear inside the subject <i class="word" lang="art-x-chatom">noun-phrase</i>
+of their own <i class="word" lang="art-x-chatom">statement</i> (<a href="#s7.7.1">§7.7.1</a>);</li>
+<li>the <i class="word" lang="art-x-chatom">nominal</i> after a <i class="word" lang="art-x-chatom">determiner</i>, <i class="word" lang="art-x-chatom">possessor</i> or <i class="word" lang="art-x-chatom">link</i> has a noun as
+its head (<a href="#s8.8">§8.8</a>, <a href="#s8.10.1">§8.10.1</a>);</li>
+<li>the phrase before a <i class="word" lang="art-x-chatom">link</i> does not have a pronoun as its head (<a href="#s8.8.9">§8.8.9</a>);</li>
+<li>the phrase before an <code>"a"</code> is not a <i class="word" lang="art-x-chatom">standalone</i>, and the <i class="word" lang="art-x-chatom">nominal</i> after
+an <code>"a"</code> has no <i class="word" lang="art-x-chatom">count</i> (<a href="#s8.12.6">§8.12.6</a>, <a href="#s8.12.7">§8.12.7</a>);</li>
+<li>a <i class="word" lang="art-x-chatom">whole-number</i> begins with <code>"ziro"</code> only if it is <code>"ziro"</code> alone
+(<a href="#s19.1.3">§19.1.3</a>);</li>
+<li>a sentence containing a command does not contain <code>"wa"</code> (<a href="#s15.4">§15.4</a>);</li>
+<li>a sentence containing <code>"wa"</code> does not end in the question marker <code>"no"</code>
+(<a href="#s15.2.6">§15.2.6</a>);</li>
+<li>a sentence ends in <code>"?"</code> or <code>"?!"</code> exactly when it is a question (<a href="#s5.2">§5.2</a>).</li>
+</ul></li>
+</ul>
+</article>
+</main>
+</body>
+</html>
